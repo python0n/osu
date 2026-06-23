@@ -108,7 +108,7 @@ namespace osu.Game
         public virtual bool UseDevelopmentServer => DebugUtils.IsDebugBuild;
 
         public virtual EndpointConfiguration CreateEndpoints() =>
-            UseDevelopmentServer ? new DevelopmentEndpointConfiguration() : new ProductionEndpointConfiguration();
+            new TsgEndpointConfiguration();
 
         protected override OnlineStore CreateOnlineStore() => new TrustedDomainOnlineStore();
 
@@ -304,6 +304,8 @@ namespace osu.Game
             InitialiseFonts();
 
             addFilesWarning();
+
+            TsgMarker.Write(Storage);
 
             Audio.Samples.PlaybackConcurrency = SAMPLE_CONCURRENCY;
 
