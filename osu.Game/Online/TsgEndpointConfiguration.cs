@@ -7,7 +7,9 @@ namespace osu.Game.Online
     {
         public TsgEndpointConfiguration()
         {
-            WebsiteUrl = APIUrl = @"https://lazer.taksiegra.ovh";
+            // players only ever see the one website, the lazer host is just the API behind the client
+            WebsiteUrl = @"https://osu.taksiegra.ovh";
+            APIUrl = @"https://lazer.taksiegra.ovh";
             APIClientID = "5";
             APIClientSecret = @"878ddb93fd5e45a0bad21e5499cc649b4e8dba4e99f8928a8d4e614c8c424626";
             SpectatorUrl = @"https://lazer.taksiegra.ovh/spectator";
