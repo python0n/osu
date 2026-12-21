@@ -10,14 +10,12 @@ using osu.Desktop.IPC;
 using osu.Desktop.Security;
 using osu.Framework.Platform;
 using osu.Game;
-using osu.Desktop.Updater;
 using osu.Framework;
 using osu.Framework.Logging;
 using osu.Game.Updater;
 using osu.Desktop.MacOS;
 using osu.Desktop.Windows;
 using osu.Framework.Allocation;
-using osu.Game.Configuration;
 using osu.Game.IO;
 using osu.Game.IPC;
 using osu.Game.Performance;
@@ -108,27 +106,14 @@ namespace osu.Desktop
 
         protected override UpdateManager CreateUpdateManager()
         {
-            // If this is the first time we've run the game, ie it is being installed,
-            // reset the user's release stream specified by the installation target.
-            //
-            // This ensures that if a user is trying to recover from a failed startup, it will keep them
-            // on the stream which is imminently being reinstalled.
-            if (IsFirstRun)
-                LocalConfig.SetValue(OsuSetting.ReleaseStream, Version.Contains("-tachyon") ? ReleaseStream.Tachyon : ReleaseStream.Lazer);
-
-            if (IsPackageManaged)
-                return new NoActionUpdateManager();
-
-            return new VelopackUpdateManager();
+            // TSG: updates stay off until TSG releases exist. The stock managers look at ppy/osu and would install the official client.
+            return new UpdateManager();
         }
 
         public override bool RestartAppWhenExited()
         {
-            if (IsPackageManaged || !IsDeployedBuild)
-                return false;
-
-            RestartOnExitAction = () => Velopack.UpdateExe.Start(waitPid: (uint)Environment.ProcessId);
-            return true;
+            // TSG: restarting relies on the velopack installer, which this build does not have yet.
+            return false;
         }
 
         protected override void LoadComplete()
@@ -170,7 +155,7 @@ namespace osu.Desktop
             // Apple operating systems use a better icon provided via external assets.
             if (!RuntimeInfo.IsApple)
             {
-                var iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(GetType(), "lazer.ico");
+                var iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(GetType(), "tsg.ico");
                 if (iconStream != null)
                     host.Window.SetIconFromStream(iconStream);
             }

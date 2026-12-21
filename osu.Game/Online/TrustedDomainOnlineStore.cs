@@ -11,7 +11,7 @@ namespace osu.Game.Online
     {
         protected override string GetLookupUrl(string url)
         {
-            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || !uri.Host.EndsWith(@".ppy.sh", StringComparison.OrdinalIgnoreCase))
+            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || !isTrustedHost(uri.Host))
             {
                 Logger.Log($@"Blocking resource lookup from external website: {url}", LoggingTarget.Network, LogLevel.Important);
                 return string.Empty;
@@ -19,5 +19,9 @@ namespace osu.Game.Online
 
             return url;
         }
+
+        private static bool isTrustedHost(string host) =>
+            host.EndsWith(@".ppy.sh", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(@".taksiegra.ovh", StringComparison.OrdinalIgnoreCase);
     }
 }

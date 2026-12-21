@@ -79,9 +79,9 @@ namespace osu.Game
     public partial class OsuGameBase : Framework.Game, ICanAcceptFiles, IBeatSyncProvider
     {
 #if DEBUG
-        public const string GAME_NAME = "osu! (development)";
+        public const string GAME_NAME = "TSG lazer (development)";
 #else
-        public const string GAME_NAME = "osu!";
+        public const string GAME_NAME = "TSG lazer";
 #endif
 
         public const string OSU_PROTOCOL = "osu://";

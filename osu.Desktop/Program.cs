@@ -3,9 +3,6 @@
 
 using System;
 using System.IO;
-using System.Runtime.Versioning;
-using osu.Desktop.LegacyIpc;
-using osu.Desktop.Windows;
 using osu.Framework;
 using osu.Framework.Development;
 using osu.Framework.Logging;
@@ -25,8 +22,6 @@ namespace osu.Desktop
 #else
         private const string base_game_name = @"osu-tsg";
 #endif
-
-        private static LegacyTcpIpcProvider? legacyIpc;
 
         private static bool isFirstRun;
 
@@ -123,19 +118,7 @@ namespace osu.Desktop
                     }
                 }
 
-                if (host.IsPrimaryInstance)
-                {
-                    try
-                    {
-                        Logger.Log("Starting legacy IPC provider...");
-                        legacyIpc = new LegacyTcpIpcProvider();
-                        legacyIpc.Bind();
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.Error(ex, "Failed to start legacy IPC provider");
-                    }
-                }
+                // TSG: the legacy IPC provider uses a fixed TCP port shared with the official client, so it is not started here.
 
                 if (tournamentClient)
                     host.Run(new TournamentGame());
@@ -203,18 +186,8 @@ namespace osu.Desktop
 
             app.OnFirstRun(_ => isFirstRun = true);
 
-            if (OperatingSystem.IsWindows())
-                configureWindows(app);
-
+            // TSG: file and protocol associations are deliberately not registered, so they stay with the official client.
             app.Run();
-        }
-
-        [SupportedOSPlatform("windows")]
-        private static void configureWindows(VelopackApp app)
-        {
-            app.OnFirstRun(_ => WindowsAssociationManager.InstallAssociations());
-            app.OnAfterUpdateFastCallback(_ => WindowsAssociationManager.UpdateAssociations());
-            app.OnBeforeUninstallFastCallback(_ => WindowsAssociationManager.UninstallAssociations());
         }
     }
 }
