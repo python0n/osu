@@ -93,7 +93,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty
 
             score.Mods.OfType<IApplicableToDifficulty>().ForEach(m => m.ApplyToDifficulty(difficulty));
 
-            clockRate = ModUtils.CalculateRateWithMods(score.Mods);
+            clockRate = ModUtils.CalculateRateWithMods(score.Mods.WithoutUncountedCheats());
 
             HitWindows hitWindows = new OsuHitWindows();
             hitWindows.SetDifficulty(difficulty.OverallDifficulty);

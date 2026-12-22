@@ -223,7 +223,7 @@ namespace osu.Game.Rulesets.Osu.Tests.Mods
         }
 
         [Test]
-        public void TestDifficultyCountsOnlySpeed()
+        public void TestCheatsDoNotChangeStarsAndPerformance()
         {
             var objects = Enumerable.Range(0, 60).Select(i => (HitObject)new HitCircle { StartTime = 1000 + i * 200, Position = new Vector2(i % 2 * 300, i % 3 * 100) }).ToList();
             var map = CreateWorkingBeatmap(new Beatmap { HitObjects = objects });
@@ -231,9 +231,20 @@ namespace osu.Game.Rulesets.Osu.Tests.Mods
             double stars(params Mod[] mods) => new OsuRuleset().CreateDifficultyCalculator(map).Calculate(mods).StarRating;
 
             Assert.That(stars(new OsuModHidden(), new OsuModHiddenRemover(), new OsuModAimAssist(), new OsuModApproachRateChanger { ApproachRate = { Value = 3 } }), Is.EqualTo(stars(new OsuModHidden())));
-            Assert.That(stars(new OsuModTimewarp { SpeedChange = { Value = 1.5 } }), Is.EqualTo(stars(new OsuModDoubleTime())).Within(0.0001));
-            Assert.That(stars(new OsuModTimewarp { SpeedChange = { Value = 1 } }, new OsuModNightcore()), Is.EqualTo(stars()).Within(0.0001));
-            Assert.That(stars(new OsuModTimewarp { SpeedChange = { Value = 0.5 } }), Is.LessThan(stars() * 0.8));
+            Assert.That(stars(new OsuModTimewarp { SpeedChange = { Value = 1 } }, new OsuModNightcore()), Is.EqualTo(stars(new OsuModNightcore())));
+            Assert.That(stars(new OsuModTimewarp { SpeedChange = { Value = 0.5 } }), Is.EqualTo(stars()));
+
+            var score = new osu.Game.Scoring.ScoreInfo(map.BeatmapInfo, new OsuRuleset().RulesetInfo) { MaxCombo = 60, Accuracy = 0.98, Statistics = { [HitResult.Great] = 58, [HitResult.Ok] = 2 } };
+
+            double pp(params Mod[] mods)
+            {
+                score.Mods = mods;
+                return new OsuRuleset().CreatePerformanceCalculator().Calculate(score, new OsuRuleset().CreateDifficultyCalculator(map).Calculate(mods)).Total;
+            }
+
+            Assert.That(pp(new OsuModNightcore()), Is.GreaterThan(pp() * 1.2));
+            Assert.That(pp(new OsuModNightcore(), new OsuModTimewarp { SpeedChange = { Value = 1 } }), Is.EqualTo(pp(new OsuModNightcore())));
+            Assert.That(pp(new OsuModNightcore(), new OsuModTimewarp { SpeedChange = { Value = 0.5 } }, new OsuModAimAssist()), Is.EqualTo(pp(new OsuModNightcore())));
         }
 
         private OsuPlayfield playfield => (OsuPlayfield)Player.DrawableRuleset.Playfield;

@@ -42,8 +42,8 @@ namespace osu.Game.Rulesets.Mods
         }
 
         /// <summary>
-        /// Mods which count for star rating and pp: the same as without cheats, but at the real speed of the map.
+        /// Mods which count for star rating and pp: the same as without any cheats, Timewarp included.
         /// </summary>
-        public static IEnumerable<Mod> WithoutUncountedCheats(this IEnumerable<Mod> mods) => mods.Where(m => m is not ICheatMod || m is IApplicableToRate);
+        public static IEnumerable<Mod> WithoutUncountedCheats(this IEnumerable<Mod> mods) => mods.Where(m => m is not ICheatMod);
     }
 }

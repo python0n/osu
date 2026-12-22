@@ -15,7 +15,7 @@ namespace osu.Game.Rulesets.Mods
 {
     /// <summary>
     /// Sets the speed at which a map is played, no matter which speed it would have because of Double Time or Half Time:
-    /// Nightcore together with a rate of 1.0x is played at the normal speed.
+    /// Nightcore together with a rate of 1.0x is played at the normal speed. Star rating and pp stay those of Nightcore.
     /// </summary>
     public abstract class ModTimewarp : Mod, ICheatMod, IApplicableToRate
     {
@@ -23,7 +23,7 @@ namespace osu.Game.Rulesets.Mods
         public override string Acronym => "TW";
         public override IconUsage? Icon => FontAwesome.Solid.History;
         public override ModType Type => ModType.Cheats;
-        public override LocalisableString Description => "Play at this speed, even with DT.";
+        public override LocalisableString Description => "Your own speed, pp stays the same.";
         public override bool Ranked => true; // in rankings of its own
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;
