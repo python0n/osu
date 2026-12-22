@@ -19,6 +19,12 @@ namespace osu.Desktop.Updater
 {
     public partial class VelopackUpdateManager : UpdateManager
     {
+        /// <summary>
+        /// TSG: where the installers and updates of this client are. The stock address would install the official client.
+        /// </summary>
+        /// <remarks>TSG_LAZER_RELEASES can point to another place, to try a release before everybody gets it.</remarks>
+        public const string RELEASES_URL = @"https://taksiegra.ovh/downloads/lazer";
+
         [Resolved]
         private INotificationOverlay notificationOverlay { get; set; } = null!;
 
@@ -55,7 +61,7 @@ namespace osu.Desktop.Updater
 
             try
             {
-                IUpdateSource updateSource = new GithubSource(@"https://github.com/ppy/osu", null, ReleaseStream.Value == Game.Configuration.ReleaseStream.Tachyon);
+                IUpdateSource updateSource = new SimpleWebSource(Environment.GetEnvironmentVariable("TSG_LAZER_RELEASES") ?? RELEASES_URL);
                 Velopack.UpdateManager updateManager = new Velopack.UpdateManager(updateSource, new UpdateOptions
                 {
                     AllowVersionDowngrade = true

@@ -45,7 +45,8 @@ namespace osu.Game.Overlays.Settings.Sections.General
         {
             config.BindWith(OsuSetting.ReleaseStream, configReleaseStream);
 
-            bool isDesktop = RuntimeInfo.IsDesktop;
+            // TSG has one kind of releases.
+            bool isDesktop = false;
 
             // For simplicity, hide the concept of release streams from mobile users.
             if (isDesktop)

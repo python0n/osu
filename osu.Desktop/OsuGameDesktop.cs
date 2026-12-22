@@ -14,9 +14,13 @@ using osu.Framework;
 using osu.Framework.Logging;
 using osu.Game.Updater;
 using osu.Desktop.MacOS;
+using osu.Desktop.Updater;
 using osu.Desktop.Windows;
 using osu.Framework.Allocation;
 using osu.Game.IO;
+using Velopack;
+using Velopack.Locators;
+using UpdateManager = osu.Game.Updater.UpdateManager;
 using osu.Game.IPC;
 using osu.Game.Performance;
 using osu.Game.Utils;
@@ -106,14 +110,18 @@ namespace osu.Desktop
 
         protected override UpdateManager CreateUpdateManager()
         {
-            // TSG: updates stay off until TSG releases exist. The stock managers look at ppy/osu and would install the official client.
-            return new UpdateManager();
+            // TSG: the other stock manager looks at releases of ppy/osu, so somebody who packages this client takes care of updates alone.
+            return IsPackageManaged ? new UpdateManager() : new VelopackUpdateManager();
         }
 
         public override bool RestartAppWhenExited()
         {
-            // TSG: restarting relies on the velopack installer, which this build does not have yet.
-            return false;
+            // TSG: a copy that was only unpacked has nothing that could start it again.
+            if (!VelopackLocator.IsCurrentSet || VelopackLocator.Current.CurrentlyInstalledVersion == null)
+                return false;
+
+            RestartOnExitAction = () => UpdateExe.Start(waitPid: (uint)Environment.ProcessId);
+            return true;
         }
 
         protected override void LoadComplete()
