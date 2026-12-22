@@ -585,6 +585,8 @@ namespace osu.Game.Overlays
             {
                 CurrentTrack.BindAdjustments(modTrackAdjustments = new AudioAdjustments());
 
+                mods.Value.OfType<ModTimewarp>().SingleOrDefault()?.AdjustTo(mods.Value);
+
                 foreach (var mod in mods.Value.OfType<IApplicableToTrack>())
                     mod.ApplyToTrack(modTrackAdjustments);
             }

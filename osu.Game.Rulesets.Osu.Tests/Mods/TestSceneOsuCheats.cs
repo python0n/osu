@@ -203,17 +203,22 @@ namespace osu.Game.Rulesets.Osu.Tests.Mods
             Assert.That(((OsuHitObject)playable.HitObjects[0]).TimePreempt, Is.EqualTo(preempt).Within(1));
         }
 
-        [Test]
-        public void TestTimewarpAddsUpWithDoubleTime()
+        [TestCase(1.0, false)]
+        [TestCase(1.0, true)]
+        [TestCase(0.8, false)]
+        [TestCase(1.7, false)]
+        public void TestTimewarpSetsSpeedOverNightcore(double speed, bool pitch)
         {
-            Mod[] mods = { new OsuModDoubleTime(), new OsuModTimewarp { SpeedChange = { Value = 0.8 } } };
+            Mod[] mods = { new OsuModTimewarp { SpeedChange = { Value = speed }, AdjustPitch = { Value = pitch } }, new OsuModNightcore() };
             Assert.That(osu.Game.Utils.ModUtils.CheckCompatibleSet(mods), Is.True);
+            Assert.That(osu.Game.Utils.ModUtils.CalculateRateWithMods(mods), Is.EqualTo(speed));
+            Assert.That(osu.Game.Utils.ModUtils.CalculateRateWithMods(mods.Reverse()), Is.EqualTo(speed));
             CreateModTest(new ModTestData
             {
                 Autoplay = false,
                 CreateBeatmap = () => circleAt(3000),
                 Mods = mods,
-                PassCondition = () => System.Math.Abs(Player.GameplayClockContainer.GetTrueGameplayRate() - 1.2) < 0.001 && Player.GameplayClockContainer.CurrentTime > 500,
+                PassCondition = () => System.Math.Abs(Player.GameplayClockContainer.GetTrueGameplayRate() - speed) < 0.001 && Player.GameplayClockContainer.CurrentTime > 500,
             });
         }
 
@@ -227,6 +232,7 @@ namespace osu.Game.Rulesets.Osu.Tests.Mods
 
             Assert.That(stars(new OsuModHidden(), new OsuModHiddenRemover(), new OsuModAimAssist(), new OsuModApproachRateChanger { ApproachRate = { Value = 3 } }), Is.EqualTo(stars(new OsuModHidden())));
             Assert.That(stars(new OsuModTimewarp { SpeedChange = { Value = 1.5 } }), Is.EqualTo(stars(new OsuModDoubleTime())).Within(0.0001));
+            Assert.That(stars(new OsuModTimewarp { SpeedChange = { Value = 1 } }, new OsuModNightcore()), Is.EqualTo(stars()).Within(0.0001));
             Assert.That(stars(new OsuModTimewarp { SpeedChange = { Value = 0.5 } }), Is.LessThan(stars() * 0.8));
         }
 

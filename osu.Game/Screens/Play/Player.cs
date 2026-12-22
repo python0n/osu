@@ -1165,6 +1165,8 @@ namespace osu.Game.Screens.Play
             foreach (var mod in GameplayState.Mods.OfType<IApplicableToHUD>())
                 mod.ApplyToHUD(HUDOverlay);
 
+            GameplayState.Mods.OfType<ModTimewarp>().SingleOrDefault()?.AdjustTo(GameplayState.Mods);
+
             foreach (var mod in GameplayState.Mods.OfType<IApplicableToTrack>())
                 mod.ApplyToTrack(GameplayClockContainer.AdjustmentsFromMods);
 

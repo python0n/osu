@@ -291,7 +291,8 @@ namespace osu.Game.Utils
             double rate = 1;
 
             // TODO: This doesn't consider mods which apply variable rates, yet.
-            foreach (var mod in mods.OfType<IApplicableToRate>())
+            // Timewarp comes last, it has the final word on the speed.
+            foreach (var mod in mods.OfType<IApplicableToRate>().OrderBy(m => m is ModTimewarp))
                 rate = mod.ApplyToRate(0, rate);
 
             return rate;

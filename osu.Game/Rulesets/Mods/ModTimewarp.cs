@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using osu.Framework.Audio;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics.Sprites;
@@ -13,7 +14,8 @@ using osu.Game.Overlays.Settings;
 namespace osu.Game.Rulesets.Mods
 {
     /// <summary>
-    /// Changes the speed of a map. Unlike <see cref="ModRateAdjust"/>, it adds up with Double Time or Half Time.
+    /// Sets the speed at which a map is played, no matter which speed it would have because of Double Time or Half Time:
+    /// Nightcore together with a rate of 1.0x is played at the normal speed.
     /// </summary>
     public abstract class ModTimewarp : Mod, ICheatMod, IApplicableToRate
     {
@@ -21,13 +23,13 @@ namespace osu.Game.Rulesets.Mods
         public override string Acronym => "TW";
         public override IconUsage? Icon => FontAwesome.Solid.History;
         public override ModType Type => ModType.Cheats;
-        public override LocalisableString Description => "Any speed, pp counts for real speed.";
+        public override LocalisableString Description => "Play at this speed, even with DT.";
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;
         public override Type[] IncompatibleMods => new[] { typeof(ModAutoplay), typeof(ModTimeRamp), typeof(ModAdaptiveSpeed) };
 
-        [SettingSource("Rate", "How fast the map goes.", 0, SettingControlType = typeof(MultiplierSettingsSlider))]
-        public BindableNumber<double> SpeedChange { get; } = new BindableDouble(0.9)
+        [SettingSource("Rate", "The speed you play at. Double Time, Nightcore and Half Time do not change it.", 0, SettingControlType = typeof(MultiplierSettingsSlider))]
+        public BindableNumber<double> SpeedChange { get; } = new BindableDouble(1)
         {
             MinValue = 0.5,
             MaxValue = 2,
@@ -37,22 +39,42 @@ namespace osu.Game.Rulesets.Mods
         [SettingSource("Force pitch shift", "The pitch changes together with the speed.", 1)]
         public BindableBool AdjustPitch { get; } = new BindableBool();
 
+        /// <summary>What has to be changed on top of the other mod, for a track which already has its speed.</summary>
+        private readonly BindableNumber<double> relativeSpeed = new BindableDouble(1);
+
+        private IBindable<double>? speedOfOtherMod;
+
         private readonly RateAdjustModHelper rateAdjustHelper;
 
         protected ModTimewarp()
         {
-            rateAdjustHelper = new RateAdjustModHelper(SpeedChange);
+            rateAdjustHelper = new RateAdjustModHelper(relativeSpeed);
             rateAdjustHelper.HandleAudioAdjustments(AdjustPitch);
+            SpeedChange.BindValueChanged(_ => updateRelativeSpeed(), true);
         }
 
-        public double ApplyToRate(double time, double rate) => rate * SpeedChange.Value;
+        private void updateRelativeSpeed() => relativeSpeed.Value = SpeedChange.Value / (speedOfOtherMod?.Value ?? 1);
+
+        /// <summary>
+        /// Tells this mod what else is selected. Has to be called before <see cref="ApplyToTrack"/>.
+        /// </summary>
+        public void AdjustTo(IEnumerable<Mod> mods)
+        {
+            speedOfOtherMod?.UnbindAll();
+            speedOfOtherMod = mods.OfType<ModRateAdjust>().FirstOrDefault()?.SpeedChange.GetBoundCopy();
+            speedOfOtherMod?.BindValueChanged(_ => updateRelativeSpeed());
+            updateRelativeSpeed();
+        }
+
+        // always the last one to be asked, see ModUtils.CalculateRateWithMods().
+        public double ApplyToRate(double time, double rate) => SpeedChange.Value;
 
         public void ApplyToTrack(IAdjustableAudioComponent track) => rateAdjustHelper.ApplyToTrack(track);
 
         public void ApplyToSample(IAdjustableAudioComponent sample)
         {
             if (AdjustPitch.Value)
-                sample.AddAdjustment(AdjustableProperty.Frequency, SpeedChange);
+                sample.AddAdjustment(AdjustableProperty.Frequency, relativeSpeed);
         }
 
         public override string ExtendedIconInformation => FormattableString.Invariant($"{SpeedChange.Value:N2}x");
