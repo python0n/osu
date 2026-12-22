@@ -169,7 +169,8 @@ namespace osu.Game.Screens.Menu
                     return MenuTipStrings.TemporaryDeleteOperations;
 
                 case 13:
-                    return MenuTipStrings.DiscoverPlaylists;
+                    // no playlists on TSG
+                    return MenuTipStrings.DynamicSettings;
 
                 case 14:
                     return MenuTipStrings.ToggleAdvancedFPSCounter;

@@ -39,6 +39,9 @@
   <ItemGroup Label="Resources">
     <EmbeddedResource Include="tsg.ico"/>
   </ItemGroup>
+  <ItemGroup Label="Licence">
+    <Content Include="..\LICENCE" Link="LICENCE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+  </ItemGroup>
   <ItemGroup Label="Windows Icons">
     <Content Include="*.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
   </ItemGroup>

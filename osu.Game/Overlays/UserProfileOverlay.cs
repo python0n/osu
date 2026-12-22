@@ -122,7 +122,6 @@ namespace osu.Game.Overlays
                     new MedalsSection(),
                     new HistoricalSection(),
                     new BeatmapsSection(),
-                    new KudosuSection()
                 }
                 : Array.Empty<ProfileSection>();
 
