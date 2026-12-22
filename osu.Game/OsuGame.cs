@@ -50,6 +50,7 @@ using osu.Game.IPC.DataSources;
 using osu.Game.Localisation;
 using osu.Game.Online;
 using osu.Game.Online.API;
+using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Online.API.Requests;
 using osu.Game.Online.Chat;
 using osu.Game.Online.Leaderboards;
@@ -148,6 +149,8 @@ namespace osu.Game
 
         private WikiOverlay wikiOverlay;
 
+        private TeamOverlay teamOverlay;
+
         private ChangelogOverlay changelogOverlay;
 
         private SkinEditorOverlay skinEditor;
@@ -184,6 +187,7 @@ namespace osu.Game
         private readonly ScreenshotManager screenshotManager = new ScreenshotManager();
 
         private SentryLogger sentryLogger;
+        private TsgErrorReporter errorReporter;
 
         public virtual StableStorage GetStorageForStableInstall() => null;
 
@@ -365,6 +369,7 @@ namespace osu.Game
         {
             base.SetupLogging(gameStorage, cacheStorage);
             sentryLogger = new SentryLogger(this, cacheStorage);
+            errorReporter = new TsgErrorReporter(this, cacheStorage);
         }
 
         public override void SetHost(GameHost host)
@@ -417,6 +422,7 @@ namespace osu.Game
         private void load()
         {
             sentryLogger.AttachUser(API.LocalUser);
+            errorReporter.AttachApi(API);
 
             if (SeasonalUIConfig.ENABLED)
                 Dependencies.CacheAs(osuLogo = new OsuLogoChristmas { Alpha = 0 });
@@ -624,6 +630,11 @@ namespace osu.Game
         /// </summary>
         /// <param name="path">The wiki page to show</param>
         public void ShowWiki(string path) => waitForReady(() => wikiOverlay, _ => wikiOverlay.ShowPage(path));
+
+        /// <summary>
+        /// Show a clan as an overlay
+        /// </summary>
+        public void ShowTeam(APITeam team) => waitForReady(() => teamOverlay, _ => teamOverlay.ShowTeam(team));
 
         /// <summary>
         /// Show changelog listing overlay
@@ -1042,6 +1053,7 @@ namespace osu.Game
             base.Dispose(isDisposing);
 
             sentryLogger.Dispose();
+            errorReporter.Dispose();
 
             if (Host?.Window != null)
                 Host.Window.DragDrop -= onWindowDragDrop;
@@ -1232,7 +1244,7 @@ namespace osu.Game
             loadComponentSingleFile(dashboard = new DashboardOverlay(), overlayContent.Add, true);
             loadComponentSingleFile(news = new NewsOverlay(), overlayContent.Add, true);
             var rankingsOverlay = loadComponentSingleFile(new RankingsOverlay(), overlayContent.Add, true);
-            loadComponentSingleFile(channelManager = new ChannelManager(API), Add, true);
+            loadComponentSingleFile(channelManager = new ChannelManager(API) { WorkInProgress = true }, Add, true);
             loadComponentSingleFile(chatOverlay = new ChatOverlay(), overlayContent.Add, true);
             loadComponentSingleFile(new MessageNotifier(), Add, true);
             loadComponentSingleFile(Settings = new SettingsOverlay(), leftFloatingOverlayContent.Add, true);
@@ -1240,6 +1252,7 @@ namespace osu.Game
             loadComponentSingleFile(userProfile = new UserProfileOverlay(), overlayContent.Add, true);
             loadComponentSingleFile(beatmapSetOverlay = new BeatmapSetOverlay(), overlayContent.Add, true);
             loadComponentSingleFile(wikiOverlay = new WikiOverlay(), overlayContent.Add, true);
+            loadComponentSingleFile(teamOverlay = new TeamOverlay(), overlayContent.Add, true);
             loadComponentSingleFile(skinEditor = new SkinEditorOverlay(ScreenContainer), overlayContent.Add, true);
 
             loadComponentSingleFile(loginOverlay = new LoginOverlay
@@ -1293,7 +1306,7 @@ namespace osu.Game
             }
 
             // ensure only one of these overlays are open at once.
-            var singleDisplayOverlays = new OverlayContainer[] { chatOverlay, news, dashboard, beatmapListing, changelogOverlay, rankingsOverlay, wikiOverlay };
+            var singleDisplayOverlays = new OverlayContainer[] { chatOverlay, news, dashboard, beatmapListing, changelogOverlay, rankingsOverlay, wikiOverlay, teamOverlay };
 
             foreach (var overlay in singleDisplayOverlays)
             {

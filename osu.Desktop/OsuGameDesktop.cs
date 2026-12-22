@@ -128,7 +128,7 @@ namespace osu.Desktop
 
             base.LoadComplete();
 
-            LoadComponentAsync(new DiscordRichPresence(), Add);
+            // TSG: no Discord integration, it would show the official game.
 
             switch (RuntimeInfo.OS)
             {

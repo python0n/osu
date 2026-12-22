@@ -17,9 +17,6 @@ namespace osu.Game.Users.Drawables
         [Resolved]
         private OsuGame? game { get; set; }
 
-        [Resolved]
-        private IAPIProvider api { get; set; } = null!;
-
         /// <summary>
         /// A clickable flag component for the specified team, with UI sounds and a tooltip.
         /// </summary>
@@ -47,10 +44,7 @@ namespace osu.Game.Users.Drawables
         private void openProfile()
         {
             if (team != null)
-                // LinkWarnMode.AlwaysWarn is set to prevent users from being instantly kicked out of the game
-                // on accidental clicks (for example, when selecting a score on song select).
-                // This should be changed when in-game team profile overlay is added.
-                game?.OpenUrlExternally($@"{api.Endpoints.WebsiteUrl}/clan/{team.Id}", LinkWarnMode.AlwaysWarn);
+                game?.ShowTeam(team);
         }
     }
 }

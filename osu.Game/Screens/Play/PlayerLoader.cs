@@ -205,6 +205,7 @@ namespace osu.Game.Screens.Play
             muteWarningShownOnce = sessionStatics.GetBindable<bool>(Static.MutedAudioNotificationShownOnce);
             batteryWarningShownOnce = sessionStatics.GetBindable<bool>(Static.LowBatteryNotificationShownOnce);
             showStoryboards = config.GetBindable<bool>(OsuSetting.ShowStoryboard);
+            changeSkinWhileRetrying = config.GetBindable<bool>(OsuSetting.ChangeSkinWhileRetrying);
 
             const float padding = 25;
 
@@ -548,10 +549,24 @@ namespace osu.Game.Screens.Play
             return CurrentPlayer;
         }
 
+        /// <summary>
+        /// How many retries of a map it takes to get another skin, with <see cref="OsuSetting.ChangeSkinWhileRetrying"/>.
+        /// </summary>
+        public const int RETRIES_PER_SKIN = 20;
+
+        private Bindable<bool> changeSkinWhileRetrying = null!;
+
+        [Resolved]
+        private SkinManager? skinManager { get; set; }
+
         private void prepareNewPlayer()
         {
             if (!this.IsCurrentScreen())
                 return;
+
+            // TSG: before the player is made, so that it loads with the new skin right away.
+            if (restartCount > 0 && restartCount % RETRIES_PER_SKIN == 0 && changeSkinWhileRetrying.Value)
+                skinManager?.SelectRandomUserSkin();
 
             CurrentPlayer = createPlayer();
             CurrentPlayer.Configuration.AutomaticallySkipIntro |= QuickRestart;

@@ -28,8 +28,7 @@ namespace osu.Game.Overlays.Settings.Sections
                 new AlertsAndPrivacySettings(),
             };
 
-            if (RuntimeInfo.IsDesktop)
-                Add(new IntegrationSettings());
+            // TSG: no integration settings, there was only Discord in them.
         }
     }
 }

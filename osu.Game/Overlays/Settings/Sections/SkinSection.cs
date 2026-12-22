@@ -17,6 +17,7 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Localisation;
 using osu.Framework.Logging;
+using osu.Game.Configuration;
 using osu.Game.Database;
 using osu.Game.Graphics;
 using osu.Game.Graphics.UserInterface;
@@ -24,6 +25,7 @@ using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Localisation;
 using osu.Game.Overlays.Dialog;
 using osu.Game.Overlays.SkinEditor;
+using osu.Game.Screens.Play;
 using osu.Game.Skinning;
 using osuTK;
 using Realms;
@@ -55,7 +57,7 @@ namespace osu.Game.Overlays.Settings.Sections
         private IDisposable realmSubscription;
 
         [BackgroundDependencyLoader(permitNulls: true)]
-        private void load([CanBeNull] SkinEditorOverlay skinEditor)
+        private void load([CanBeNull] SkinEditorOverlay skinEditor, OsuConfigManager config)
         {
             Children = new Drawable[]
             {
@@ -85,6 +87,12 @@ namespace osu.Game.Overlays.Settings.Sections
                     Text = LocalisableString.Interpolate($@"{SkinSettingsStrings.SkinLayoutEditor}..."),
                     Action = () => skinEditor?.ToggleVisibility(),
                 },
+                new SettingsItemV2(new FormCheckBox
+                {
+                    Caption = $"Change skin every {PlayerLoader.RETRIES_PER_SKIN} retries",
+                    HintText = "After that many retries of the same map in a row, the next one starts with another random skin of yours.",
+                    Current = config.GetBindable<bool>(OsuSetting.ChangeSkinWhileRetrying),
+                }),
             };
         }
 

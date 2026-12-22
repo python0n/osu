@@ -326,10 +326,8 @@ namespace osu.Game.Overlays.Comments
             if (WasDeleted)
                 makeDeleted();
 
-            actionsContainer.AddLink(WebCommonStrings.ButtonsPermalink, () => game?.CopyToClipboard($@"{api.Endpoints.APIUrl}/comments/{Comment.Id}"));
-            actionsContainer.AddArbitraryDrawable(Empty().With(d => d.Width = 10));
-            actionsContainer.AddLink(WebCommonStrings.ButtonsReply.ToLower(), toggleReply);
-            actionsContainer.AddArbitraryDrawable(Empty().With(d => d.Width = 10));
+            // TSG: comments are the ones from the website, which has no replies, votes or links to a single one.
+            votePill.Hide();
 
             if (Comment.UserId.HasValue && Comment.UserId.Value == api.LocalUser.Value.Id)
                 actionsContainer.AddLink(WebCommonStrings.ButtonsDelete.ToLower(), deleteComment);

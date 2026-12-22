@@ -15,6 +15,7 @@ using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Online.API;
+using osu.Game.Online.Chat;
 using osu.Game.Overlays.Settings;
 using osu.Game.Resources.Localisation.Web;
 using osuTK;
@@ -36,7 +37,7 @@ namespace osu.Game.Overlays.Login
         public override bool AcceptsFocus => true;
 
         [BackgroundDependencyLoader(permitNulls: true)]
-        private void load(OsuConfigManager config, AccountCreationOverlay accountCreation)
+        private void load(OsuConfigManager config, OsuGame? game)
         {
             RelativeSizeAxes = Axes.X;
             AutoSizeAxes = Axes.Y;
@@ -123,13 +124,14 @@ namespace osu.Game.Overlays.Login
                     Text = LoginPanelStrings.Register,
                     Action = () =>
                     {
+                        // TSG: the same account as in stable, made on the website.
                         RequestHide?.Invoke();
-                        accountCreation.Show();
+                        game?.OpenUrlExternally($"{api.Endpoints.WebsiteUrl}/register", LinkWarnMode.NeverWarn);
                     }
                 }
             };
 
-            forgottenPasswordLink.AddLink(LayoutStrings.PopupLoginLoginForgot, $"{api.Endpoints.WebsiteUrl}/home/password-reset");
+            forgottenPasswordLink.AddLink(LayoutStrings.PopupLoginLoginForgot, $"{api.Endpoints.WebsiteUrl}/auth/forgot");
 
             password.OnCommit += (_, _) => performLogin();
 

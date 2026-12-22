@@ -235,6 +235,7 @@ namespace osu.Game.Overlays.Comments
             public EditorTextBox()
             {
                 Masking = DrawBorder = false;
+                LengthLimit = 80; // TSG: as many as on the website
                 TextContainer.Height = 0.4f;
             }
 

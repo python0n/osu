@@ -200,6 +200,27 @@ namespace osu.Game.Skinning
             });
         }
 
+        /// <summary>
+        /// TSG: another one of the skins the user imported. Unlike <see cref="SelectRandomSkin"/> this never picks one that came with the game.
+        /// </summary>
+        public void SelectRandomUserSkin()
+        {
+            if (CurrentSkinInfo.Disabled)
+                return;
+
+            Guid currentSkinId = CurrentSkinInfo.Value.ID;
+
+            Realm.Run(r =>
+            {
+                var choices = r.All<SkinInfo>()
+                               .Where(s => !s.DeletePending && !s.Protected && s.ID != currentSkinId)
+                               .ToArray();
+
+                if (choices.Length > 0)
+                    CurrentSkinInfo.Value = choices[RNG.Next(0, choices.Length)].ToLive(Realm);
+            });
+        }
+
         private void cycleSkins(int direction)
         {
             Debug.Assert(direction != 0);

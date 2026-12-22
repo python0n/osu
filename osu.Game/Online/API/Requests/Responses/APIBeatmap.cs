@@ -121,7 +121,7 @@ namespace osu.Game.Online.API.Requests.Responses
         /// Minimum count of votes required to display a tag on the beatmap's page.
         /// Should match value specified web-side as https://github.com/ppy/osu-web/blob/cae2fdf03cfb8c30c8e332cfb142e03188ceffef/config/osu.php#L59.
         /// </summary>
-        public const int MINIMUM_USER_TAG_VOTES_FOR_DISPLAY = 5;
+        public const int MINIMUM_USER_TAG_VOTES_FOR_DISPLAY = 1; // TSG: a small server, one vote has to be enough
 
         /// <summary>
         /// Retrieves top user tags for the beatmap, ordered in a way matching osu!web.
