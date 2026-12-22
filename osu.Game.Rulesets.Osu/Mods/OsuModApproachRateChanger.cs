@@ -21,6 +21,7 @@ namespace osu.Game.Rulesets.Osu.Mods
         public override IconUsage? Icon => FontAwesome.Solid.Bullseye;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "Your own approach rate on every map.";
+        public override bool Ranked => true; // in rankings of its own
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;
         public override Type[] IncompatibleMods => new[] { typeof(OsuModAutopilot), typeof(ModAutoplay), typeof(ModDifficultyAdjust) };

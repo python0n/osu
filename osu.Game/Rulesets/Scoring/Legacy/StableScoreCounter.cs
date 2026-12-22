@@ -54,7 +54,7 @@ namespace osu.Game.Rulesets.Scoring.Legacy
                                                      .GetLegacyScoreMultiplier(mods, LegacyBeatmapConversionDifficultyInfo.FromBeatmap(source));
         }
 
-        public static bool Supports(IReadOnlyList<Mod> mods) => mods.All(m => supported_mods.Contains(m.Acronym) && m.UsesDefaultConfiguration);
+        public static bool Supports(IReadOnlyList<Mod> mods) => mods.All(m => m is ICheatMod || (supported_mods.Contains(m.Acronym) && m.UsesDefaultConfiguration));
 
         public void Apply(JudgementResult result)
         {

@@ -24,6 +24,12 @@ namespace osu.Game.Overlays.Rankings
         [Description("autopilot")]
         Autopilot,
 
+        [Description("cheat")]
+        Cheat,
+
+        [Description("cheat + relax")]
+        CheatRelax,
+
         [LocalisableDescription(typeof(RankingsStrings), nameof(RankingsStrings.TypePlaylists))]
         Playlists,
 

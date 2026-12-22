@@ -155,6 +155,12 @@ namespace osu.Game.Overlays
                 case RankingsScope.Autopilot:
                     return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.Autopilot);
 
+                case RankingsScope.Cheat:
+                    return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.Cheat);
+
+                case RankingsScope.CheatRelax:
+                    return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.CheatRelax);
+
                 case RankingsScope.Kudosu:
                     return new GetKudosuRankingsRequest();
             }
@@ -175,6 +181,8 @@ namespace osu.Game.Overlays
                         case UserRankingsType.Performance:
                         case UserRankingsType.Relax:
                         case UserRankingsType.Autopilot:
+                        case UserRankingsType.Cheat:
+                        case UserRankingsType.CheatRelax:
                             return new PerformanceTable(1, userRequest.Response.Users);
 
                         case UserRankingsType.Score:

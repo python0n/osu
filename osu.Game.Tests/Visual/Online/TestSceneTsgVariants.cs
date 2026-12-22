@@ -94,7 +94,7 @@ namespace osu.Game.Tests.Visual.Online
                         return false;
 
                     string[] acronyms = get.Mods.Select(m => m.Acronym).ToArray();
-                    requests.Add(acronyms);
+                    requests.Add(get.Variant >= TsgVariant.Cheat ? acronyms.Append(get.Variant.ToString()).ToArray() : acronyms);
 
                     // the best pp has the lowest total score, as it is with relax in stable
                     var scores = Enumerable.Range(0, 5).Select(i =>
@@ -122,7 +122,9 @@ namespace osu.Game.Tests.Visual.Online
             Assert.That(new Mod[] { new OsuModHidden() }.GetTsgVariant(osu), Is.EqualTo(TsgVariant.Normal));
             Assert.That(new Mod[] { new OsuModHidden(), new OsuModRelax() }.GetTsgVariant(osu), Is.EqualTo(TsgVariant.Relax));
             Assert.That(new Mod[] { new OsuModAutopilot() }.GetTsgVariant(osu), Is.EqualTo(TsgVariant.Autopilot));
-            Assert.That(new Mod[] { new OsuModRelaxCheat() }.GetTsgVariant(osu), Is.EqualTo(TsgVariant.Normal));
+            Assert.That(new Mod[] { new OsuModRelaxCheat() }.GetTsgVariant(osu), Is.EqualTo(TsgVariant.Cheat));
+            Assert.That(new Mod[] { new OsuModRelax(), new OsuModAimAssist() }.GetTsgVariant(osu), Is.EqualTo(TsgVariant.CheatRelax));
+            Assert.That(new Mod[] { new OsuModAimAssist(), new OsuModRelax() }.GetTsgVariant(osu), Is.EqualTo(TsgVariant.CheatRelax));
             Assert.That(new Mod[] { new CatchModRelax() }.GetTsgVariant(new CatchRuleset().RulesetInfo), Is.EqualTo(TsgVariant.Relax));
             Assert.That(new Mod[] { new OsuModRelax() }.GetTsgVariant(new ManiaRuleset().RulesetInfo), Is.EqualTo(TsgVariant.Normal));
             Assert.That(new Mod[] { new OsuModHidden(), new OsuModRelax() }.All(m => m.Ranked), Is.True);
@@ -149,6 +151,10 @@ namespace osu.Game.Tests.Visual.Online
             AddUntilStep("pp shown", () => this.ChildrenOfType<BeatmapLeaderboardScore>().Any(s => s.ChildrenOfType<osu.Game.Graphics.Sprites.OsuSpriteText>().Any(t => t.Text == "500pp")));
             AddStep("deselect", () => SelectedMods.Value = Array.Empty<Mod>());
             AddUntilStep("normal one again", () => requests.Count == 3 && requests[2].Length == 0);
+            AddStep("select a cheat", () => SelectedMods.Value = new Mod[] { new OsuModTimewarp() });
+            AddUntilStep("cheat fetched", () => requests.Count == 4 && requests[3].SequenceEqual(new[] { "Cheat" }));
+            AddStep("add relax", () => SelectedMods.Value = new Mod[] { new OsuModTimewarp(), new OsuModRelax() });
+            AddUntilStep("cheat + relax fetched", () => requests.Count == 5 && requests[4].SequenceEqual(new[] { "RX", "CheatRelax" }));
             AddStep("remove", () => Clear());
         }
 

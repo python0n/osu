@@ -277,7 +277,10 @@ namespace osu.Game.Overlays.BeatmapSet.Scores
             Show();
             loading.Show();
 
-            getScoresRequest = new GetScoresRequest(Beatmap.Value, Beatmap.Value.Ruleset, scope.Value, modSelector.SelectedMods);
+            getScoresRequest = new GetScoresRequest(Beatmap.Value, Beatmap.Value.Ruleset, scope.Value, modSelector.SelectedMods)
+            {
+                Variant = modSelector.SelectedMods.GetTsgVariant(Beatmap.Value.Ruleset)
+            };
             getScoresRequest.Success += scores =>
             {
                 Scores = scores;

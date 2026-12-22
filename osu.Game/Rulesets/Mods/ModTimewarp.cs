@@ -24,6 +24,7 @@ namespace osu.Game.Rulesets.Mods
         public override IconUsage? Icon => FontAwesome.Solid.History;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "Play at this speed, even with DT.";
+        public override bool Ranked => true; // in rankings of its own
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;
         public override Type[] IncompatibleMods => new[] { typeof(ModAutoplay), typeof(ModTimeRamp), typeof(ModAdaptiveSpeed) };

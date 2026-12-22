@@ -39,5 +39,7 @@ namespace osu.Game.Online.API.Requests
         Score,
         Relax,
         Autopilot,
+        Cheat,
+        CheatRelax,
     }
 }

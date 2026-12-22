@@ -22,6 +22,11 @@ namespace osu.Game.Online.API.Requests
 
         public int ScoresRequested { get; }
 
+        /// <summary>
+        /// TSG: which leaderboard to get. Relax and autopilot are also recognised by their mods, cheats only by this.
+        /// </summary>
+        public TsgVariant Variant { get; init; }
+
         private readonly IBeatmapInfo beatmapInfo;
         private readonly BeatmapLeaderboardScope scope;
         private readonly IRulesetInfo ruleset;
@@ -54,6 +59,9 @@ namespace osu.Game.Online.API.Requests
             req.AddParameter(@"type", scope.ToString().ToLowerInvariant());
             req.AddParameter(@"mode", ruleset.ShortName);
 
+            if (Variant != TsgVariant.Normal)
+                req.AddParameter(@"variant", Variant.ToString().ToLowerInvariant());
+
             foreach (var mod in mods)
                 req.AddParameter(@"mods[]", mod.Acronym);
 
@@ -68,6 +76,7 @@ namespace osu.Game.Online.API.Requests
 
             return beatmapInfo.Equals(other.beatmapInfo)
                    && scope == other.scope
+                   && Variant == other.Variant
                    && ruleset.Equals(other.ruleset)
                    && mods.SequenceEqual(other.mods);
         }

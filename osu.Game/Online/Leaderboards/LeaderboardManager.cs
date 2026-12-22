@@ -133,7 +133,7 @@ namespace osu.Game.Online.Leaderboards
                                                                           && newCriteria.Ruleset.CreateInstance().CreateModFromAcronym(acronym) is Mod variantMod)
                         requestMods = (requestMods ?? Array.Empty<Mod>()).Where(m => m is not ModNoMod).Append(variantMod).ToArray();
 
-                    var newRequest = new GetScoresRequest(newCriteria.Beatmap, newCriteria.Ruleset, newCriteria.Scope, requestMods);
+                    var newRequest = new GetScoresRequest(newCriteria.Beatmap, newCriteria.Ruleset, newCriteria.Scope, requestMods) { Variant = newCriteria.Variant };
                     newRequest.Success += response =>
                     {
                         if (inFlightOnlineRequest != null && !newRequest.Equals(inFlightOnlineRequest))

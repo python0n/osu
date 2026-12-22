@@ -32,6 +32,7 @@ namespace osu.Game.Rulesets.Osu.Mods
         public override IconUsage? Icon => FontAwesome.Solid.Crosshairs;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "Helps the cursor hit the circles.";
+        public override bool Ranked => true; // in rankings of its own
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;
 
