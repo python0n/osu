@@ -60,6 +60,12 @@ namespace osu.Game.Screens.Play
         private readonly Lock scoreSubmissionLock = new Lock();
         private TaskCompletionSource<bool> scoreSubmissionSource;
 
+        /// <summary>
+        /// TSG: the score as saved by the server, counted the way stable does it.
+        /// Every online leaderboard uses these numbers, the ones counted in the client can't be compared with them.
+        /// </summary>
+        private long? savedTotalScore;
+
         protected SubmittingPlayer(PlayerConfiguration configuration = null)
             : base(configuration)
         {
@@ -326,6 +332,7 @@ namespace osu.Game.Screens.Play
             {
                 score.ScoreInfo.OnlineID = s.ID;
                 score.ScoreInfo.Position = s.Position;
+                savedTotalScore = s.TotalScore;
 
                 scoreSubmissionSource.SetResult(true);
                 Logger.Log($"Score submission completed! (token:{token.Value} id:{s.ID})");
@@ -368,10 +375,17 @@ namespace osu.Game.Screens.Play
             }
         }
 
-        protected override ResultsScreen CreateResults(ScoreInfo score) => new SoloResultsScreen(score)
+        protected override ResultsScreen CreateResults(ScoreInfo score)
         {
-            AllowRetry = true,
-            IsLocalPlay = true,
-        };
+            // the local database already has its own copy of the score, with the numbers of the client.
+            if (savedTotalScore != null)
+                score.TotalScore = savedTotalScore.Value;
+
+            return new SoloResultsScreen(score)
+            {
+                AllowRetry = true,
+                IsLocalPlay = true,
+            };
+        }
     }
 }
