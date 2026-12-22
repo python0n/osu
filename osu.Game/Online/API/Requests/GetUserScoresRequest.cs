@@ -16,6 +16,8 @@ namespace osu.Game.Online.API.Requests
         private readonly ScoreType type;
         private readonly RulesetInfo ruleset;
 
+        public TsgVariant Variant { get; init; }
+
         public GetUserScoresRequest(long userId, ScoreType type, PaginationParameters pagination, RulesetInfo ruleset = null)
             : base(pagination)
         {
@@ -30,6 +32,8 @@ namespace osu.Game.Online.API.Requests
 
             if (ruleset != null)
                 req.AddParameter("mode", ruleset.ShortName);
+            if (Variant != TsgVariant.Normal)
+                req.AddParameter("variant", Variant.ToString().ToLowerInvariant());
 
             return req;
         }

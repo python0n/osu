@@ -210,6 +210,12 @@ namespace osu.Game.Online.API.Requests.Responses
         [JsonProperty(@"playmode")]
         public string PlayMode;
 
+        /// <summary>
+        /// Which statistics this user was sent with. Only TSG sends it.
+        /// </summary>
+        [JsonProperty(@"tsg_variant")]
+        public TsgVariant Variant;
+
         [JsonProperty(@"profile_hue")]
         public int? ProfileHue;
 

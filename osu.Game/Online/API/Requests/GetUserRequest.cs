@@ -13,6 +13,11 @@ namespace osu.Game.Online.API.Requests
         private readonly LookupType lookupType;
 
         /// <summary>
+        /// Which statistics to get, in addition to the ruleset.
+        /// </summary>
+        public TsgVariant Variant { get; init; }
+
+        /// <summary>
         /// Gets a user from their ID.
         /// </summary>
         /// <param name="userId">The user to get.</param>
@@ -36,7 +41,7 @@ namespace osu.Game.Online.API.Requests
             Ruleset = ruleset;
         }
 
-        protected override string Target => $@"users/{Lookup}/{Ruleset?.ShortName}?key={lookupType.ToString().ToLowerInvariant()}";
+        protected override string Target => $@"users/{Lookup}/{Ruleset?.ShortName}?key={lookupType.ToString().ToLowerInvariant()}{(Variant == TsgVariant.Normal ? string.Empty : $"&variant={Variant.ToString().ToLowerInvariant()}")}";
 
         private enum LookupType
         {

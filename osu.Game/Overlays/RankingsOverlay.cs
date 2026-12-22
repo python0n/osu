@@ -6,6 +6,7 @@
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
+using osu.Game.Graphics.Sprites;
 using osu.Game.Overlays.Rankings;
 using osu.Game.Users;
 using osu.Game.Rulesets;
@@ -108,6 +109,18 @@ namespace osu.Game.Overlays
                 return;
             }
 
+            if (Header.Current.Value == RankingsScope.Relax && !TsgVariant.Relax.ExistsFor(ruleset.Value))
+            {
+                LoadDisplay(new OsuSpriteText
+                {
+                    Anchor = Anchor.TopCentre,
+                    Origin = Anchor.TopCentre,
+                    Margin = new MarginPadding { Vertical = 40 },
+                    Text = $"There is no relax ranking in {ruleset.Value.Name}",
+                });
+                return;
+            }
+
             var request = createScopedRequest();
             lastRequest = request;
 
@@ -136,6 +149,12 @@ namespace osu.Game.Overlays
                 case RankingsScope.Score:
                     return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.Score);
 
+                case RankingsScope.Relax:
+                    return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.Relax);
+
+                case RankingsScope.Autopilot:
+                    return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.Autopilot);
+
                 case RankingsScope.Kudosu:
                     return new GetKudosuRankingsRequest();
             }
@@ -154,6 +173,8 @@ namespace osu.Game.Overlays
                     switch (userRequest.Type)
                     {
                         case UserRankingsType.Performance:
+                        case UserRankingsType.Relax:
+                        case UserRankingsType.Autopilot:
                             return new PerformanceTable(1, userRequest.Response.Users);
 
                         case UserRankingsType.Score:

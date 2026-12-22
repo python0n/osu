@@ -47,6 +47,7 @@ namespace osu.Game.Overlays
 
         private IUser? user;
         private IRulesetInfo? ruleset;
+        private TsgVariant variant;
 
         private readonly IBindable<APIState> apiState = new Bindable<APIState>();
 
@@ -85,13 +86,15 @@ namespace osu.Game.Overlays
 
         protected override Color4 BackgroundColour => ColourProvider.Background5;
 
-        public void ShowUser(IUser userToShow, IRulesetInfo? userRuleset = null)
+        public void ShowUser(IUser userToShow, IRulesetInfo? userRuleset = null, TsgVariant? userVariant = null)
         {
             if (userToShow.OnlineID == APIUser.SYSTEM_USER_ID)
                 return;
 
             user = userToShow;
             ruleset = userRuleset;
+            // players in the relax and autopilot rankings open with these statistics.
+            variant = userVariant ?? (userToShow as APIUser)?.Variant ?? TsgVariant.Normal;
 
             Show();
             Scheduler.AddOnce(fetchAndSetContent);
@@ -102,7 +105,7 @@ namespace osu.Game.Overlays
             Debug.Assert(user != null);
 
             bool sameUser = user.OnlineID == Header.User.Value?.User.Id;
-            if (sameUser && ruleset?.MatchesOnlineID(Header.User.Value?.Ruleset) == true)
+            if (sameUser && ruleset?.MatchesOnlineID(Header.User.Value?.Ruleset) == true && variant == Header.User.Value?.User.Variant)
                 return;
 
             sectionsContainer?.ExpandableHeader = null;
@@ -130,7 +133,7 @@ namespace osu.Game.Overlays
 
             if (API.State.Value != APIState.Offline)
             {
-                userReq = user.OnlineID > 1 ? new GetUserRequest(user.OnlineID, ruleset) : new GetUserRequest(user.Username, ruleset);
+                userReq = user.OnlineID > 1 ? new GetUserRequest(user.OnlineID, ruleset) { Variant = variant } : new GetUserRequest(user.Username, ruleset) { Variant = variant };
                 userReq.Success += u => userLoadComplete(u, ruleset);
 
                 API.Queue(userReq);

@@ -61,6 +61,7 @@ namespace osu.Game.Overlays.Rankings
                     case RankingsScope.Performance:
                     case RankingsScope.Score:
                     case RankingsScope.Country:
+                    case RankingsScope.Relax:
                     case RankingsScope.Playlists:
                         return true;
 

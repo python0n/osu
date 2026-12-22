@@ -27,7 +27,7 @@ namespace osu.Game.Overlays.Profile.Sections.Recent
         }
 
         protected override APIRequest<List<APIRecentActivity>> CreateRequest(UserProfileData user, PaginationParameters pagination) =>
-            new GetUserRecentActivitiesRequest(user.User.Id, pagination);
+            new GetUserRecentActivitiesRequest(user.User.Id, pagination) { Ruleset = user.Ruleset, Variant = user.User.Variant };
 
         protected override Drawable CreateDrawableItem(APIRecentActivity model) => new DrawableRecentActivity(model);
     }

@@ -61,7 +61,7 @@ namespace osu.Game.Overlays.Profile.Sections.Ranks
         }
 
         protected override APIRequest<List<SoloScoreInfo>> CreateRequest(UserProfileData user, PaginationParameters pagination) =>
-            new GetUserScoresRequest(user.User.Id, type, pagination, user.Ruleset);
+            new GetUserScoresRequest(user.User.Id, type, pagination, user.Ruleset) { Variant = user.User.Variant };
 
         private int drawableItemIndex;
 

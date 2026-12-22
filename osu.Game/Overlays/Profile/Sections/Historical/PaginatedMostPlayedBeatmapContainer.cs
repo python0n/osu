@@ -30,7 +30,7 @@ namespace osu.Game.Overlays.Profile.Sections.Historical
         protected override int GetCount(APIUser user) => user.BeatmapPlayCountsCount;
 
         protected override APIRequest<List<APIUserMostPlayedBeatmap>> CreateRequest(UserProfileData user, PaginationParameters pagination) =>
-            new GetUserMostPlayedBeatmapsRequest(user.User.Id, pagination);
+            new GetUserMostPlayedBeatmapsRequest(user.User.Id, pagination) { Ruleset = user.Ruleset, Variant = user.User.Variant };
 
         protected override Drawable CreateDrawableItem(APIUserMostPlayedBeatmap mostPlayed) =>
             new DrawableMostPlayedBeatmap(mostPlayed);
