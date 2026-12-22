@@ -37,13 +37,9 @@ namespace osu.Game.Beatmaps
         /// </summary>
         public static string? GetOnlineURL(this IBeatmapSetInfo beatmapSetInfo, IAPIProvider api, IRulesetInfo? ruleset = null)
         {
-            if (beatmapSetInfo.OnlineID <= 0)
-                return null;
-
-            if (ruleset != null)
-                return $@"{api.Endpoints.WebsiteUrl}/beatmapsets/{beatmapSetInfo.OnlineID}#{ruleset.ShortName}";
-
-            return $@"{api.Endpoints.WebsiteUrl}/beatmapsets/{beatmapSetInfo.OnlineID}";
+            // the TSG website has a page for each difficulty, not for a set.
+            return beatmapSetInfo.Beatmaps.OrderBy(b => ruleset != null && b.Ruleset.OnlineID != ruleset.OnlineID)
+                                 .FirstOrDefault(b => b.OnlineID > 0)?.GetOnlineURL(api, ruleset);
         }
     }
 }

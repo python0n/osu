@@ -83,10 +83,12 @@ namespace osu.Game.Beatmaps
         /// </summary>
         public static string? GetOnlineURL(this IBeatmapInfo beatmapInfo, IAPIProvider api, IRulesetInfo? ruleset = null)
         {
-            if (beatmapInfo.OnlineID <= 0 || beatmapInfo.BeatmapSet == null)
+            if (beatmapInfo.OnlineID <= 0)
                 return null;
 
-            return $@"{api.Endpoints.WebsiteUrl}/beatmapsets/{beatmapInfo.BeatmapSet.OnlineID}#{ruleset?.ShortName ?? beatmapInfo.Ruleset.ShortName}/{beatmapInfo.OnlineID}";
+            // the TSG website has a page for each difficulty, not for a set.
+            int mode = ruleset?.OnlineID ?? beatmapInfo.Ruleset.OnlineID;
+            return $@"{api.Endpoints.WebsiteUrl}/b/{beatmapInfo.OnlineID}{(mode > 0 ? $"?mode={mode}" : string.Empty)}";
         }
     }
 }

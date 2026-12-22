@@ -225,7 +225,7 @@ namespace osu.Game.Tests.Visual.Menus
             });
             AddStep("move mouse over news toggle button", () =>
             {
-                var button = toolbar.ChildrenOfType<ToolbarNewsButton>().Single();
+                var button = toolbar.ChildrenOfType<ToolbarChangelogButton>().Single();
                 InputManager.MoveMouseTo(button);
             });
             AddAssert("no ruleset toggle buttons hovered", () => !toolbar.ChildrenOfType<ToolbarRulesetTabButton>().Any(button => button.IsHovered));

@@ -13,5 +13,15 @@ namespace osu.Game.Online.API.Requests.Responses
 
         [JsonProperty("achieved_at")]
         public DateTimeOffset AchievedAt;
+
+        // only sent by TSG, for displaying medals on the profile.
+        [JsonProperty("slug")]
+        public string? Slug;
+
+        [JsonProperty("name")]
+        public string? Name;
+
+        [JsonProperty("description")]
+        public string? Description;
     }
 }

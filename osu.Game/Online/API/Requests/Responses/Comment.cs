@@ -66,6 +66,11 @@ namespace osu.Game.Online.API.Requests.Responses
 
         public bool IsDeleted => DeletedAt.HasValue;
 
+        /// <summary>
+        /// Comments from the TSG website have no date and cannot be replied to, voted on or deleted from the game.
+        /// </summary>
+        public bool IsFromWebsite => CreatedAt.Year < 2000;
+
         public bool HasMessage => !string.IsNullOrEmpty(Message);
 
         public bool IsVoted { get; set; }

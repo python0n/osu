@@ -116,7 +116,7 @@ namespace osu.Game.Overlays
                     //new AboutSection(),
                     new RecentSection(),
                     new RanksSection(),
-                    //new MedalsSection(),
+                    new MedalsSection(),
                     new HistoricalSection(),
                     new BeatmapsSection(),
                     new KudosuSection()

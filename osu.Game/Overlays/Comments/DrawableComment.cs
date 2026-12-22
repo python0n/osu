@@ -195,6 +195,7 @@ namespace osu.Game.Overlays.Comments
                                                                 new DrawableDate(Comment.CreatedAt, 12, false)
                                                                 {
                                                                     Colour = colourProvider.Foreground1,
+                                                                    Alpha = Comment.IsFromWebsite ? 0 : 1,
                                                                 }
                                                             }
                                                         },
@@ -334,6 +335,12 @@ namespace osu.Game.Overlays.Comments
                 actionsContainer.AddLink(WebCommonStrings.ButtonsDelete.ToLower(), deleteComment);
             else
                 actionsContainer.AddArbitraryDrawable(new CommentReportButton(Comment));
+
+            if (Comment.IsFromWebsite)
+            {
+                votePill.Hide();
+                actionsContainer.Expire();
+            }
 
             if (Comment.IsTopLevel)
             {

@@ -20,6 +20,13 @@ namespace osu.Game.Overlays.Rankings
         private OverlayRulesetSelector rulesetSelector = null!;
         private CountryFilter countryFilter = null!;
 
+        public RankingsOverlayHeader()
+        {
+            // TSG has neither of these.
+            TabControl.RemoveItem(RankingsScope.Playlists);
+            TabControl.RemoveItem(RankingsScope.Kudosu);
+        }
+
         protected override OverlayTitle CreateTitle() => new RankingsTitle();
 
         protected override Drawable CreateTabControlContent() => rulesetSelector = new OverlayRulesetSelector();
