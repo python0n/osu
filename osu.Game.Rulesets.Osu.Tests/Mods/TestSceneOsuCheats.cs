@@ -71,6 +71,98 @@ namespace osu.Game.Rulesets.Osu.Tests.Mods
             AddStep("move", () => InputManager.MoveMouseTo(playfield.GamefieldToScreenSpace(new Vector2(160, 250))));
         }
 
+        // 100 ms apart, then a break of a second, then one more.
+        [TestCase(RelaxPlaystyle.Mixed, RelaxKey.K1, "LRLRLRLRL")]
+        [TestCase(RelaxPlaystyle.Alternate, RelaxKey.K1, "LRLRLRLRL")]
+        [TestCase(RelaxPlaystyle.Alternate, RelaxKey.K2, "RLRLRLRLR")]
+        [TestCase(RelaxPlaystyle.Singletap, RelaxKey.K2, "RRRRRRRRR")]
+        public void TestRelaxStream(RelaxPlaystyle playstyle, RelaxKey key, string keys)
+        {
+            var times = Enumerable.Range(0, 8).Select(i => 2500d + i * 100).Append(4200).ToArray();
+
+            CreateModTest(new ModTestData
+            {
+                Autoplay = false,
+                CreateBeatmap = () => new Beatmap { HitObjects = times.Select(t => (HitObject)new HitCircle { StartTime = t, Position = centre }).ToList() },
+                Mods = new Mod[] { new OsuModRelaxCheat { Playstyle = { Value = playstyle }, PrimaryKey = { Value = key } } },
+                PassCondition = () => Player.ScoreProcessor.HasCompleted.Value
+                                      && Player.ScoreProcessor.Statistics.GetValueOrDefault(HitResult.Great) == 9
+                                      && Player.ScoreProcessor.HitEvents.All(e => e.TimeOffset >= 0)
+                                      && recordedTaps() == keys,
+            });
+            AddStep("move", () => InputManager.MoveMouseTo(playfield.GamefieldToScreenSpace(centre)));
+        }
+
+        [Test]
+        public void TestRelaxSingletapsSlowParts()
+        {
+            CreateModTest(new ModTestData
+            {
+                Autoplay = false,
+                CreateBeatmap = () => new Beatmap { HitObjects = Enumerable.Range(0, 5).Select(i => (HitObject)new HitCircle { StartTime = 2500 + i * 300, Position = centre }).ToList() },
+                Mods = new Mod[] { new OsuModRelaxCheat() },
+                PassCondition = () => Player.ScoreProcessor.HasCompleted.Value && recordedTaps() == "LLLLL",
+            });
+            AddStep("move", () => InputManager.MoveMouseTo(playfield.GamefieldToScreenSpace(centre)));
+        }
+
+        [Test]
+        public void TestRelaxHoldsSliderAndKeepsNormalScore()
+        {
+            CreateModTest(new ModTestData
+            {
+                Autoplay = false,
+                CreateBeatmap = () => new Beatmap
+                {
+                    HitObjects = new List<HitObject>
+                    {
+                        new Slider { StartTime = 2500, Position = centre, Path = new SliderPath(PathType.LINEAR, new[] { Vector2.Zero, new Vector2(40, 0) }) }
+                    }
+                },
+                Mods = new Mod[] { new OsuModRelaxCheat() },
+                PassCondition = () => Player.ScoreProcessor.HasCompleted.Value && Player.ScoreProcessor.Accuracy.Value == 1
+                                                                                && Player.ScoreProcessor.Statistics.GetValueOrDefault(HitResult.SliderTailHit) == 1
+                                                                                && Player.ScoreProcessor.TotalScore.Value == 500000 && recordedTaps() == "L", // half because of No Fail, which the test adds
+            });
+            AddStep("move", () => InputManager.MoveMouseTo(playfield.GamefieldToScreenSpace(centre + new Vector2(15, 0))));
+        }
+
+        [Test]
+        public void TestRelaxDoesNotTapBesideCircle()
+        {
+            CreateModTest(new ModTestData
+            {
+                Autoplay = false,
+                CreateBeatmap = () => circleAt(2500),
+                Mods = new Mod[] { new OsuModRelaxCheat() },
+                PassCondition = () => Player.ScoreProcessor.HasCompleted.Value && Player.ScoreProcessor.Statistics.GetValueOrDefault(HitResult.Miss) == 1 && recordedTaps() == "",
+            });
+            AddStep("move", () => InputManager.MoveMouseTo(playfield.GamefieldToScreenSpace(centre + new Vector2(100, 0))));
+        }
+
+        [Test]
+        public void TestRelaxCheatIsNotTheMod()
+        {
+            Assert.That(osu.Game.Utils.ModUtils.CheckCompatibleSet(new Mod[] { new OsuModRelaxCheat(), new OsuModRelax() }), Is.False);
+            Assert.That(osu.Game.Utils.ModUtils.CheckCompatibleSet(new Mod[] { new OsuModRelaxCheat(), new OsuModAimAssist(), new OsuModHardRock(), new OsuModDoubleTime() }), Is.True);
+        }
+
+        /// <summary>The first key of every tap in the replay. A tap counts only if the keys were up before.</summary>
+        private string recordedTaps()
+        {
+            string taps = string.Empty;
+            bool down = false;
+
+            foreach (var frame in Player.Score.Replay.Frames.OfType<Replays.OsuReplayFrame>())
+            {
+                if (!down && frame.Actions.Count > 0)
+                    taps += frame.Actions[0] == OsuAction.LeftButton ? "L" : "R";
+                down = frame.Actions.Count > 0;
+            }
+
+            return taps;
+        }
+
         [Test]
         public void TestReplayKeepsHelpedCursor()
         {

@@ -244,6 +244,7 @@ namespace osu.Game.Rulesets.Osu
                 case ModType.Cheats:
                     return new Mod[]
                     {
+                        new OsuModRelaxCheat(),
                         new OsuModAimAssist(),
                         new OsuModTimewarp(),
                         new OsuModHiddenRemover(),
