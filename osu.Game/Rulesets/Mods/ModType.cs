@@ -10,6 +10,11 @@ namespace osu.Game.Rulesets.Mods
         Conversion,
         Automation,
         Fun,
-        System
+        System,
+
+        /// <summary>
+        /// Allowed openly on TSG, see <see cref="ICheatMod"/>.
+        /// </summary>
+        Cheats,
     }
 }

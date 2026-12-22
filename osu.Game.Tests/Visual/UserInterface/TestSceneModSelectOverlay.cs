@@ -847,7 +847,7 @@ namespace osu.Game.Tests.Visual.UserInterface
             AddAssert("all columns visible", () => this.ChildrenOfType<ModColumn>().All(col => col.IsPresent));
 
             AddStep("set search", () => modSelectOverlay.SearchTerm = "HD");
-            AddAssert("two columns visible", () => this.ChildrenOfType<ModColumn>().Count(col => col.IsPresent) == 2);
+            AddAssert("three columns visible", () => this.ChildrenOfType<ModColumn>().Count(col => col.IsPresent) == 3);
 
             AddStep("filter out everything", () => modSelectOverlay.SearchTerm = "Some long search term with no matches");
             AddAssert("no columns visible", () => this.ChildrenOfType<ModColumn>().All(col => !col.IsPresent));
@@ -879,13 +879,13 @@ namespace osu.Game.Tests.Visual.UserInterface
             createScreen();
 
             changeRuleset(0);
-            AddAssert("5 columns visible", () => this.ChildrenOfType<ModColumn>().Count(col => col.IsPresent) == 5);
+            AddAssert("6 columns visible", () => this.ChildrenOfType<ModColumn>().Count(col => col.IsPresent) == 6);
 
             AddStep("change to ruleset without all mod types", () => Ruleset.Value = TestCustomisableModRuleset.CreateTestRulesetInfo());
             AddUntilStep("1 column visible", () => this.ChildrenOfType<ModColumn>().Count(col => col.IsPresent) == 1);
 
             changeRuleset(0);
-            AddAssert("5 columns visible", () => this.ChildrenOfType<ModColumn>().Count(col => col.IsPresent) == 5);
+            AddAssert("6 columns visible", () => this.ChildrenOfType<ModColumn>().Count(col => col.IsPresent) == 6);
         }
 
         [Test]

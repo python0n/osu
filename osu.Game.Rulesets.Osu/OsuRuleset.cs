@@ -241,6 +241,16 @@ namespace osu.Game.Rulesets.Osu
                         new OsuModBloom()
                     };
 
+                case ModType.Cheats:
+                    return new Mod[]
+                    {
+                        new OsuModAimAssist(),
+                        new OsuModTimewarp(),
+                        new OsuModHiddenRemover(),
+                        new OsuModFlashlightRemover(),
+                        new OsuModApproachRateChanger(),
+                    };
+
                 case ModType.System:
                     return new Mod[]
                     {

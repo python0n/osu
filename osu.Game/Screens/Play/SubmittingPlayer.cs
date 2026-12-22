@@ -25,6 +25,7 @@ using osu.Game.Online.Spectator;
 using osu.Game.Overlays;
 using osu.Game.Overlays.Notifications;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.Mods;
 using osu.Game.Scoring;
 using osu.Game.Screens.Ranking;
 
@@ -111,6 +112,13 @@ namespace osu.Game.Screens.Play
             if (Mods.Value.Any(m => !m.UserPlayable))
             {
                 handleTokenFailure(new InvalidOperationException("Non-user playable mod selected."));
+                return false;
+            }
+
+            // the server has no rankings for these yet.
+            if (Mods.Value.Any(m => m is ICheatMod))
+            {
+                handleTokenFailure(new InvalidOperationException("Scores with cheats are not saved yet."));
                 return false;
             }
 

@@ -1,11 +1,14 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
+using osu.Framework.Input;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
+using osu.Framework.Input.StateChanges;
 using osu.Framework.Lists;
 using osu.Framework.Localisation;
 using osu.Game.Input.Bindings;
@@ -62,9 +65,50 @@ namespace osu.Game.Rulesets.Osu
             Add(new OsuTouchInputMapper(this) { RelativeSizeAxes = Axes.Both });
         }
 
+        /// <summary>
+        /// Where the cursor should be for a position of the user's own cursor. Used by the aim assist, <c>null</c> when there is none.
+        /// </summary>
+        public Func<Vector2, Vector2>? CursorAssist { get; set; }
+
+        private InputManager? parentInputManager;
+
+        /// <summary>
+        /// The position of the user's own cursor, <c>null</c> when it should not be changed (in a replay, a menu, or with touch input).
+        /// </summary>
+        public Vector2? RawCursorPosition
+        {
+            get
+            {
+                if (!UseParentInput || !AllowUserCursorMovement)
+                    return null;
+
+                parentInputManager ??= GetContainingInputManager();
+                var mouse = parentInputManager?.CurrentState.Mouse;
+
+                return mouse == null || mouse.LastSource is ISourcedFromTouch ? null : mouse.Position;
+            }
+        }
+
+        public void UpdateAssistedCursor()
+        {
+            if (CursorAssist == null || RawCursorPosition is not Vector2 raw)
+                return;
+
+            var assisted = CursorAssist(raw);
+
+            if (assisted != CurrentState.Mouse.Position)
+                new MousePositionAbsoluteInput { Position = assisted }.Apply(CurrentState, this);
+        }
+
         protected override bool Handle(UIEvent e)
         {
             if ((e is MouseMoveEvent || e is TouchMoveEvent) && !AllowUserCursorMovement) return false;
+
+            if (e is MouseMoveEvent && CursorAssist != null && RawCursorPosition != null)
+            {
+                UpdateAssistedCursor();
+                return false;
+            }
 
             return base.Handle(e);
         }

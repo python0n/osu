@@ -276,6 +276,8 @@ namespace osu.Game.Beatmaps
 
         public virtual IBeatmap GetPlayableBeatmap(IRulesetInfo ruleset, IReadOnlyList<Mod> mods, CancellationToken token)
         {
+            mods = mods.WithoutRemoved();
+
             var rulesetInstance = ruleset.CreateInstance();
 
             if (rulesetInstance == null)
@@ -313,6 +315,9 @@ namespace osu.Game.Beatmaps
                     mod.ApplyToDifficulty(converted.Difficulty);
                 }
             }
+
+            foreach (var mod in mods.OfType<IOverridesDifficulty>())
+                mod.OverrideDifficulty(converted.Difficulty, mods);
 
             var processor = rulesetInstance.CreateBeatmapProcessor(converted);
 
