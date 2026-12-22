@@ -1,18 +1,21 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Caching;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
 using osu.Game.Online.Leaderboards;
 using osu.Game.Scoring;
+using osu.Game.Screens.Play.HUD;
 
 namespace osu.Game.Screens.Play.Leaderboards
 {
-    public partial class SoloGameplayLeaderboardProvider : Component, IGameplayLeaderboardProvider
+    public partial class SoloGameplayLeaderboardProvider : CompositeComponent, IGameplayLeaderboardProvider
     {
         public IBindableList<GameplayLeaderboardScore> Scores => scores;
         private readonly BindableList<GameplayLeaderboardScore> scores = new BindableList<GameplayLeaderboardScore>();
@@ -34,13 +37,20 @@ namespace osu.Game.Screens.Play.Leaderboards
 
             isPartial = globalScores == null || globalScores.IsPartial;
 
+            bool byPerformance = leaderboardManager?.CurrentCriteria?.RankedByPerformance == true;
+
             List<GameplayLeaderboardScore> newScores = new List<GameplayLeaderboardScore>();
 
             if (globalScores != null)
             {
-                foreach (var topScore in globalScores.AllScores.OrderByTotalScore())
+                foreach (var topScore in globalScores.AllScores.OrderForLeaderboard(byPerformance))
                 {
-                    newScores.Add(new GameplayLeaderboardScore(topScore, false, GameplayLeaderboardScore.ComboDisplayMode.Highest));
+                    var score = new GameplayLeaderboardScore(topScore, false, GameplayLeaderboardScore.ComboDisplayMode.Highest);
+
+                    if (byPerformance)
+                        score.UsePerformance(new Bindable<int>((int)Math.Round(topScore.PP ?? 0, MidpointRounding.AwayFromZero)));
+
+                    newScores.Add(score);
                 }
             }
 
@@ -51,6 +61,14 @@ namespace osu.Game.Screens.Play.Leaderboards
                     // Local score should always show lower than any existing scores in cases of ties.
                     TotalScoreTiebreaker = long.MaxValue
                 };
+
+                if (byPerformance)
+                {
+                    var performance = new LivePerformance();
+                    AddInternal(performance);
+                    localScore.UsePerformance(performance.Current);
+                }
+
                 localScore.TotalScore.BindValueChanged(_ => sorting.Invalidate());
                 newScores.Add(localScore);
             }
@@ -59,6 +77,20 @@ namespace osu.Game.Screens.Play.Leaderboards
 
             sort();
             Scheduler.AddDelayed(sort, 1000, true);
+        }
+
+        /// <summary>
+        /// pp of the play so far, never shown on its own.
+        /// </summary>
+        private partial class LivePerformance : PerformancePointsCounter
+        {
+            protected override double RollingDuration => 0;
+
+            public LivePerformance()
+            {
+                Alpha = 0;
+                AlwaysPresent = true;
+            }
         }
 
         // logic shared with PlaylistsGameplayLeaderboardProvider

@@ -24,6 +24,8 @@ namespace osu.Game.Rulesets.Osu.Mods
         public override ModType Type => ModType.Automation;
         public override LocalisableString Description => @"Automatic cursor movement - just follow the rhythm.";
 
+        public override bool Ranked => true; // TSG: in rankings of its own
+
         public override Type[] IncompatibleMods => new[]
         {
             typeof(OsuModSpunOut),

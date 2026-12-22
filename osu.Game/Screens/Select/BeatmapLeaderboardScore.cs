@@ -60,6 +60,11 @@ namespace osu.Game.Screens.Select
         public HighlightType? Highlight { get; init; }
         public Action<ScoreInfo>? ShowReplay { get; init; }
 
+        /// <summary>
+        /// Whether to show pp in place of the total score, for leaderboards which are ordered by it.
+        /// </summary>
+        public bool ShowPerformance { get; init; }
+
         [Resolved]
         private OverlayColourProvider colourProvider { get; set; } = null!;
 
@@ -438,7 +443,7 @@ namespace osu.Game.Screens.Select
                                                         Anchor = Anchor.TopRight,
                                                         Origin = Anchor.TopRight,
                                                         UseFullGlyphHeight = false,
-                                                        Current = scoreManager.GetBindableTotalScoreString(Score),
+                                                        Current = ShowPerformance ? new Bindable<string>($"{Math.Round(Score.PP ?? 0, MidpointRounding.AwayFromZero):N0}pp") : scoreManager.GetBindableTotalScoreString(Score),
                                                         Spacing = new Vector2(-1.5f),
                                                         Font = OsuFont.Style.Subtitle.With(weight: FontWeight.Light, fixedWidth: true),
                                                         Shear = sheared ? -OsuGame.SHEAR : Vector2.Zero,

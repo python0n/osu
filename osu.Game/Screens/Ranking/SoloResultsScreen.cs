@@ -10,6 +10,7 @@ using osu.Framework.Bindables;
 using osu.Framework.Logging;
 using osu.Game.Extensions;
 using osu.Game.Online.API;
+using osu.Game.Online.API.Requests;
 using osu.Game.Online.Leaderboards;
 using osu.Game.Scoring;
 using osu.Game.Screens.Play.Leaderboards;
@@ -56,7 +57,8 @@ namespace osu.Game.Screens.Ranking
                 Score.BeatmapInfo!,
                 Score.Ruleset,
                 leaderboardManager.CurrentCriteria?.Scope ?? BeatmapLeaderboardScope.Global,
-                leaderboardManager.CurrentCriteria?.ExactMods
+                leaderboardManager.CurrentCriteria?.ExactMods,
+                Variant: Score.Mods.GetTsgVariant(Score.Ruleset)
             );
 
             Debug.Assert(requestTaskSource == null || requestTaskSource.Task.IsCompleted);
@@ -103,7 +105,8 @@ namespace osu.Game.Screens.Ranking
                 {
                     bool isOnlineLeaderboard = criteria.Scope != BeatmapLeaderboardScope.Local;
                     bool presentingLocalUserScore = Score.UserID == api.LocalUser.Value.OnlineID;
-                    bool presentedLocalUserScoreIsBetter = presentingLocalUserScore && clonedScore.UserID == api.LocalUser.Value.OnlineID && clonedScore.TotalScore < Score.TotalScore;
+                    bool presentedLocalUserScoreIsBetter = presentingLocalUserScore && clonedScore.UserID == api.LocalUser.Value.OnlineID
+                                                          && (criteria.RankedByPerformance ? clonedScore.PP < Score.PP : clonedScore.TotalScore < Score.TotalScore);
 
                     if (isOnlineLeaderboard && presentedLocalUserScoreIsBetter)
                         continue;
@@ -117,7 +120,7 @@ namespace osu.Game.Screens.Ranking
             if (!sortedScores.Contains(Score))
                 sortedScores.Add(Score);
 
-            sortedScores = sortedScores.OrderByTotalScore().ToList();
+            sortedScores = sortedScores.OrderForLeaderboard(criteria.RankedByPerformance).ToList();
 
             int delta = 0;
             bool isPartialLeaderboard = result.IsPartial;

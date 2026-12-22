@@ -39,14 +39,15 @@ namespace osu.Game.Online
 
         private readonly IBindable<APIUser> localUser = new Bindable<APIUser>();
 
-        private readonly Dictionary<string, UserStatistics> statisticsCache = new Dictionary<string, UserStatistics>();
+        private readonly Dictionary<(string, TsgVariant), UserStatistics> statisticsCache = new Dictionary<(string, TsgVariant), UserStatistics>();
 
         /// <summary>
         /// Returns the <see cref="UserStatistics"/> currently available for the given ruleset.
         /// This may return null if the requested statistics has not been fetched before yet.
         /// </summary>
         /// <param name="ruleset">The ruleset to return the corresponding <see cref="UserStatistics"/> for.</param>
-        public UserStatistics? GetStatisticsFor(RulesetInfo ruleset) => statisticsCache.GetValueOrDefault(ruleset.ShortName);
+        /// <param name="variant">Relax and autopilot have statistics of their own.</param>
+        public UserStatistics? GetStatisticsFor(RulesetInfo ruleset, TsgVariant variant = TsgVariant.Normal) => statisticsCache.GetValueOrDefault((ruleset.ShortName, variant));
 
         protected override void LoadComplete()
         {
@@ -69,29 +70,32 @@ namespace osu.Game.Online
                 return;
 
             foreach (var ruleset in rulesets.AvailableRulesets.Where(r => r.IsLegacyRuleset()))
-                RefetchStatistics(ruleset);
+            {
+                foreach (var variant in ruleset.GetTsgVariants())
+                    RefetchStatistics(ruleset, variant: variant);
+            }
         }
 
-        public void RefetchStatistics(RulesetInfo ruleset, Action<UserStatisticsUpdate>? callback = null)
+        public void RefetchStatistics(RulesetInfo ruleset, Action<UserStatisticsUpdate>? callback = null, TsgVariant variant = TsgVariant.Normal)
         {
             if (!ruleset.IsLegacyRuleset())
                 throw new InvalidOperationException($@"Retrieving statistics is not supported for ruleset {ruleset.ShortName}");
 
-            var request = new GetUserRequest(api.LocalUser.Value.Id, ruleset);
-            request.Success += u => UpdateStatistics(u.Statistics, ruleset, callback);
+            var request = new GetUserRequest(api.LocalUser.Value.Id, ruleset) { Variant = variant };
+            request.Success += u => UpdateStatistics(u.Statistics, ruleset, callback, variant);
             api.Queue(request);
         }
 
-        protected void UpdateStatistics(UserStatistics newStatistics, RulesetInfo ruleset, Action<UserStatisticsUpdate>? callback = null)
+        protected void UpdateStatistics(UserStatistics newStatistics, RulesetInfo ruleset, Action<UserStatisticsUpdate>? callback = null, TsgVariant variant = TsgVariant.Normal)
         {
-            var oldStatistics = statisticsCache.GetValueOrDefault(ruleset.ShortName);
-            statisticsCache[ruleset.ShortName] = newStatistics;
+            var oldStatistics = statisticsCache.GetValueOrDefault((ruleset.ShortName, variant));
+            statisticsCache[(ruleset.ShortName, variant)] = newStatistics;
 
-            var update = new UserStatisticsUpdate(ruleset, oldStatistics, newStatistics);
+            var update = new UserStatisticsUpdate(ruleset, oldStatistics, newStatistics, variant);
             callback?.Invoke(update);
             StatisticsUpdated?.Invoke(update);
         }
     }
 
-    public record UserStatisticsUpdate(RulesetInfo Ruleset, UserStatistics? OldStatistics, UserStatistics NewStatistics);
+    public record UserStatisticsUpdate(RulesetInfo Ruleset, UserStatistics? OldStatistics, UserStatistics NewStatistics, TsgVariant Variant = TsgVariant.Normal);
 }

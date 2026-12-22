@@ -901,11 +901,13 @@ namespace osu.Game
                 bool leaderboardBeatmapMatches = currentLeaderboard != null && databasedBeatmap.Equals(currentLeaderboard.Beatmap);
                 bool leaderboardRulesetMatches = currentLeaderboard != null && databasedScore.ScoreInfo.Ruleset.Equals(currentLeaderboard.Ruleset);
 
-                if (!leaderboardBeatmapMatches || !leaderboardRulesetMatches)
+                var scoreVariant = databasedScore.ScoreInfo.Mods.GetTsgVariant(databasedScore.ScoreInfo.Ruleset);
+
+                if (!leaderboardBeatmapMatches || !leaderboardRulesetMatches || currentLeaderboard?.Variant != scoreVariant)
                 {
                     var newLeaderboard = currentLeaderboard != null
-                        ? currentLeaderboard with { Beatmap = databasedBeatmap, Ruleset = databasedScore.ScoreInfo.Ruleset }
-                        : new LeaderboardCriteria(databasedBeatmap, databasedScore.ScoreInfo.Ruleset, BeatmapLeaderboardScope.Global, null);
+                        ? currentLeaderboard with { Beatmap = databasedBeatmap, Ruleset = databasedScore.ScoreInfo.Ruleset, Variant = scoreVariant }
+                        : new LeaderboardCriteria(databasedBeatmap, databasedScore.ScoreInfo.Ruleset, BeatmapLeaderboardScope.Global, null, Variant: scoreVariant);
                     LeaderboardManager.FetchWithCriteria(newLeaderboard);
                 }
 

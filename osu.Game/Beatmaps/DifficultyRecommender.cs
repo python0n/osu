@@ -9,6 +9,7 @@ using osu.Framework.Bindables;
 using osu.Framework.Extensions.ObjectExtensions;
 using osu.Framework.Graphics;
 using osu.Game.Online;
+using osu.Game.Online.API.Requests;
 using osu.Game.Rulesets;
 using osu.Game.Users;
 
@@ -73,7 +74,12 @@ namespace osu.Game.Beatmaps
             statisticsProvider.StatisticsUpdated += onStatisticsUpdated;
         }
 
-        private void onStatisticsUpdated(UserStatisticsUpdate update) => updateMapping(update.Ruleset, update.NewStatistics);
+        private void onStatisticsUpdated(UserStatisticsUpdate update)
+        {
+            // pp from relax says nothing about what is playable without it.
+            if (update.Variant == TsgVariant.Normal)
+                updateMapping(update.Ruleset, update.NewStatistics);
+        }
 
         private void updateMapping(RulesetInfo ruleset, UserStatistics statistics)
         {

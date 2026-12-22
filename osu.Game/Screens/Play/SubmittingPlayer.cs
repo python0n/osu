@@ -67,6 +67,11 @@ namespace osu.Game.Screens.Play
         /// </summary>
         private long? savedTotalScore;
 
+        /// <summary>
+        /// TSG: pp as counted by the server, the same number as on the website. For relax and autopilot these are the pp of their own rankings.
+        /// </summary>
+        private double? savedPerformance;
+
         protected SubmittingPlayer(PlayerConfiguration configuration = null)
             : base(configuration)
         {
@@ -341,6 +346,7 @@ namespace osu.Game.Screens.Play
                 score.ScoreInfo.OnlineID = s.ID;
                 score.ScoreInfo.Position = s.Position;
                 savedTotalScore = s.TotalScore;
+                savedPerformance = s.PP;
 
                 scoreSubmissionSource.SetResult(true);
                 Logger.Log($"Score submission completed! (token:{token.Value} id:{s.ID})");
@@ -388,6 +394,9 @@ namespace osu.Game.Screens.Play
             // the local database already has its own copy of the score, with the numbers of the client.
             if (ScoreProcessor.StableScore != null)
                 score.TotalScore = savedTotalScore ?? ScoreProcessor.StableScore.TotalScore.Value;
+
+            if (savedPerformance > 0)
+                score.PP = savedPerformance;
 
             return new SoloResultsScreen(score)
             {

@@ -1,19 +1,26 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System.Collections.Generic;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
+using osu.Framework.Extensions;
 using osu.Framework.Extensions.LocalisationExtensions;
 using osu.Framework.Extensions.ObjectExtensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Shapes;
 using osu.Framework.Input.Events;
+using osu.Game.Graphics;
+using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Online;
+using osu.Game.Online.API.Requests;
 using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Overlays.Profile.Header.Components;
 using osu.Game.Resources.Localisation.Web;
 using osu.Game.Rulesets;
+using osu.Game.Rulesets.Mods;
 using osuTK;
 
 namespace osu.Game.Users
@@ -29,7 +36,10 @@ namespace osu.Game.Users
 
         private GlobalRankDisplay globalRankDisplay = null!;
         private ProfileValueDisplay countryRankDisplay = null!;
+        private ProfileValueDisplay performanceDisplay = null!;
         private LoadingLayer loadingLayer = null!;
+        private Container variantPill = null!;
+        private OsuSpriteText variantText = null!;
 
         public UserRankPanel(APIUser user)
             : base(user)
@@ -50,6 +60,11 @@ namespace osu.Game.Users
         [Resolved]
         private IBindable<RulesetInfo> ruleset { get; set; } = null!;
 
+        [Resolved]
+        private IBindable<IReadOnlyList<Mod>> mods { get; set; } = null!;
+
+        private TsgVariant variant => mods.Value.GetTsgVariant(ruleset.Value);
+
         protected override void LoadComplete()
         {
             base.LoadComplete();
@@ -57,18 +72,22 @@ namespace osu.Game.Users
             if (statisticsProvider != null)
                 statisticsProvider.StatisticsUpdated += onStatisticsUpdated;
 
-            ruleset.BindValueChanged(_ => updateDisplay(), true);
+            ruleset.BindValueChanged(_ => updateDisplay());
+            mods.BindValueChanged(_ => updateDisplay(), true);
         }
 
         private void onStatisticsUpdated(UserStatisticsUpdate update)
         {
-            if (update.Ruleset.Equals(ruleset.Value))
+            if (update.Ruleset.Equals(ruleset.Value) && update.Variant == variant)
                 updateDisplay();
         }
 
         private void updateDisplay()
         {
-            var statistics = statisticsProvider?.GetStatisticsFor(ruleset.Value);
+            var statistics = statisticsProvider?.GetStatisticsFor(ruleset.Value, variant);
+
+            variantPill.Alpha = variant == TsgVariant.Normal ? 0 : 1;
+            variantText.Text = variant.GetDescription();
 
             loadingLayer.State.Value = statistics == null ? Visibility.Visible : Visibility.Hidden;
 
@@ -77,6 +96,7 @@ namespace osu.Game.Users
             // maybe move to `UserStatistics` in api, so `UserStatisticsWatcher` can update the value
             globalRankDisplay.UserStatistics.Value = statistics;
 
+            performanceDisplay.Content.Text = statistics?.PP?.ToLocalisableString("#,##0") ?? "-";
             countryRankDisplay.Content.Text = statistics?.CountryRank?.ToLocalisableString("\\##,##0") ?? "-";
         }
 
@@ -185,7 +205,8 @@ namespace osu.Game.Users
                         ColumnDimensions = new[]
                         {
                             new Dimension(),
-                            new Dimension()
+                            new Dimension(),
+                            new Dimension(GridSizeMode.AutoSize)
                         },
                         RowDimensions = new[] { new Dimension(GridSizeMode.AutoSize) },
                         Content = new[]
@@ -196,6 +217,10 @@ namespace osu.Game.Users
                                 countryRankDisplay = new ProfileValueDisplay(true)
                                 {
                                     Title = UsersStrings.ShowRankCountrySimple,
+                                },
+                                performanceDisplay = new ProfileValueDisplay(true)
+                                {
+                                    Title = "pp",
                                 }
                             }
                         }
@@ -203,6 +228,30 @@ namespace osu.Game.Users
                     loadingLayer = new LoadingLayer(true),
                 }
             };
+
+            details.Add(variantPill = new CircularContainer
+            {
+                Masking = true,
+                AutoSizeAxes = Axes.X,
+                Height = 26,
+                Alpha = 0,
+                Children = new Drawable[]
+                {
+                    new Box
+                    {
+                        RelativeSizeAxes = Axes.Both,
+                        Colour = Colours.Blue1,
+                    },
+                    variantText = new OsuSpriteText
+                    {
+                        Anchor = Anchor.CentreLeft,
+                        Origin = Anchor.CentreLeft,
+                        Margin = new MarginPadding { Horizontal = 10 },
+                        Font = OsuFont.GetFont(size: 14, weight: FontWeight.Bold),
+                        Colour = Colours.Gray1,
+                    }
+                }
+            });
 
             if (User.IsSupporter)
             {

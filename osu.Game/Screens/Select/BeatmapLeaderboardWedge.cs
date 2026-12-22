@@ -27,6 +27,7 @@ using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Localisation;
 using osu.Game.Online.API;
+using osu.Game.Online.API.Requests;
 using osu.Game.Online.Leaderboards;
 using osu.Game.Online.Placeholders;
 using osu.Game.Overlays;
@@ -234,9 +235,16 @@ namespace osu.Game.Screens.Select
 
         private void refetchScoresFromMods()
         {
-            if (FilterBySelectedMods.Value)
+            // selecting relax or autopilot switches to the leaderboard of these mods, like in stable.
+            bool otherLeaderboard = Scope.Value != BeatmapLeaderboardScope.Local && currentVariant != fetchedVariant;
+
+            if (FilterBySelectedMods.Value || otherLeaderboard)
                 RefetchScores();
         }
+
+        private TsgVariant fetchedVariant;
+
+        private TsgVariant currentVariant => mods.Value.GetTsgVariant(ruleset.Value ?? beatmap.Value.BeatmapInfo.Ruleset);
 
         private bool initialFetchComplete;
 
@@ -255,6 +263,7 @@ namespace osu.Game.Screens.Select
             SetState(LeaderboardState.Retrieving);
 
             var fetchScope = Scope.Value;
+            var fetchVariant = fetchedVariant = currentVariant;
 
             refetchOperation?.Cancel();
             refetchOperation = Scheduler.AddDelayed(() =>
@@ -266,7 +275,7 @@ namespace osu.Game.Screens.Select
                 // For now, we forcefully refresh to keep things simple.
                 // In the future, removing this requirement may be deemed useful, but will need ample testing of edge case scenarios
                 // (like returning from gameplay after setting a new score, returning to song select after main menu).
-                leaderboardManager.FetchWithCriteria(new LeaderboardCriteria(fetchBeatmapInfo, fetchRuleset, fetchScope, FilterBySelectedMods.Value ? mods.Value.ToArray() : null, fetchSorting),
+                leaderboardManager.FetchWithCriteria(new LeaderboardCriteria(fetchBeatmapInfo, fetchRuleset, fetchScope, FilterBySelectedMods.Value ? mods.Value.ToArray() : null, fetchSorting, fetchVariant),
                     forceRefresh: true);
 
                 if (!initialFetchComplete)
@@ -313,6 +322,8 @@ namespace osu.Game.Screens.Select
                 return;
             }
 
+            bool showPerformance = leaderboardManager.CurrentCriteria?.RankedByPerformance == true;
+
             LoadComponentsAsync(scores.Select((s, i) =>
             {
                 BeatmapLeaderboardScore.HighlightType? highlightType = null;
@@ -324,6 +335,7 @@ namespace osu.Game.Screens.Select
 
                 return new BeatmapLeaderboardScore(s)
                 {
+                    ShowPerformance = showPerformance,
                     Rank = i + 1,
                     Highlight = highlightType,
                     SelectedMods = { BindTarget = mods },
@@ -383,6 +395,7 @@ namespace osu.Game.Screens.Select
                 personalBestDisplay.FadeIn(600, Easing.OutQuint);
                 personalBestScoreContainer.Child = new BeatmapLeaderboardScore(userScore)
                 {
+                    ShowPerformance = showPerformance,
                     Highlight = BeatmapLeaderboardScore.HighlightType.Own,
                     Rank = userScore.Position,
                     SelectedMods = { BindTarget = mods },

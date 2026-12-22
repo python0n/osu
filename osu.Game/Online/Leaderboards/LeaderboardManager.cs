@@ -128,6 +128,11 @@ namespace osu.Game.Online.Leaderboards
                             requestMods = newCriteria.ExactMods;
                     }
 
+                    // relax and autopilot have leaderboards of their own, also when scores are not filtered by mods.
+                    if (newCriteria.Variant.GetAcronym() is string acronym && requestMods?.Any(m => m.Acronym == acronym) != true
+                                                                          && newCriteria.Ruleset.CreateInstance().CreateModFromAcronym(acronym) is Mod variantMod)
+                        requestMods = (requestMods ?? Array.Empty<Mod>()).Where(m => m is not ModNoMod).Append(variantMod).ToArray();
+
                     var newRequest = new GetScoresRequest(newCriteria.Beatmap, newCriteria.Ruleset, newCriteria.Scope, requestMods);
                     newRequest.Success += response =>
                     {
@@ -137,7 +142,7 @@ namespace osu.Game.Online.Leaderboards
                         var result = LeaderboardScores.Success
                         (
                             response.Scores.Select(s => s.ToScoreInfo(rulesets, newCriteria.Beatmap))
-                                    .OrderByTotalScore()
+                                    .OrderForLeaderboard(newCriteria.RankedByPerformance)
                                     .Select((s, idx) =>
                                     {
                                         s.Position = idx + 1;
@@ -211,8 +216,15 @@ namespace osu.Game.Online.Leaderboards
         RulesetInfo? Ruleset,
         BeatmapLeaderboardScope Scope,
         Mod[]? ExactMods,
-        LeaderboardSortMode Sorting = LeaderboardSortMode.Score
-    );
+        LeaderboardSortMode Sorting = LeaderboardSortMode.Score,
+        TsgVariant Variant = TsgVariant.Normal
+    )
+    {
+        /// <summary>
+        /// Whether pp decides about the order of scores, and not the total score.
+        /// </summary>
+        public bool RankedByPerformance => Scope != BeatmapLeaderboardScope.Local && Variant != TsgVariant.Normal;
+    }
 
     public record LeaderboardScores
     {

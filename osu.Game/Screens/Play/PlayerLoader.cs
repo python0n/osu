@@ -28,6 +28,7 @@ using osu.Game.Graphics.Containers;
 using osu.Game.Input;
 using osu.Game.Localisation;
 using osu.Game.Online.API;
+using osu.Game.Online.API.Requests;
 using osu.Game.Online.Leaderboards;
 using osu.Game.Overlays;
 using osu.Game.Overlays.Notifications;
@@ -360,7 +361,8 @@ namespace osu.Game.Screens.Play
                 Beatmap.Value.BeatmapInfo,
                 Ruleset.Value,
                 leaderboardManager?.CurrentCriteria?.Scope ?? BeatmapLeaderboardScope.Global,
-                leaderboardManager?.CurrentCriteria?.ExactMods), force);
+                leaderboardManager?.CurrentCriteria?.ExactMods,
+                Variant: Mods.Value.GetTsgVariant(Ruleset.Value)), force);
         }
 
         #region Screen handling

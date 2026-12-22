@@ -91,6 +91,7 @@ namespace osu.Game.Screens.Play.Leaderboards
 
         // kept so that the binding lives as long as this score
         private readonly IBindable<long>? stableScore;
+        private IBindable<int>? performance;
 
         public GameplayLeaderboardScore(GameplayState gameplayState, bool tracked, ComboDisplayMode comboMode)
         {
@@ -157,6 +158,19 @@ namespace osu.Game.Screens.Play.Leaderboards
             Tracked = tracked;
             TotalScore.BindTarget = displayScore;
             GetDisplayScore = _ => displayScore.Value;
+        }
+
+        /// <summary>
+        /// Compares and shows this score by pp and not by its total score.
+        /// </summary>
+        public void UsePerformance(IBindable<int> performance)
+        {
+            stableScore?.UnbindAll();
+            TotalScore.UnbindBindings();
+
+            this.performance = performance.GetBoundCopy();
+            this.performance.BindValueChanged(p => TotalScore.Value = p.NewValue, true);
+            GetDisplayScore = _ => TotalScore.Value;
         }
 
         public enum ComboDisplayMode

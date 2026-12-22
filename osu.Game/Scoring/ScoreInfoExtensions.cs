@@ -32,6 +32,14 @@ namespace osu.Game.Scoring
                      .ThenBy(s => s.Date);
 
         /// <summary>
+        /// Orders scores the way the leaderboard they are from does it: by pp for relax and autopilot, like the server and stable, and by total score otherwise.
+        /// </summary>
+        public static IEnumerable<ScoreInfo> OrderForLeaderboard(this IEnumerable<ScoreInfo> scores, bool byPerformance)
+            => byPerformance
+                ? scores.OrderByDescending(s => s.PP ?? 0).ThenBy(s => s.OnlineID).ThenBy(s => s.Date)
+                : scores.OrderByTotalScore();
+
+        /// <summary>
         /// Orders an array of <see cref="ScoreInfo"/>s by the selected <see cref="LeaderboardSortMode"/>.
         /// </summary>
         /// <param name="scores">The array of <see cref="ScoreInfo"/>s to reorder.</param>

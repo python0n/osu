@@ -8,6 +8,7 @@ using osu.Framework.Extensions.ObjectExtensions;
 using osu.Framework.Graphics;
 using osu.Game.Extensions;
 using osu.Game.Online.API;
+using osu.Game.Online.API.Requests;
 using osu.Game.Online.Spectator;
 using osu.Game.Scoring;
 
@@ -73,7 +74,7 @@ namespace osu.Game.Online
             {
                 if (u.OldStatistics != null)
                     latestUpdate.Value = new ScoreBasedUserStatisticsUpdate(scoreInfo, u.OldStatistics, u.NewStatistics);
-            }));
+            }), scoreInfo.Mods.GetTsgVariant(scoreInfo.Ruleset));
         }
 
         protected override void Dispose(bool isDisposing)
