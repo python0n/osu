@@ -12,6 +12,7 @@ using osu.Framework.Input.Events;
 using osu.Framework.Screens;
 using osu.Game.Beatmaps;
 using osu.Game.Configuration;
+using osu.Game.Extensions;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
 using osu.Game.Input.Bindings;
@@ -40,6 +41,8 @@ namespace osu.Game.Screens.Play
         protected override UserActivity? InitialActivity =>
             // score may be null if LoadedBeatmapSuccessfully is false.
             Score == null ? null : new UserActivity.WatchingReplay(Score.ScoreInfo);
+
+        protected override bool CountStableScore => true;
 
         private bool isAutoplayPlayback => GameplayState.Mods.OfType<ModAutoplay>().Any();
 
@@ -137,7 +140,7 @@ namespace osu.Game.Screens.Play
                             return;
 
                         ValidForResume = false;
-                        this.Push(new SoloResultsScreen(Score.ScoreInfo));
+                        this.Push(new SoloResultsScreen(withStableScore(Score.ScoreInfo.DeepClone())));
                     }
                 }
             });
@@ -157,7 +160,14 @@ namespace osu.Game.Screens.Play
         // Don't re-import replay scores as they're already present in the database.
         protected override Task ImportScore(Score score) => Task.CompletedTask;
 
-        protected override ResultsScreen CreateResults(ScoreInfo score) => new SoloResultsScreen(score)
+        private ScoreInfo withStableScore(ScoreInfo score)
+        {
+            if (ScoreProcessor.StableScore != null)
+                score.TotalScore = (score.IsLegacyScore ? score.LegacyTotalScore : null) ?? ScoreProcessor.StableScore.TotalScore.Value;
+            return score;
+        }
+
+        protected override ResultsScreen CreateResults(ScoreInfo score) => new SoloResultsScreen(withStableScore(score))
         {
             // Only show the relevant button otherwise things look silly.
             AllowWatchingReplay = !isAutoplayPlayback,

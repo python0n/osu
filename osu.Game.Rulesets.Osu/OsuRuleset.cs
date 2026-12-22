@@ -300,6 +300,8 @@ namespace osu.Game.Rulesets.Osu
 
         public ILegacyScoreSimulator CreateLegacyScoreSimulator() => new OsuLegacyScoreSimulator();
 
+        public override StableScoreCounter CreateStableScoreCounter(IBeatmap source, IBeatmap playable, IReadOnlyList<Mod> mods) => new OsuStableScoreCounter(this, source, mods);
+
         public override IConvertibleReplayFrame CreateConvertibleReplayFrame() => new OsuReplayFrame();
 
         public override IRulesetConfigManager CreateConfig(SettingsStore? settings) => new OsuRulesetConfigManager(settings, RulesetInfo);

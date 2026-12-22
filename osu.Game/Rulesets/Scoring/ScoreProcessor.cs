@@ -15,6 +15,7 @@ using osu.Game.Rulesets.Judgements;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Replays;
+using osu.Game.Rulesets.Scoring.Legacy;
 using osu.Game.Scoring;
 
 namespace osu.Game.Rulesets.Scoring
@@ -193,6 +194,12 @@ namespace osu.Game.Rulesets.Scoring
 
         public IReadOnlyDictionary<HitResult, int> Statistics => ScoreResultCounts;
 
+        /// <summary>
+        /// TSG: when set, the score as in stable is counted next to the one of lazer.
+        /// It is only for display, everything saved and sent uses <see cref="TotalScore"/>.
+        /// </summary>
+        public StableScoreCounter? StableScore { get; set; }
+
         private bool beatmapApplied;
 
         protected readonly Dictionary<HitResult, int> ScoreResultCounts = new Dictionary<HitResult, int>();
@@ -274,6 +281,8 @@ namespace osu.Game.Rulesets.Scoring
 
             if (!IsSimulating)
             {
+                StableScore?.Apply(result);
+
                 if (TrackHitEvents)
                 {
                     hitEvents.Add(CreateHitEvent(result));
@@ -323,6 +332,7 @@ namespace osu.Game.Rulesets.Scoring
                 currentComboPortion -= GetComboScoreChange(result);
 
             RemoveScoreChange(result);
+            StableScore?.Revert();
 
             Debug.Assert(hitEvents.Count > 0);
             lastHitObject = hitEvents[^1].LastHitObject;
@@ -444,6 +454,7 @@ namespace osu.Game.Rulesets.Scoring
 
             hitEvents.Clear();
             lastHitObject = null;
+            StableScore?.Reset();
 
             if (storeResults)
             {

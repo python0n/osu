@@ -326,6 +326,8 @@ namespace osu.Game.Rulesets.Mania
 
         public ILegacyScoreSimulator CreateLegacyScoreSimulator() => new ManiaLegacyScoreSimulator();
 
+        public override StableScoreCounter CreateStableScoreCounter(IBeatmap source, IBeatmap playable, IReadOnlyList<Mod> mods) => new ManiaStableScoreCounter(this, source, playable, mods);
+
         public override IConvertibleReplayFrame CreateConvertibleReplayFrame() => new ManiaReplayFrame();
 
         public override IRulesetConfigManager CreateConfig(SettingsStore? settings) => new ManiaRulesetConfigManager(settings, RulesetInfo);

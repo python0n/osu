@@ -26,14 +26,17 @@ using osu.Game.Extensions;
 using osu.Game.Graphics.Containers;
 using osu.Game.IO.Archives;
 using osu.Game.Online.API;
+using osu.Game.Online.Leaderboards;
 using osu.Game.Overlays;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.Scoring.Legacy;
 using osu.Game.Rulesets.UI;
 using osu.Game.Rulesets.UI.Scrolling;
 using osu.Game.Scoring;
 using osu.Game.Scoring.Legacy;
+using osu.Game.Screens.Play.Leaderboards;
 using osu.Game.Screens.Ranking;
 using osu.Game.Skinning;
 using osu.Game.Users;
@@ -218,6 +221,11 @@ namespace osu.Game.Screens.Play
         }
 
         /// <summary>
+        /// TSG: whether the score should be shown as in stable, to compare it with online leaderboards.
+        /// </summary>
+        protected virtual bool CountStableScore => false;
+
+        /// <summary>
         /// Run any recording / playback setup for replays.
         /// </summary>
         protected virtual void PrepareReplay()
@@ -226,7 +234,7 @@ namespace osu.Game.Screens.Play
         }
 
         [BackgroundDependencyLoader(true)]
-        private void load(OsuConfigManager config, OsuGameBase game, CancellationToken cancellationToken)
+        private void load(OsuConfigManager config, OsuGameBase game, LeaderboardManager leaderboardManager, CancellationToken cancellationToken)
         {
             var gameplayMods = Mods.Value.Select(m => m.DeepClone()).ToArray();
 
@@ -262,6 +270,10 @@ namespace osu.Game.Screens.Play
             ScoreProcessor = ruleset.CreateScoreProcessor();
             ScoreProcessor.Mods.Value = gameplayMods;
             ScoreProcessor.ApplyBeatmap(playableBeatmap);
+
+            // scores in the local leaderboard have the numbers of lazer, in all the others those of stable.
+            if (CountStableScore && leaderboardManager?.CurrentCriteria?.Scope != BeatmapLeaderboardScope.Local && StableScoreCounter.Supports(gameplayMods))
+                ScoreProcessor.StableScore = ruleset.CreateStableScoreCounter(Beatmap.Value.Beatmap, playableBeatmap, gameplayMods);
 
             dependencies.CacheAs(ScoreProcessor);
 

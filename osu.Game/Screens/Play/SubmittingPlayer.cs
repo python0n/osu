@@ -378,8 +378,8 @@ namespace osu.Game.Screens.Play
         protected override ResultsScreen CreateResults(ScoreInfo score)
         {
             // the local database already has its own copy of the score, with the numbers of the client.
-            if (savedTotalScore != null)
-                score.TotalScore = savedTotalScore.Value;
+            if (ScoreProcessor.StableScore != null)
+                score.TotalScore = savedTotalScore ?? ScoreProcessor.StableScore.TotalScore.Value;
 
             return new SoloResultsScreen(score)
             {

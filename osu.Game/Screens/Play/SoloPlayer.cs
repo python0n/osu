@@ -22,6 +22,8 @@ namespace osu.Game.Screens.Play
         [Cached(typeof(IGameplayLeaderboardProvider))]
         private readonly SoloGameplayLeaderboardProvider leaderboardProvider = new SoloGameplayLeaderboardProvider();
 
+        protected override bool CountStableScore => true;
+
         public SoloPlayer([CanBeNull] PlayerConfiguration configuration = null)
             : base(configuration)
         {

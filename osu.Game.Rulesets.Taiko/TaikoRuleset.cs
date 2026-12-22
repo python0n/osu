@@ -238,6 +238,8 @@ namespace osu.Game.Rulesets.Taiko
 
         public ILegacyScoreSimulator CreateLegacyScoreSimulator() => new TaikoLegacyScoreSimulator();
 
+        public override StableScoreCounter CreateStableScoreCounter(IBeatmap source, IBeatmap playable, IReadOnlyList<Mod> mods) => new TaikoStableScoreCounter(this, source, playable, mods);
+
         public override IConvertibleReplayFrame CreateConvertibleReplayFrame() => new TaikoReplayFrame();
 
         public override IRulesetConfigManager CreateConfig(SettingsStore? settings) => new TaikoRulesetConfigManager(settings, RulesetInfo);

@@ -17,6 +17,8 @@ namespace osu.Game.Screens.Play.HUD
 
         private Bindable<long> totalScoreBindable = null!;
 
+        private IBindable<long>? stableScore;
+
         protected GameplayScoreCounter()
             : base(6)
         {
@@ -25,6 +27,14 @@ namespace osu.Game.Screens.Play.HUD
         [BackgroundDependencyLoader]
         private void load(OsuConfigManager config, ScoreProcessor scoreProcessor)
         {
+            if (scoreProcessor.StableScore != null)
+            {
+                stableScore = scoreProcessor.StableScore.TotalScore.GetBoundCopy();
+                stableScore.BindValueChanged(s => Current.Value = s.NewValue, true);
+                RequiredDisplayDigits.Value = 8;
+                return;
+            }
+
             totalScoreBindable = scoreProcessor.TotalScore.GetBoundCopy();
             totalScoreBindable.BindValueChanged(_ => updateDisplayScore());
 

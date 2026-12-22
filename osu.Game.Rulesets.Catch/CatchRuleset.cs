@@ -256,6 +256,8 @@ namespace osu.Game.Rulesets.Catch
 
         public ILegacyScoreSimulator CreateLegacyScoreSimulator() => new CatchLegacyScoreSimulator();
 
+        public override StableScoreCounter CreateStableScoreCounter(IBeatmap source, IBeatmap playable, IReadOnlyList<Mod> mods) => new CatchStableScoreCounter(this, source, mods);
+
         public override IConvertibleReplayFrame CreateConvertibleReplayFrame() => new CatchReplayFrame();
 
         public override HitObjectComposer CreateHitObjectComposer() => new CatchHitObjectComposer(this);

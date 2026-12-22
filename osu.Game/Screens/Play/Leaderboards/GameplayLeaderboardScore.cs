@@ -89,16 +89,29 @@ namespace osu.Game.Screens.Play.Leaderboards
         /// </summary>
         public Bindable<long> DisplayOrder { get; } = new BindableLong();
 
+        // kept so that the binding lives as long as this score
+        private readonly IBindable<long>? stableScore;
+
         public GameplayLeaderboardScore(GameplayState gameplayState, bool tracked, ComboDisplayMode comboMode)
         {
             User = gameplayState.Score.ScoreInfo.User;
             Tracked = tracked;
 
             var scoreProcessor = gameplayState.ScoreProcessor;
-            TotalScore.BindTarget = scoreProcessor.TotalScore;
             Accuracy.BindTarget = scoreProcessor.Accuracy;
             Combo.BindTarget = comboMode == ComboDisplayMode.Current ? scoreProcessor.Combo : scoreProcessor.HighestCombo;
-            GetDisplayScore = scoreProcessor.GetDisplayScore;
+
+            if (scoreProcessor.StableScore != null)
+            {
+                stableScore = scoreProcessor.StableScore.TotalScore.GetBoundCopy();
+                stableScore.BindValueChanged(s => TotalScore.Value = s.NewValue, true);
+                GetDisplayScore = _ => TotalScore.Value;
+            }
+            else
+            {
+                TotalScore.BindTarget = scoreProcessor.TotalScore;
+                GetDisplayScore = scoreProcessor.GetDisplayScore;
+            }
         }
 
         public GameplayLeaderboardScore(IUser user, SpectatorScoreProcessor scoreProcessor, bool tracked, ComboDisplayMode comboMode)

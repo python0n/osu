@@ -27,6 +27,7 @@ using osu.Game.Rulesets.Filter;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Replays.Types;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.Scoring.Legacy;
 using osu.Game.Rulesets.UI;
 using osu.Game.Scoring;
 using osu.Game.Screens.Edit.Setup;
@@ -221,6 +222,14 @@ namespace osu.Game.Rulesets
         /// Creates a <see cref="ScoreMultiplierCalculator"/> relevant to this ruleset.
         /// </summary>
         public virtual ScoreMultiplierCalculator CreateScoreMultiplierCalculator(ScoreMultiplierContext context) => new ScoreMultiplierCalculator(context);
+
+        /// <summary>
+        /// TSG: creates a counter of the score as in stable, null when the ruleset does not exist there.
+        /// </summary>
+        /// <param name="source">The map as it is in the file.</param>
+        /// <param name="playable">The map converted to this ruleset, with mods applied.</param>
+        /// <param name="mods">Mods of the play.</param>
+        public virtual StableScoreCounter? CreateStableScoreCounter(IBeatmap source, IBeatmap playable, IReadOnlyList<Mod> mods) => null;
 
         /// <summary>
         /// Create a transformer which adds lookups specific to a ruleset to skin sources.
