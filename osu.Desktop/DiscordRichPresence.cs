@@ -85,20 +85,9 @@ namespace osu.Desktop
             client.OnReady += onReady;
             client.OnError += (_, e) => Logger.Log($"An error occurred with Discord RPC Client: {e.Message} ({e.Code})", LoggingTarget.Network);
 
-            try
-            {
-                client.RegisterUriScheme();
-                client.Subscribe(EventType.Join);
-                client.OnJoin += onJoin;
-            }
-            catch (Exception ex)
-            {
-                // This is known to fail in at least the following sandboxed environments:
-                // - macOS (when packaged as an app bundle)
-                // - flatpak (see: https://github.com/flathub/sh.ppy.osu/issues/170)
-                // There is currently no better way to do this offered by Discord, so the best we can do is simply ignore it for now.
-                Logger.Log($"Failed to register Discord URI scheme: {ex}");
-            }
+            // The URI scheme for joining rooms is not registered: with the client ID of osu! it would take over
+            // the one of the official client, and there is no multiplayer to join yet.
+            client.OnJoin += onJoin;
 
             client.Initialize();
         }
