@@ -24,6 +24,7 @@ namespace osu.Game.Overlays.Settings.Sections
             Children = new Drawable[]
             {
                 new LayoutSettings(),
+                new GammaSettings(),
                 new RendererSettings(),
                 new VideoSettings(),
                 new ScreenshotSettings(),

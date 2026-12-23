@@ -42,6 +42,7 @@ using osu.Game.Configuration;
 using osu.Game.Database;
 using osu.Game.Extensions;
 using osu.Game.Graphics;
+using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Cursor;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Input;
@@ -232,6 +233,11 @@ namespace osu.Game
         protected SafeAreaContainer SafeAreaContainer { get; private set; }
 
         /// <summary>
+        /// TSG: the gamma of the whole picture of the game.
+        /// </summary>
+        protected GammaContainer GammaContainer { get; private set; }
+
+        /// <summary>
         /// For now, this is used as a source specifically for beat synced components.
         /// Going forward, it could potentially be used as the single source-of-truth for beatmap timing.
         /// </summary>
@@ -282,6 +288,7 @@ namespace osu.Game
             }
 
             Resources.AddStore(new DllResourceStore(OsuResources.ResourceAssembly));
+            Resources.AddStore(new NamespacedResourceStore<byte[]>(new DllResourceStore(typeof(OsuGameBase).Assembly), @"Resources"));
 
             dependencies.Cache(realm = new RealmAccess(Storage, CLIENT_DATABASE_FILENAME, Host.UpdateThread));
 
@@ -416,23 +423,27 @@ namespace osu.Game
             dependencies.Cache(menuSamples = new OsuMenuSamples());
             base.Content.Add(menuSamples);
 
-            base.Content.Add(SafeAreaContainer = new SafeAreaContainer
+            base.Content.Add(GammaContainer = new GammaContainer
             {
-                SafeAreaOverrideEdges = SafeAreaOverrideEdges,
                 RelativeSizeAxes = Axes.Both,
-                Child = CreateScalingContainer().WithChild(globalBindings = new GlobalActionContainer(this)
+                Child = SafeAreaContainer = new SafeAreaContainer
                 {
-                    Children = new Drawable[]
+                    SafeAreaOverrideEdges = SafeAreaOverrideEdges,
+                    RelativeSizeAxes = Axes.Both,
+                    Child = CreateScalingContainer().WithChild(globalBindings = new GlobalActionContainer(this)
                     {
-                        (GlobalCursorDisplay = new GlobalCursorDisplay
+                        Children = new Drawable[]
                         {
-                            RelativeSizeAxes = Axes.Both
-                        }).WithChild(content = new OsuTooltipContainer(GlobalCursorDisplay.MenuCursor)
-                        {
-                            RelativeSizeAxes = Axes.Both
-                        }),
-                    }
-                })
+                            (GlobalCursorDisplay = new GlobalCursorDisplay
+                            {
+                                RelativeSizeAxes = Axes.Both
+                            }).WithChild(content = new OsuTooltipContainer(GlobalCursorDisplay.MenuCursor)
+                            {
+                                RelativeSizeAxes = Axes.Both
+                            }),
+                        }
+                    })
+                }
             });
 
             base.Content.Add(new TouchInputInterceptor());

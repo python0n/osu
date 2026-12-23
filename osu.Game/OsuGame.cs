@@ -1842,6 +1842,8 @@ namespace osu.Game
                     break;
             }
 
+            GammaContainer.InGameplay.Value = newScreen is Player or PlayerLoader;
+
             if (current != null)
             {
                 OverlayActivationMode.UnbindFrom(current.OverlayActivationMode);

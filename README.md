@@ -33,6 +33,8 @@ modes. For now only in osu!:
 ### Separate from the official client
 - Its own data folder, settings, name, icon, updates and Discord status. It can be installed next to osu! stable and
   osu!lazer and touches neither of them.
+- **Gamma** of the game itself, in the graphics settings and in the visual settings of a map. The rest of the screen
+  stays as it is, and it can be limited to gameplay.
 - Errors are sent to our server, not to ppy.
 - Playlists, daily challenge, quick play and ranked play are hidden. Multiplayer and chat are not there yet.
 

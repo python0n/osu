@@ -41,6 +41,8 @@ namespace osu.Game.Configuration
             SetDefault(OsuSetting.Ruleset, string.Empty);
             SetDefault(OsuSetting.Skin, SkinInfo.ARGON_SKIN.ToString());
             SetDefault(OsuSetting.ChangeSkinWhileRetrying, false);
+            SetDefault(OsuSetting.Gamma, 1f, 0.5f, 2f, 0.05f);
+            SetDefault(OsuSetting.GammaOnlyInGameplay, false);
 
             SetDefault(OsuSetting.BeatmapDetailTab, BeatmapDetailTab.Local);
             SetDefault(OsuSetting.BeatmapLeaderboardSortMode, LeaderboardSortMode.Score);
@@ -494,5 +496,11 @@ namespace osu.Game.Configuration
         /// TSG: another random skin after every 20 retries of a map.
         /// </summary>
         ChangeSkinWhileRetrying,
+
+        /// <summary>
+        /// TSG: gamma of the picture of the game, 1 leaves it as it is.
+        /// </summary>
+        Gamma,
+        GammaOnlyInGameplay,
     }
 }
