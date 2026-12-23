@@ -111,7 +111,12 @@ namespace osu.Game.Audio
                     Logger.Log($"A {nameof(PreviewTrack)} was created without a containing {nameof(IPreviewTrackOwner)}. An owner should be added for correct behaviour.");
             }
 
-            protected override Track GetTrack() => trackManager.Get($"https://b.ppy.sh/preview/{beatmapSetInfo.OnlineID}.mp3");
+            // osu! has no previews of the sets uploaded to TSG, whose IDs start here
+            private const int first_tsg_set_id = 1 << 30;
+
+            protected override Track GetTrack() => trackManager.Get(beatmapSetInfo.OnlineID >= first_tsg_set_id
+                ? $"https://c.taksiegra.ovh/api/v1/bss/preview/{beatmapSetInfo.OnlineID}.mp3"
+                : $"https://b.ppy.sh/preview/{beatmapSetInfo.OnlineID}.mp3");
         }
     }
 }
