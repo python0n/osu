@@ -39,7 +39,8 @@ namespace osu.Game.Overlays.Wiki
 
             if (subtitle)
             {
-                lastMainTitle.Margin = new MarginPadding(0);
+                // a page can start with a subtitle
+                lastMainTitle?.Margin = new MarginPadding(0);
 
                 lastSubTitle?.Margin = new MarginPadding(0);
 

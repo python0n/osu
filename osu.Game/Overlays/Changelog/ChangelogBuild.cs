@@ -46,7 +46,8 @@ namespace osu.Game.Overlays.Changelog
         [BackgroundDependencyLoader]
         private void load()
         {
-            foreach (var categoryEntries in Build.ChangelogEntries.GroupBy(b => b.Category).OrderBy(c => c.Key))
+            // in the order of the server, the most important first
+            foreach (var categoryEntries in Build.ChangelogEntries.GroupBy(b => b.Category))
             {
                 ChangelogEntries.Add(new OsuSpriteText
                 {

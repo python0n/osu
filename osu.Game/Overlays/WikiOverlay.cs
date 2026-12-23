@@ -89,6 +89,8 @@ namespace osu.Game.Overlays
             LoadComponentAsync(display, loaded =>
             {
                 Child = loaded;
+                // the page on the screen, not the last one requested: only its sidebar gets a height
+                articlePage = loaded as WikiArticlePage;
                 Loading.Hide();
             }, (cancellationToken = new CancellationTokenSource()).Token);
         }
@@ -167,7 +169,7 @@ namespace osu.Game.Overlays
             }
             else
             {
-                LoadDisplay(articlePage = new WikiArticlePage($@"{api.Endpoints.WebsiteUrl}/wiki/{path.Value}/", response.Markdown));
+                LoadDisplay(new WikiArticlePage($@"{api.Endpoints.WebsiteUrl}/wiki/{path.Value}/", response.Markdown));
             }
         }
 
@@ -176,7 +178,7 @@ namespace osu.Game.Overlays
             wikiData.Value = null;
             path.Value = "error";
 
-            LoadDisplay(articlePage = new WikiArticlePage($@"{api.Endpoints.WebsiteUrl}/wiki/",
+            LoadDisplay(new WikiArticlePage($@"{api.Endpoints.WebsiteUrl}/wiki/",
                 $"Something went wrong when trying to fetch page \"{originalPath}\".\n\n[Return to the main page]({INDEX_PATH})."));
         }
 
