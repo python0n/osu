@@ -20,7 +20,7 @@ All changes are on the branch `tsg`; `master` is only a copy of the original.
 - Score, accuracy, grade and pp are those of stable, also during a play. pp is counted by the same library as on the
   server ([`tsg-pp`](tsg-pp)), so the counter shows what the ranking will.
 - Every mod is saved. Daycore and any speed of DT, NC, HT and DC are ranked.
-- Relax and Autopilot have their own rankings and profiles.
+- Relax and Autopilot have their own rankings and profiles. Relax can't be failed, like in stable, unless it is allowed in the mod.
 - Maps uploaded to our server, medals, badges, clans, comments and the changelog from our website.
 
 ### TSG!cheat

@@ -179,7 +179,12 @@ namespace osu.Game.Screens.Play
         /// Whether failing should be allowed.
         /// By default, this checks whether all selected mods allow failing.
         /// </summary>
-        protected virtual bool CheckModsAllowFailure() => GameplayState.Mods.OfType<IApplicableFailOverride>().All(m => m.PerformFail());
+        /// <remarks>TSG: Sudden Death and the like still end a play with Relax, which can't be failed otherwise.</remarks>
+        protected virtual bool CheckModsAllowFailure()
+        {
+            bool hasFailCondition = GameplayState.Mods.OfType<ModFailCondition>().Any();
+            return GameplayState.Mods.OfType<IApplicableFailOverride>().All(m => (hasFailCondition && m is ModRelax) || m.PerformFail());
+        }
 
         public readonly PlayerConfiguration Configuration;
 
