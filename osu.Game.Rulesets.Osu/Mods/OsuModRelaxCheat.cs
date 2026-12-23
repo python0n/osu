@@ -10,6 +10,7 @@ using osu.Framework.Extensions;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
+using osu.Game.Graphics;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Osu.Objects;
@@ -30,7 +31,7 @@ namespace osu.Game.Rulesets.Osu.Mods
     {
         public override string Name => "Relax Cheat";
         public override string Acronym => "RXC";
-        public override IconUsage? Icon => FontAwesome.Solid.Keyboard;
+        public override IconUsage? Icon => OsuIcon.ModTsgRelaxCheat;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "The client taps, you only aim.";
         public override bool Ranked => true; // in rankings of its own

@@ -12,6 +12,7 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Framework.Utils;
 using osu.Game.Configuration;
+using osu.Game.Graphics;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Osu.Objects;
@@ -29,7 +30,7 @@ namespace osu.Game.Rulesets.Osu.Mods
     {
         public override string Name => "Aim Assist";
         public override string Acronym => "AA";
-        public override IconUsage? Icon => FontAwesome.Solid.Crosshairs;
+        public override IconUsage? Icon => OsuIcon.ModTsgAimAssist;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "Helps the cursor hit the circles.";
         public override bool Ranked => true; // in rankings of its own

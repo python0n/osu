@@ -211,6 +211,14 @@ namespace osu.Game.Graphics
         public static IconUsage ModWindDown => get(OsuIconMapping.ModWindDown);
         public static IconUsage ModWindUp => get(OsuIconMapping.ModWindUp);
 
+        // icons of TSG!cheat, from osu.Game/Resources
+        public static IconUsage ModTsgAimAssist => get(OsuIconMapping.ModTsgAimAssist);
+        public static IconUsage ModTsgRelaxCheat => get(OsuIconMapping.ModTsgRelaxCheat);
+        public static IconUsage ModTsgTimewarp => get(OsuIconMapping.ModTsgTimewarp);
+        public static IconUsage ModTsgApproachRateChanger => get(OsuIconMapping.ModTsgApproachRateChanger);
+        public static IconUsage ModTsgHiddenRemover => get(OsuIconMapping.ModTsgHiddenRemover);
+        public static IconUsage ModTsgFlashlightRemover => get(OsuIconMapping.ModTsgFlashlightRemover);
+
         private static IconUsage get(OsuIconMapping glyph) => new IconUsage((char)glyph, FONT_NAME);
 
         private enum OsuIconMapping
@@ -753,6 +761,24 @@ namespace osu.Game.Graphics
 
             [Description(@"Mods/mod-wind-up")]
             ModWindUp,
+
+            [Description(@"Mods/mod-tsg-aim-assist")]
+            ModTsgAimAssist,
+
+            [Description(@"Mods/mod-tsg-relax-cheat")]
+            ModTsgRelaxCheat,
+
+            [Description(@"Mods/mod-tsg-timewarp")]
+            ModTsgTimewarp,
+
+            [Description(@"Mods/mod-tsg-ar-changer")]
+            ModTsgApproachRateChanger,
+
+            [Description(@"Mods/mod-tsg-hidden-remover")]
+            ModTsgHiddenRemover,
+
+            [Description(@"Mods/mod-tsg-flashlight-remover")]
+            ModTsgFlashlightRemover,
         }
 
         public class OsuIconStore : ITextureStore, ITexturedGlyphLookupStore

@@ -8,6 +8,7 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Game.Beatmaps;
 using osu.Game.Configuration;
+using osu.Game.Graphics;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu.Objects;
 using osu.Game.Utils;
@@ -18,7 +19,7 @@ namespace osu.Game.Rulesets.Osu.Mods
     {
         public override string Name => "AR Changer";
         public override string Acronym => "ARC";
-        public override IconUsage? Icon => FontAwesome.Solid.Bullseye;
+        public override IconUsage? Icon => OsuIcon.ModTsgApproachRateChanger;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "Your own approach rate on every map.";
         public override bool Ranked => true; // in rankings of its own

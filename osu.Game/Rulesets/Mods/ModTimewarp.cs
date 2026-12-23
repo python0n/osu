@@ -9,6 +9,7 @@ using osu.Framework.Bindables;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Game.Configuration;
+using osu.Game.Graphics;
 using osu.Game.Overlays.Settings;
 
 namespace osu.Game.Rulesets.Mods
@@ -21,7 +22,7 @@ namespace osu.Game.Rulesets.Mods
     {
         public override string Name => "Timewarp";
         public override string Acronym => "TW";
-        public override IconUsage? Icon => FontAwesome.Solid.History;
+        public override IconUsage? Icon => OsuIcon.ModTsgTimewarp;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "Your own speed, pp stays the same.";
         public override bool Ranked => true; // in rankings of its own

@@ -4,6 +4,7 @@
 using System;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
+using osu.Game.Graphics;
 using osu.Game.Rulesets.Mods;
 
 namespace osu.Game.Rulesets.Osu.Mods
@@ -12,7 +13,7 @@ namespace osu.Game.Rulesets.Osu.Mods
     {
         public override string Name => "Hidden Remover";
         public override string Acronym => "HDR";
-        public override IconUsage? Icon => FontAwesome.Solid.Eye;
+        public override IconUsage? Icon => OsuIcon.ModTsgHiddenRemover;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "Hidden counts, but you see it all.";
         public override bool Ranked => true; // in rankings of its own
