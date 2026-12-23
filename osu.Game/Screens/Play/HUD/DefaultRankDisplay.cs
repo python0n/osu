@@ -67,14 +67,14 @@ namespace osu.Game.Screens.Play.HUD
         {
             base.LoadComplete();
 
-            updateRank(scoreProcessor.Rank.Value);
+            updateRank(scoreProcessor.ShownRank.Value);
         }
 
         protected override void Update()
         {
             base.Update();
 
-            var currentRank = scoreProcessor.Rank.Value;
+            var currentRank = scoreProcessor.ShownRank.Value;
 
             if (currentRank == displayedRank)
                 return;

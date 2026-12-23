@@ -200,6 +200,12 @@ namespace osu.Game.Rulesets.Scoring
         /// </summary>
         public StableScoreCounter? StableScore { get; set; }
 
+        /// <summary>TSG: accuracy to show during a play, the same as later in the rankings.</summary>
+        public BindableDouble ShownAccuracy => StableScore?.Accuracy ?? Accuracy;
+
+        /// <summary>TSG: grade to show during a play, the same as later in the rankings.</summary>
+        public IBindable<ScoreRank> ShownRank => StableScore?.Rank ?? Rank;
+
         private bool beatmapApplied;
 
         protected readonly Dictionary<HitResult, int> ScoreResultCounts = new Dictionary<HitResult, int>();
@@ -409,6 +415,8 @@ namespace osu.Game.Rulesets.Scoring
 
             TotalScoreWithoutMods.Value = (long)Math.Round(ComputeTotalScore(comboProgress, accuracyProgress, currentBonusPortion));
             TotalScore.Value = (long)Math.Round(TotalScoreWithoutMods.Value * scoreMultiplier);
+
+            StableScore?.UpdateAccuracy(ScoreResultCounts, MaximumResultCounts);
         }
 
         private void updateRank()
@@ -483,6 +491,7 @@ namespace osu.Game.Rulesets.Scoring
             Combo.Value = 0;
             HighestCombo.Value = 0;
             updateRank();
+            StableScore?.UpdateAccuracy(ScoreResultCounts, MaximumResultCounts);
         }
 
         /// <summary>
@@ -519,6 +528,7 @@ namespace osu.Game.Rulesets.Scoring
 
             score.Passed = false;
             rank.Value = ScoreRank.F;
+            StableScore?.Fail();
 
             PopulateScore(score);
         }

@@ -9,11 +9,12 @@ using osu.Game.Beatmaps;
 using osu.Game.Rulesets.Judgements;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects.Legacy;
+using osu.Game.Scoring;
 
 namespace osu.Game.Rulesets.Scoring.Legacy
 {
     /// <summary>
-    /// TSG: counts the score of a play the way stable does, judgement by judgement.
+    /// TSG: counts the score, accuracy and grade of a play the way stable does, judgement by judgement.
     /// The server saves scores with these numbers and all online leaderboards use them.
     /// </summary>
     public abstract class StableScoreCounter
@@ -28,6 +29,18 @@ namespace osu.Game.Rulesets.Scoring.Legacy
         public IBindable<long> TotalScore => totalScore;
 
         private readonly BindableLong totalScore = new BindableLong();
+
+        /// <summary>Only 300/100/50/miss count, not the parts of sliders.</summary>
+        public readonly BindableDouble Accuracy = new BindableDouble(1) { MinValue = 0, MaxValue = 1 };
+
+        public readonly BindableDouble MinimumAccuracy = new BindableDouble { MinValue = 0, MaxValue = 1 };
+
+        public readonly BindableDouble MaximumAccuracy = new BindableDouble(1) { MinValue = 0, MaxValue = 1 };
+
+        public readonly Bindable<ScoreRank> Rank = new Bindable<ScoreRank>(ScoreRank.X);
+
+        private readonly int rulesetId;
+        private readonly bool silver;
 
         protected readonly int DifficultyStars;
         protected readonly double ModMultiplier;
@@ -49,6 +62,8 @@ namespace osu.Game.Rulesets.Scoring.Legacy
         /// <param name="mods">Mods of the play.</param>
         protected StableScoreCounter(Ruleset ruleset, IBeatmap source, IReadOnlyList<Mod> mods)
         {
+            rulesetId = ruleset.RulesetInfo.OnlineID;
+            silver = mods.WithoutUncountedCheats().Any(m => m is ModHidden or ModFlashlight || m.Acronym == "FI");
             DifficultyStars = peppyStars(source, ruleset.RulesetInfo.OnlineID);
             ModMultiplier = ((ILegacyRuleset)ruleset).CreateLegacyScoreSimulator()
                                                      .GetLegacyScoreMultiplier(mods, LegacyBeatmapConversionDifficultyInfo.FromBeatmap(source))
@@ -90,7 +105,94 @@ namespace osu.Game.Rulesets.Scoring.Legacy
         {
             history.Clear();
             (Score, Combo, Bonus) = (0, 0, InitialBonus);
+            Rank.Value = perfect;
             update();
+        }
+
+        /// <summary>
+        /// Counts accuracy and grade. The same as in rules/Conversion.cs in tsg-lazer.
+        /// </summary>
+        /// <param name="results">Results so far.</param>
+        /// <param name="maximum">Results of a perfect play of the whole map.</param>
+        public void UpdateAccuracy(IReadOnlyDictionary<HitResult, int> results, IReadOnlyDictionary<HitResult, int> maximum)
+        {
+            (double points, double total, double good) = count(results);
+            double all = Math.Max(total, count(maximum).total);
+
+            Accuracy.Value = total > 0 ? points / total : 1;
+            MinimumAccuracy.Value = all > 0 ? points / all : 0;
+            MaximumAccuracy.Value = all > 0 ? (points + all - total) / all : 1;
+
+            if (Rank.Value != ScoreRank.F)
+                Rank.Value = total > 0 ? rankFrom(results, total, good) : perfect;
+        }
+
+        /// <summary>The grade of a failed play does not change any more.</summary>
+        public void Fail() => Rank.Value = ScoreRank.F;
+
+        private ScoreRank perfect => silver ? ScoreRank.XH : ScoreRank.X;
+
+        /// <summary>Points for accuracy, where a perfect hit is 1, how many hits there were, and how many of them were 300s.</summary>
+        private (double points, double total, double good) count(IReadOnlyDictionary<HitResult, int> results)
+        {
+            int great = of(HitResult.Great), ok = of(HitResult.Ok), meh = of(HitResult.Meh), miss = of(HitResult.Miss);
+
+            switch (rulesetId)
+            {
+                case 1:
+                    return (great + ok / 2.0, great + ok + miss, great);
+
+                case 2:
+                    int caught = great + of(HitResult.LargeTickHit) + of(HitResult.SmallTickHit);
+                    return (caught, caught + miss + of(HitResult.LargeTickMiss) + of(HitResult.SmallTickMiss), great);
+
+                case 3:
+                    int perfects = of(HitResult.Perfect), goods = of(HitResult.Good);
+                    return (perfects + great + goods * 2 / 3.0 + ok / 3.0 + meh / 6.0, perfects + great + goods + ok + meh + miss, great);
+
+                default:
+                    return (great + ok / 3.0 + meh / 6.0, great + ok + meh + miss, great);
+            }
+
+            int of(HitResult result) => results.GetValueOrDefault(result);
+        }
+
+        private ScoreRank rankFrom(IReadOnlyDictionary<HitResult, int> results, double total, double good)
+        {
+            var s = silver ? ScoreRank.SH : ScoreRank.S;
+            double accuracy = Accuracy.Value;
+
+            switch (rulesetId)
+            {
+                case 2:
+                    return accuracy == 1 ? perfect
+                        : accuracy > 0.98 ? s
+                        : accuracy > 0.94 ? ScoreRank.A
+                        : accuracy > 0.9 ? ScoreRank.B
+                        : accuracy > 0.85 ? ScoreRank.C : ScoreRank.D;
+
+                case 3:
+                    return accuracy == 1 ? perfect
+                        : accuracy > 0.95 ? s
+                        : accuracy > 0.9 ? ScoreRank.A
+                        : accuracy > 0.8 ? ScoreRank.B
+                        : accuracy > 0.7 ? ScoreRank.C : ScoreRank.D;
+
+                default:
+                    bool noMiss = results.GetValueOrDefault(HitResult.Miss) == 0;
+                    double greats = good / total;
+
+                    if (good == total)
+                        return perfect;
+                    if (greats > 0.9 && results.GetValueOrDefault(HitResult.Meh) / total <= 0.01 && noMiss)
+                        return s;
+                    if ((greats > 0.8 && noMiss) || greats > 0.9)
+                        return ScoreRank.A;
+                    if ((greats > 0.7 && noMiss) || greats > 0.8)
+                        return ScoreRank.B;
+
+                    return greats > 0.6 ? ScoreRank.C : ScoreRank.D;
+            }
         }
 
         private void update() => totalScore.Value = (long)Math.Round(Score);

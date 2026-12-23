@@ -30,15 +30,15 @@ namespace osu.Game.Screens.Play.HUD
                 switch (mode.NewValue)
                 {
                     case AccuracyDisplayMode.Standard:
-                        Current.BindTo(scoreProcessor.Accuracy);
+                        Current.BindTo(scoreProcessor.ShownAccuracy);
                         break;
 
                     case AccuracyDisplayMode.MinimumAchievable:
-                        Current.BindTo(scoreProcessor.MinimumAccuracy);
+                        Current.BindTo(scoreProcessor.StableScore?.MinimumAccuracy ?? scoreProcessor.MinimumAccuracy);
                         break;
 
                     case AccuracyDisplayMode.MaximumAchievable:
-                        Current.BindTo(scoreProcessor.MaximumAccuracy);
+                        Current.BindTo(scoreProcessor.StableScore?.MaximumAccuracy ?? scoreProcessor.MaximumAccuracy);
                         break;
                 }
             }, true);

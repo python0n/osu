@@ -1,0 +1,19 @@
+[package]
+name = "tsg_pp"
+version = "1.0.0"
+description = "pp for the counter of TSG lazer, the same code and version as on the server"
+license = "MIT"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# the revision used by akatsuki-pp-py 1.0.5: change it only together with the server
+akatsuki-pp = { git = "https://github.com/osuAkatsuki/akatsuki-pp-rs", rev = "b96019f50aa7d09bcbde60016481a69df04315e4" }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true

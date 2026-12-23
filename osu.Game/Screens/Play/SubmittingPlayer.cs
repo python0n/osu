@@ -385,7 +385,12 @@ namespace osu.Game.Screens.Play
         {
             // the local database already has its own copy of the score, with the numbers of the client.
             if (ScoreProcessor.StableScore != null)
+            {
                 score.TotalScore = savedTotalScore ?? ScoreProcessor.StableScore.TotalScore.Value;
+                score.Accuracy = ScoreProcessor.StableScore.Accuracy.Value;
+                if (score.Rank != ScoreRank.F)
+                    score.Rank = ScoreProcessor.StableScore.Rank.Value;
+            }
 
             if (savedPerformance > 0)
                 score.PP = savedPerformance;

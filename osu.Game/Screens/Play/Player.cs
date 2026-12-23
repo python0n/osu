@@ -4,6 +4,7 @@
 #nullable disable
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -225,6 +226,29 @@ namespace osu.Game.Screens.Play
         /// </summary>
         protected virtual bool CountStableScore => false;
 
+        private ServerPerformance serverPerformance;
+
+        private ServerPerformance createServerPerformance(IReadOnlyList<Mod> mods)
+        {
+            var working = Beatmap.Value;
+            string path = working.BeatmapInfo.File?.File.GetStoragePath();
+
+            return ServerPerformance.Create(ruleset, mods, () =>
+            {
+                if (path == null)
+                    return null;
+
+                using (var stream = working.GetStream(path))
+                    return stream?.ReadAllBytesToArray();
+            });
+        }
+
+        protected override void Dispose(bool isDisposing)
+        {
+            base.Dispose(isDisposing);
+            serverPerformance?.Dispose();
+        }
+
         /// <summary>
         /// Run any recording / playback setup for replays.
         /// </summary>
@@ -298,7 +322,10 @@ namespace osu.Game.Screens.Play
             Score.ScoreInfo.Ruleset = ruleset.RulesetInfo;
             Score.ScoreInfo.Mods = gameplayMods;
 
-            dependencies.CacheAs(GameplayState = new GameplayState(playableBeatmap, ruleset, gameplayMods, Score, ScoreProcessor, HealthProcessor, Beatmap.Value.Storyboard, PlayingState));
+            dependencies.CacheAs(GameplayState = new GameplayState(playableBeatmap, ruleset, gameplayMods, Score, ScoreProcessor, HealthProcessor, Beatmap.Value.Storyboard, PlayingState)
+            {
+                ServerPerformance = CountStableScore && StableScoreCounter.Supports(gameplayMods) ? serverPerformance = createServerPerformance(gameplayMods) : null,
+            });
 
             var rulesetSkinProvider = new RulesetSkinProvidingContainer(ruleset, playableBeatmap, Beatmap.Value.Skin);
             config.BindWith(OsuSetting.BeatmapSkins, rulesetSkinProvider.BeatmapSkins);

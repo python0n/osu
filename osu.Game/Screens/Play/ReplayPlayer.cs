@@ -163,7 +163,13 @@ namespace osu.Game.Screens.Play
         private ScoreInfo withStableScore(ScoreInfo score)
         {
             if (ScoreProcessor.StableScore != null)
+            {
                 score.TotalScore = (score.IsLegacyScore ? score.LegacyTotalScore : null) ?? ScoreProcessor.StableScore.TotalScore.Value;
+                score.Accuracy = ScoreProcessor.StableScore.Accuracy.Value;
+                if (score.Rank != ScoreRank.F)
+                    score.Rank = ScoreProcessor.StableScore.Rank.Value;
+            }
+
             return score;
         }
 

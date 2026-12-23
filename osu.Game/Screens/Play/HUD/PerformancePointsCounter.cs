@@ -22,6 +22,7 @@ using osu.Game.Rulesets.Judgements;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.Scoring.Legacy;
 using osu.Game.Scoring;
 using osu.Game.Skinning;
 
@@ -48,6 +49,12 @@ namespace osu.Game.Screens.Play.HUD
 
         private Mod[] clonedMods;
 
+        /// <summary>
+        /// TSG: counts pp like the server, null when they are counted by lazer.
+        /// </summary>
+        [CanBeNull]
+        private ServerPerformance.Live server;
+
         [BackgroundDependencyLoader]
         private void load(BeatmapDifficultyCache difficultyCache)
         {
@@ -58,11 +65,20 @@ namespace osu.Game.Screens.Play.HUD
 
                 scoreInfo = new ScoreInfo(gameplayState.Score.ScoreInfo.BeatmapInfo, gameplayState.Score.ScoreInfo.Ruleset) { Mods = clonedMods };
 
+                if (gameplayState.ServerPerformance != null)
+                {
+                    server = new ServerPerformance.Live(gameplayState.ServerPerformance, pp => Schedule(() => onServerPerformance(pp)));
+                    IsValid = true;
+                }
+
                 var gameplayWorkingBeatmap = new GameplayWorkingBeatmap(gameplayState.Beatmap);
                 difficultyCache.GetTimedDifficultyAttributesAsync(gameplayWorkingBeatmap, gameplayState.Ruleset, clonedMods, loadCancellationSource.Token)
                                .ContinueWith(task => Schedule(() =>
                                {
                                    timedAttributes = task.GetResultSafely();
+
+                                   if (server != null)
+                                       return;
 
                                    IsValid = true;
 
@@ -92,6 +108,13 @@ namespace osu.Game.Screens.Play.HUD
         {
             lastJudgement = judgement;
 
+            if (server != null)
+            {
+                scoreProcessor.PopulateScore(scoreInfo);
+                server.Request(ServerPerformance.HitsOf(scoreInfo, scoreInfo.Ruleset.OnlineID, gameplayState.Beatmap.HitObjects.Count));
+                return;
+            }
+
             var attrib = getAttributeAtTime(judgement);
 
             if (gameplayState == null || attrib == null || scoreProcessor == null)
@@ -102,6 +125,20 @@ namespace osu.Game.Screens.Play.HUD
 
             scoreProcessor.PopulateScore(scoreInfo);
             Current.Value = (int)Math.Round(performanceCalculator?.Calculate(scoreInfo, attrib).Total ?? 0, MidpointRounding.AwayFromZero);
+            IsValid = true;
+        }
+
+        private void onServerPerformance(double? pp)
+        {
+            if (pp == null)
+            {
+                // no library for this system or a map it can't read
+                server = null;
+                onJudgementChanged(lastJudgement);
+                return;
+            }
+
+            Current.Value = (int)Math.Round(pp.Value, MidpointRounding.AwayFromZero);
             IsValid = true;
         }
 

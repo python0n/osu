@@ -10,6 +10,7 @@ using osu.Game.Rulesets;
 using osu.Game.Rulesets.Judgements;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.Scoring.Legacy;
 using osu.Game.Scoring;
 using osu.Game.Storyboards;
 
@@ -42,6 +43,11 @@ namespace osu.Game.Screens.Play
 
         public readonly ScoreProcessor ScoreProcessor;
         public readonly HealthProcessor HealthProcessor;
+
+        /// <summary>
+        /// TSG: counts pp like the server, null when this play should have pp of lazer.
+        /// </summary>
+        public ServerPerformance? ServerPerformance { get; init; }
 
         /// <summary>
         /// The storyboard associated with the beatmap.

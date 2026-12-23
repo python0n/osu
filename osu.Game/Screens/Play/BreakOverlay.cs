@@ -120,8 +120,8 @@ namespace osu.Game.Screens.Play
         {
             base.LoadComplete();
 
-            info.AccuracyDisplay.Current.BindTo(scoreProcessor.Accuracy);
-            ((IBindable<ScoreRank>)info.GradeDisplay.Current).BindTo(scoreProcessor.Rank);
+            info.AccuracyDisplay.Current.BindTo(scoreProcessor.ShownAccuracy);
+            ((IBindable<ScoreRank>)info.GradeDisplay.Current).BindTo(scoreProcessor.ShownRank);
 
             currentPeriod.BindTo(BreakTracker.CurrentPeriod);
             currentPeriod.BindValueChanged(updateDisplay, true);

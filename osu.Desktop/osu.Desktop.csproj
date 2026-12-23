@@ -39,8 +39,14 @@
   <ItemGroup Label="Resources">
     <EmbeddedResource Include="tsg.ico"/>
   </ItemGroup>
+  <!-- pp counted like on the server, built from tsg-pp -->
+  <ItemGroup Label="TSG pp">
+    <Content Include="native\win-x64\tsg_pp.dll" Link="tsg_pp.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="$(RuntimeIdentifier.StartsWith('win')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))"/>
+    <Content Include="native\linux-x64\libtsg_pp.so" Link="libtsg_pp.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="$(RuntimeIdentifier.StartsWith('linux')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Linux')))"/>
+  </ItemGroup>
   <ItemGroup Label="Licence">
     <Content Include="..\LICENCE" Link="LICENCE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+    <Content Include="..\tsg-pp\LICENCE-akatsuki-pp" Link="LICENCE-akatsuki-pp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
   </ItemGroup>
   <ItemGroup Label="Windows Icons">
     <Content Include="*.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>

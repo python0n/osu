@@ -99,7 +99,7 @@ namespace osu.Game.Screens.Play.Leaderboards
             Tracked = tracked;
 
             var scoreProcessor = gameplayState.ScoreProcessor;
-            Accuracy.BindTarget = scoreProcessor.Accuracy;
+            Accuracy.BindTarget = scoreProcessor.ShownAccuracy;
             Combo.BindTarget = comboMode == ComboDisplayMode.Current ? scoreProcessor.Combo : scoreProcessor.HighestCombo;
 
             if (scoreProcessor.StableScore != null)
