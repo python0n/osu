@@ -30,7 +30,7 @@ namespace osu.Desktop
     internal partial class DiscordRichPresence : Component
     {
         /// <summary>
-        /// TSG: the application "TSG lazer" on Discord, not the one of osu!.
+        /// TSG: the application "TSG Lazer" on Discord, not the one of osu!.
         /// </summary>
         public const string CLIENT_ID = "1585338183997198490";
 

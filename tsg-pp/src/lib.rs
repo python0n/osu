@@ -1,4 +1,4 @@
-//! C functions around akatsuki-pp for the pp counter of TSG lazer.
+//! C functions around akatsuki-pp for the pp counter of TSG Lazer.
 //!
 //! What is counted, and how, has to be the same as in `performance.py` and
 //! `relax_speed.py` of bancho.

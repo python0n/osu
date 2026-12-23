@@ -1,7 +1,7 @@
 [package]
 name = "tsg_pp"
 version = "1.0.0"
-description = "pp for the counter of TSG lazer, the same code and version as on the server"
+description = "pp for the counter of TSG Lazer, the same code and version as on the server"
 license = "MIT"
 edition = "2021"
 publish = false
