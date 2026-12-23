@@ -29,7 +29,13 @@ namespace osu.Desktop
 {
     internal partial class DiscordRichPresence : Component
     {
-        private const string client_id = "1216669957799018608";
+        /// <summary>
+        /// TSG: the application "TSG lazer" on Discord, not the one of osu!.
+        /// </summary>
+        public const string CLIENT_ID = "1585338183997198490";
+
+        // Discord takes pictures also from an address, so nothing has to be uploaded there
+        private const string logo_url = "https://osu.taksiegra.ovh/img/tsg.png";
 
         private DiscordRpcClient client = null!;
 
@@ -57,7 +63,7 @@ namespace osu.Desktop
 
         private readonly RichPresence presence = new RichPresence
         {
-            Assets = new Assets { LargeImageKey = "osu_logo_lazer" },
+            Assets = new Assets { LargeImageKey = logo_url },
             Timestamps = Timestamps.Now,
             Secrets = new Secrets
             {
@@ -75,7 +81,7 @@ namespace osu.Desktop
             userStatus = config.GetBindable<UserStatus>(OsuSetting.UserOnlineStatus);
             userActivity = session.GetBindable<UserActivity?>(Static.UserOnlineActivity);
 
-            client = new DiscordRpcClient(client_id)
+            client = new DiscordRpcClient(CLIENT_ID)
             {
                 // SkipIdenticalPresence allows us to fire SetPresence at any point and leave it to the underlying implementation
                 // to check whether a difference has actually occurred before sending a command to Discord (with a minor caveat that's handled in onReady).
@@ -85,8 +91,7 @@ namespace osu.Desktop
             client.OnReady += onReady;
             client.OnError += (_, e) => Logger.Log($"An error occurred with Discord RPC Client: {e.Message} ({e.Code})", LoggingTarget.Network);
 
-            // The URI scheme for joining rooms is not registered: with the client ID of osu! it would take over
-            // the one of the official client, and there is no multiplayer to join yet.
+            // The URI scheme for joining rooms is not registered, there is no multiplayer to join yet.
             client.OnJoin += onJoin;
 
             client.Initialize();
@@ -163,7 +168,7 @@ namespace osu.Desktop
                         new Button
                         {
                             Label = "View beatmap",
-                            Url = $@"{api.Endpoints.WebsiteUrl}/beatmaps/{beatmapId}?mode={ruleset.Value.ShortName}"
+                            Url = $@"{api.Endpoints.WebsiteUrl}/b/{beatmapId}"
                         }
                     };
                 }
@@ -221,10 +226,6 @@ namespace osu.Desktop
                 var statistics = statisticsProvider.GetStatisticsFor(ruleset.Value);
                 presence.Assets.LargeImageText = $"{user.Value.Username}" + (statistics?.GlobalRank > 0 ? $" (rank #{statistics.GlobalRank:N0})" : string.Empty);
             }
-
-            // small image
-            presence.Assets.SmallImageKey = ruleset.Value.IsLegacyRuleset() ? $"mode_{ruleset.Value.OnlineID}" : "mode_custom";
-            presence.Assets.SmallImageText = ruleset.Value.Name;
         }
 
         private void onJoin(object sender, JoinMessage args) => Scheduler.AddOnce(() =>
