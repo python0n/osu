@@ -233,21 +233,6 @@ namespace osu.Game.Screens.Play
 
         private ServerPerformance serverPerformance;
 
-        private ServerPerformance createServerPerformance(IReadOnlyList<Mod> mods)
-        {
-            var working = Beatmap.Value;
-            string path = working.BeatmapInfo.File?.File.GetStoragePath();
-
-            return ServerPerformance.Create(ruleset, mods, () =>
-            {
-                if (path == null)
-                    return null;
-
-                using (var stream = working.GetStream(path))
-                    return stream?.ReadAllBytesToArray();
-            });
-        }
-
         protected override void Dispose(bool isDisposing)
         {
             base.Dispose(isDisposing);
@@ -329,7 +314,7 @@ namespace osu.Game.Screens.Play
 
             dependencies.CacheAs(GameplayState = new GameplayState(playableBeatmap, ruleset, gameplayMods, Score, ScoreProcessor, HealthProcessor, Beatmap.Value.Storyboard, PlayingState)
             {
-                ServerPerformance = CountStableScore && StableScoreCounter.Supports(gameplayMods) ? serverPerformance = createServerPerformance(gameplayMods) : null,
+                ServerPerformance = CountStableScore && StableScoreCounter.Supports(gameplayMods) ? serverPerformance = ServerPerformance.Create(ruleset, gameplayMods, Beatmap.Value) : null,
             });
 
             var rulesetSkinProvider = new RulesetSkinProvidingContainer(ruleset, playableBeatmap, Beatmap.Value.Skin);

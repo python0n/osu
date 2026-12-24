@@ -10,7 +10,9 @@ using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 using osu.Framework.Extensions;
 using osu.Framework.Logging;
+using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.Legacy;
+using osu.Game.Extensions;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Scoring;
 using osu.Game.Scoring.Legacy;
@@ -73,6 +75,55 @@ namespace osu.Game.Rulesets.Scoring.Legacy
 
                 return null;
             }));
+        }
+
+        /// <summary>
+        /// The same for a map from the local database.
+        /// </summary>
+        public static ServerPerformance Create(Ruleset ruleset, IReadOnlyList<Mod> mods, WorkingBeatmap working)
+        {
+            string? path = working.BeatmapInfo.File?.File.GetStoragePath();
+
+            return Create(ruleset, mods, () =>
+            {
+                if (path == null)
+                    return null;
+
+                using (var stream = working.GetStream(path))
+                    return stream?.ReadAllBytesToArray();
+            });
+        }
+
+        /// <summary>
+        /// Pp of a finished play which came without them from the server, for example one from the local database.
+        /// Null when it can't be counted like on the server. Takes a while, not for the update thread.
+        /// </summary>
+        /// <param name="beatmaps">Where the map of the play is.</param>
+        /// <param name="score">The play.</param>
+        /// <param name="perfect">Count what the same play would give without any mistake.</param>
+        public static double? CountFinished(BeatmapManager? beatmaps, ScoreInfo score, bool perfect = false)
+        {
+            if (beatmaps == null || score.BeatmapInfo == null || !StableScoreCounter.Supports(score.Mods))
+                return null;
+
+            if (perfect)
+            {
+                if (score.MaximumStatistics.Count == 0)
+                    return null;
+
+                score = new ScoreInfo(score.BeatmapInfo, score.Ruleset)
+                {
+                    Mods = score.Mods,
+                    Statistics = score.MaximumStatistics,
+                    MaximumStatistics = score.MaximumStatistics,
+                    MaxCombo = score.GetMaximumAchievableCombo(),
+                };
+            }
+
+            var working = beatmaps.GetWorkingBeatmap(score.BeatmapInfo);
+
+            using (var performance = Create(score.Ruleset.CreateInstance(), score.Mods, working))
+                return performance.Count(score, working.BeatmapInfo.TotalObjectCount);
         }
 
         /// <summary>

@@ -5,8 +5,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json;
 using NUnit.Framework;
 using osu.Game.Beatmaps;
+using osu.Game.Online.API;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Catch;
 using osu.Game.Rulesets.Mania;
@@ -131,6 +133,61 @@ namespace osu.Game.Tests.Rulesets.Scoring
 
             TestContext.Out.WriteLine($"compared {compared}, different {wrong.Count}\n{string.Join('\n', wrong.Take(15))}");
             Assert.That(wrong, Is.Empty);
+        }
+
+        /// <summary>
+        /// Saved plays from the server, counted from the statistics which the client keeps.
+        /// TSG_PLAY_CASES is a file with lines: path, mode, combo, objects, pp and the data of the play as json, separated by tabs.
+        /// </summary>
+        [Test]
+        public void TestFinishedPlaysLikeOnServer()
+        {
+            string? file = Environment.GetEnvironmentVariable("TSG_PLAY_CASES");
+            if (file == null)
+                Assert.Ignore("no plays to compare with");
+
+            var wrong = new List<string>();
+            int compared = 0;
+
+            foreach (string[] c in File.ReadAllLines(file!).Select(l => l.Split('\t')))
+            {
+                var ruleset = rulesetOf(int.Parse(c[1]));
+                var data = JsonConvert.DeserializeObject<SavedPlay>(c[5])!;
+                var mods = data.Mods.Select(m => m.ToMod(ruleset)).ToArray();
+
+                if (!StableScoreCounter.Supports(mods))
+                    continue;
+
+                var score = new ScoreInfo(ruleset: ruleset.RulesetInfo)
+                {
+                    Mods = mods,
+                    MaxCombo = int.Parse(c[2]),
+                    Statistics = data.Statistics,
+                    MaximumStatistics = data.MaximumStatistics,
+                };
+
+                using var performance = ServerPerformance.Create(ruleset, mods, () => File.ReadAllBytes(c[0]));
+                double? pp = performance.Count(score, int.Parse(c[3]));
+                double expected = double.Parse(c[4], System.Globalization.CultureInfo.InvariantCulture);
+                compared++;
+                if (pp == null || Math.Abs(pp.Value - expected) > 1)
+                    wrong.Add($"{expected} -> {pp}: {string.Join(' ', c[1..5])} {string.Join(' ', mods.Select(m => m.Acronym))}");
+            }
+
+            TestContext.Out.WriteLine($"compared {compared}, different {wrong.Count}\n{string.Join('\n', wrong.Take(60))}");
+            Assert.That(wrong, Is.Empty);
+        }
+
+        private class SavedPlay
+        {
+            [JsonProperty("mods")]
+            public APIMod[] Mods { get; set; } = [];
+
+            [JsonProperty("statistics")]
+            public Dictionary<HitResult, int> Statistics { get; set; } = new Dictionary<HitResult, int>();
+
+            [JsonProperty("maximum_statistics")]
+            public Dictionary<HitResult, int> MaximumStatistics { get; set; } = new Dictionary<HitResult, int>();
         }
 
         private static StableScoreCounter create(int rulesetId, params Mod[] mods)

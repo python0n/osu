@@ -17,6 +17,7 @@ using osu.Game.Resources.Localisation.Web;
 using osu.Game.Scoring;
 using osu.Game.Localisation;
 using osu.Game.Rulesets.Mods;
+using osu.Game.Rulesets.Scoring.Legacy;
 
 namespace osu.Game.Screens.Ranking.Expanded.Statistics
 {
@@ -39,7 +40,7 @@ namespace osu.Game.Screens.Ranking.Expanded.Statistics
         }
 
         [BackgroundDependencyLoader]
-        private void load(BeatmapDifficultyCache difficultyCache, CancellationToken? cancellationToken)
+        private void load(BeatmapDifficultyCache difficultyCache, BeatmapManager? beatmaps, CancellationToken? cancellationToken)
         {
             if (score.PP.HasValue)
             {
@@ -49,6 +50,12 @@ namespace osu.Game.Screens.Ranking.Expanded.Statistics
             {
                 Task.Run(async () =>
                 {
+                    if (ServerPerformance.CountFinished(beatmaps, score) is double counted)
+                    {
+                        Schedule(() => setPerformanceValue(score, counted));
+                        return;
+                    }
+
                     var attributes = await difficultyCache.GetDifficultyAsync(score.BeatmapInfo!, score.Ruleset, score.Mods, cancellationToken ?? CancellationToken.None).ConfigureAwait(false);
                     var performanceCalculator = score.Ruleset.CreateInstance().CreatePerformanceCalculator();
 
