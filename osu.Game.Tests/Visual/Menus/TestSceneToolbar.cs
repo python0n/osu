@@ -14,6 +14,7 @@ using osu.Framework.Graphics;
 using osu.Framework.Graphics.Colour;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Graphics.Textures;
 using osu.Framework.Testing;
 using osu.Game.Graphics.Containers;
 using osu.Game.Overlays;
@@ -33,6 +34,9 @@ namespace osu.Game.Tests.Visual.Menus
 
         [Resolved]
         private IRulesetStore rulesets { get; set; }
+
+        [Resolved]
+        private TextureStore textures { get; set; }
 
         [Cached]
         private readonly NowPlayingOverlay nowPlayingOverlay = new NowPlayingOverlay
@@ -230,6 +234,13 @@ namespace osu.Game.Tests.Visual.Menus
             });
             AddAssert("no ruleset toggle buttons hovered", () => !toolbar.ChildrenOfType<ToolbarRulesetTabButton>().Any(button => button.IsHovered));
             AddUntilStep("toolbar gradient visible", () => toolbar.ChildrenOfType<Toolbar.ToolbarBackground>().Single().Children.All(d => d.Alpha > 0));
+        }
+
+        [Test]
+        public void TestWebsiteButton()
+        {
+            AddAssert("button present", () => toolbar.ChildrenOfType<ToolbarWebsiteButton>().Count(), () => Is.EqualTo(1));
+            AddAssert("icon exists", () => textures.Get(@"Icons/tsg-website")?.Width, () => Is.EqualTo(100));
         }
 
         public partial class TestToolbar : Toolbar

@@ -219,6 +219,9 @@ namespace osu.Game.Graphics
         public static IconUsage ModTsgHiddenRemover => get(OsuIconMapping.ModTsgHiddenRemover);
         public static IconUsage ModTsgFlashlightRemover => get(OsuIconMapping.ModTsgFlashlightRemover);
 
+        // button in the toolbar, from osu.Game/Resources
+        public static IconUsage TsgWebsite => get(OsuIconMapping.TsgWebsite);
+
         private static IconUsage get(OsuIconMapping glyph) => new IconUsage((char)glyph, FONT_NAME);
 
         private enum OsuIconMapping
@@ -779,6 +782,9 @@ namespace osu.Game.Graphics
 
             [Description(@"Mods/mod-tsg-flashlight-remover")]
             ModTsgFlashlightRemover,
+
+            [Description(@"tsg-website")]
+            TsgWebsite,
         }
 
         public class OsuIconStore : ITextureStore, ITexturedGlyphLookupStore

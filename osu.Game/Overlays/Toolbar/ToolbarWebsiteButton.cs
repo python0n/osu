@@ -4,7 +4,7 @@
 using System;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
-using osu.Framework.Graphics.Sprites;
+using osu.Game.Graphics;
 using osu.Game.Online.API;
 using osu.Game.Online.Chat;
 
@@ -24,7 +24,7 @@ namespace osu.Game.Overlays.Toolbar
 
             TooltipMain = "website";
             TooltipSub = new Uri(url).Host;
-            SetIcon(FontAwesome.Solid.ExternalLinkAlt);
+            SetIcon(OsuIcon.TsgWebsite);
 
             Action = () => game?.OpenUrlExternally(url, LinkWarnMode.NeverWarn);
         }
