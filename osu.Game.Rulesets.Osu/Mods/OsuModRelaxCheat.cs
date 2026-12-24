@@ -33,7 +33,7 @@ namespace osu.Game.Rulesets.Osu.Mods
         public override string Acronym => "RXC";
         public override IconUsage? Icon => OsuIcon.ModTsgRelaxCheat;
         public override ModType Type => ModType.Cheats;
-        public override LocalisableString Description => "The client taps, you only aim.";
+        public override LocalisableString Description => "Tapping is overrated.";
         public override bool Ranked => true; // in rankings of its own
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;

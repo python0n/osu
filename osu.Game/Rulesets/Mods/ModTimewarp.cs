@@ -24,7 +24,7 @@ namespace osu.Game.Rulesets.Mods
         public override string Acronym => "TW";
         public override IconUsage? Icon => OsuIcon.ModTsgTimewarp;
         public override ModType Type => ModType.Cheats;
-        public override LocalisableString Description => "Your own speed, pp stays the same.";
+        public override LocalisableString Description => "Take your time...";
         public override bool Ranked => true; // in rankings of its own
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;

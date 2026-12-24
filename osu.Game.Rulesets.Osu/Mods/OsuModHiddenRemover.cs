@@ -15,7 +15,7 @@ namespace osu.Game.Rulesets.Osu.Mods
         public override string Acronym => "HDR";
         public override IconUsage? Icon => OsuIcon.ModTsgHiddenRemover;
         public override ModType Type => ModType.Cheats;
-        public override LocalisableString Description => "Hidden counts, but you see it all.";
+        public override LocalisableString Description => "Nothing to hide!";
         public override bool Ranked => true; // in rankings of its own
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;

@@ -32,7 +32,7 @@ namespace osu.Game.Rulesets.Osu.Mods
         public override string Acronym => "AA";
         public override IconUsage? Icon => OsuIcon.ModTsgAimAssist;
         public override ModType Type => ModType.Cheats;
-        public override LocalisableString Description => "Helps the cursor hit the circles.";
+        public override LocalisableString Description => "Your cursor knows the way.";
         public override bool Ranked => true; // in rankings of its own
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;

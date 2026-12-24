@@ -21,7 +21,7 @@ namespace osu.Game.Rulesets.Osu.Mods
         public override string Acronym => "ARC";
         public override IconUsage? Icon => OsuIcon.ModTsgApproachRateChanger;
         public override ModType Type => ModType.Cheats;
-        public override LocalisableString Description => "Your own approach rate on every map.";
+        public override LocalisableString Description => "Too fast to read?";
         public override bool Ranked => true; // in rankings of its own
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;

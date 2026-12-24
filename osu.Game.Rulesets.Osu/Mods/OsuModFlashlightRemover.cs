@@ -15,7 +15,7 @@ namespace osu.Game.Rulesets.Osu.Mods
         public override string Acronym => "FLR";
         public override IconUsage? Icon => OsuIcon.ModTsgFlashlightRemover;
         public override ModType Type => ModType.Cheats;
-        public override LocalisableString Description => "Flashlight counts, but you see it all.";
+        public override LocalisableString Description => "Who turned on the lights?";
         public override bool Ranked => true; // in rankings of its own
         public override bool ValidForMultiplayer => false;
         public override bool ValidForMultiplayerAsFreeMod => false;
