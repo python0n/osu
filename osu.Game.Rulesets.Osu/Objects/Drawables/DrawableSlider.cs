@@ -284,10 +284,17 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             }
         }
 
+        /// <summary>
+        /// When enabled, skips recycling slider path geometry on kill since pooled sliders refresh on reuse.
+        /// </summary>
+        public static volatile bool SkipRecyclePathOnKill;
+
         public override void OnKilled()
         {
             base.OnKilled();
-            SliderBody?.RecyclePath();
+
+            if (!SkipRecyclePathOnKill)
+                SliderBody?.RecyclePath();
         }
 
         protected override void CheckForResult(bool userTriggered, double timeOffset)
