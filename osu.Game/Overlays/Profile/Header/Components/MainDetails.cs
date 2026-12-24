@@ -29,6 +29,7 @@ namespace osu.Game.Overlays.Profile.Header.Components
         private GlobalRankDisplay detailGlobalRank = null!;
         private ProfileValueDisplay detailCountryRank = null!;
         private RankGraph rankGraph = null!;
+        private PerformanceGraph performanceGraph = null!;
 
         public readonly Bindable<UserProfileData?> User = new Bindable<UserProfileData?>();
 
@@ -106,6 +107,11 @@ namespace osu.Game.Overlays.Profile.Header.Components
                             },
                         }
                     },
+                    performanceGraph = new PerformanceGraph
+                    {
+                        RelativeSizeAxes = Axes.X,
+                        Height = 60,
+                    },
                     new Container
                     {
                         RelativeSizeAxes = Axes.X,
@@ -182,6 +188,7 @@ namespace osu.Game.Overlays.Profile.Header.Components
             detailCountryRank.Content.TooltipText = getCountryRankTooltipText(user);
 
             rankGraph.Statistics.Value = user?.Statistics;
+            performanceGraph.History.Value = user?.PerformanceHistory;
         }
 
         private static LocalisableString getCountryRankTooltipText(APIUser? user)

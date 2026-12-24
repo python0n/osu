@@ -276,6 +276,9 @@ namespace osu.Game.Online.API.Requests.Responses
             set => Statistics.RankHistory = value;
         }
 
+        [JsonProperty(@"tsg_pp_history")]
+        public APIPerformanceHistory PerformanceHistory;
+
         [JsonProperty(@"active_tournament_banners")]
         public TournamentBanner[] TournamentBanners;
 

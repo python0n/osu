@@ -62,6 +62,33 @@ namespace osu.Game.Tests.Visual.Online
         }
 
         [Test]
+        public void TestPerformanceHistory()
+        {
+            AddStep("show user with history", () => showWithHistory(Enumerable.Range(0, 200).Select(i => 1000 + (int)(300 * Math.Sqrt(i))).ToArray()));
+            AddUntilStep("graph is visible", () => header.ChildrenOfType<PerformanceGraph>().Single().Alpha, () => Is.EqualTo(1));
+
+            AddStep("show user with one day", () => showWithHistory(new[] { 100 }));
+            AddUntilStep("graph is hidden", () => header.ChildrenOfType<PerformanceGraph>().Single().Alpha, () => Is.EqualTo(0));
+
+            AddStep("show user without history", () => showWithHistory(null));
+            AddUntilStep("graph is hidden", () => header.ChildrenOfType<PerformanceGraph>().Single().Alpha, () => Is.EqualTo(0));
+
+            void showWithHistory(int[]? values) => header.User.Value = new UserProfileData(new APIUser
+            {
+                Id = 3,
+                Username = "Somebody",
+                Statistics = new UserStatistics
+                {
+                    IsRanked = true,
+                    GlobalRank = 4,
+                    PP = 5636,
+                    RankHistory = new APIRankHistory { Mode = "osu", Data = Enumerable.Range(1, 90).Reverse().ToArray() },
+                },
+                PerformanceHistory = values == null ? null : new APIPerformanceHistory { Start = new DateTime(2026, 6, 1), Values = values },
+            }, new OsuRuleset().RulesetInfo);
+        }
+
+        [Test]
         public void TestProfileCoverExpanded()
         {
             AddStep("Set cover to expanded", () => configManager.SetValue(OsuSetting.ProfileCoverExpanded, true));
