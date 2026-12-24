@@ -96,6 +96,10 @@ namespace osu.Game.Screens.Select
 
                 foreach (var dbBeatmap in dbBeatmapSet.Beatmaps)
                 {
+                    // TSG: lost when the server did not answer during the import.
+                    if (MissingOnlineInfo.IsMissing(dbBeatmap) && onlineBeatmapSet.Beatmaps.FirstOrDefault(b => b.MD5Hash == dbBeatmap.MD5Hash) is APIBeatmap lost)
+                        MissingOnlineInfo.Apply(dbBeatmap, lost);
+
                     if (onlineBeatmaps.TryGetValue(dbBeatmap.OnlineID, out var onlineBeatmap))
                     {
                         // compare `BeatmapUpdaterMetadataLookup`

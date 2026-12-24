@@ -13,6 +13,8 @@ using osu.Framework.Screens;
 using osu.Framework.Testing;
 using osu.Game.Beatmaps;
 using osu.Game.Online.API;
+using osu.Game.Online.API.Requests;
+using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Online.Rooms;
 using osu.Game.Online.Solo;
 using osu.Game.Rulesets;
@@ -314,6 +316,53 @@ namespace osu.Game.Tests.Visual.Gameplay
 
             AddStep("exit", () => Player.Exit());
             AddAssert("ensure no submission", () => Player.SubmittedScore == null);
+        }
+
+        [Test]
+        public void TestSubmissionOnBeatmapWhichLostItsOnlineId([Values] bool known)
+        {
+            string hash = Guid.NewGuid().ToString("N");
+
+            prepareTestAPI(true);
+            AddStep("server knows maps by their hashes", () =>
+            {
+                var others = dummyAPI.HandleRequest;
+                dummyAPI.HandleRequest = request =>
+                {
+                    if (request is not GetBeatmapRequest lookup)
+                        return others?.Invoke(request) ?? false;
+
+                    if (known && lookup.MD5Hash == hash)
+                        lookup.TriggerSuccess(new APIBeatmap { OnlineID = 4321, OnlineBeatmapSetID = 432, Checksum = hash, Status = BeatmapOnlineStatus.Ranked });
+                    else
+                        lookup.TriggerFailure(new APIException("not found", null));
+                    return true;
+                };
+            });
+
+            createPlayerTest(false, r =>
+            {
+                var beatmap = createTestBeatmap(r);
+                beatmap.BeatmapInfo.MD5Hash = hash;
+                beatmap.BeatmapInfo.ResetOnlineInfo();
+                return beatmap;
+            });
+
+            AddUntilStep("wait for token request", () => Player.TokenCreationRequested);
+
+            AddUntilStep("wait for track to start running", () => Beatmap.Value.Track.IsRunning);
+
+            addFakeHit();
+
+            AddStep("exit", () => Player.Exit());
+
+            if (known)
+            {
+                AddUntilStep("submitted", () => Player.SubmittedScore != null);
+                AddAssert("with the found id", () => Beatmap.Value.BeatmapInfo.OnlineID, () => Is.EqualTo(4321));
+            }
+            else
+                AddAssert("ensure no submission", () => Player.SubmittedScore == null);
         }
 
         [Test]

@@ -1142,6 +1142,7 @@ namespace osu.Game.Screens.Select
             if (beatmapSetInfo.OnlineID < 0)
             {
                 lastLookupResult.Value = BeatmapSetLookupResult.Completed(null);
+                findMissingOnlineInfo(Beatmap.Value.BeatmapInfo);
                 return;
             }
 
@@ -1159,6 +1160,25 @@ namespace osu.Game.Screens.Select
                     Schedule(() => lastLookupResult.Value = BeatmapSetLookupResult.Completed(null));
                 }
             });
+        }
+
+        /// <summary>
+        /// TSG: the server may know the map, but it did not answer when the map was imported.
+        /// </summary>
+        private void findMissingOnlineInfo(BeatmapInfo beatmap)
+        {
+            if (!MissingOnlineInfo.IsMissing(beatmap))
+                return;
+
+            Task.Run(() => MissingOnlineInfo.Find(beatmap, api, realm)).ContinueWith(t => Schedule(() =>
+            {
+                if (t.GetResultSafely() is not APIBeatmap online)
+                    return;
+
+                MissingOnlineInfo.Apply(beatmap, online);
+                if (Beatmap.Value.BeatmapInfo.Equals(beatmap))
+                    fetchOnlineInfo(force: true);
+            }), TaskContinuationOptions.OnlyOnRanToCompletion);
         }
 
         #endregion

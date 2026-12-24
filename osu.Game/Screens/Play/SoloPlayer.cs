@@ -8,6 +8,7 @@ using System.Diagnostics;
 using JetBrains.Annotations;
 using osu.Framework.Allocation;
 using osu.Game.Beatmaps;
+using osu.Game.Database;
 using osu.Game.Extensions;
 using osu.Game.Online.API;
 using osu.Game.Online.Rooms;
@@ -24,6 +25,12 @@ namespace osu.Game.Screens.Play
 
         protected override bool CountStableScore => true;
 
+        [Resolved]
+        private IAPIProvider api { get; set; }
+
+        [Resolved]
+        private RealmAccess realm { get; set; }
+
         public SoloPlayer([CanBeNull] PlayerConfiguration configuration = null)
             : base(configuration)
         {
@@ -38,6 +45,16 @@ namespace osu.Game.Screens.Play
 
         protected override APIRequest<APIScoreToken> CreateTokenRequest()
         {
+            if (MissingOnlineInfo.IsMissing(Beatmap.Value.BeatmapInfo))
+            {
+                var online = MissingOnlineInfo.Find(Beatmap.Value.BeatmapInfo, api, realm);
+
+                if (online != null)
+                    MissingOnlineInfo.Apply(Beatmap.Value.BeatmapInfo, online);
+                else
+                    NoSubmissionReason = "This map is not on the server.";
+            }
+
             int beatmapId = Beatmap.Value.BeatmapInfo.OnlineID;
             int rulesetId = Ruleset.Value.OnlineID;
 

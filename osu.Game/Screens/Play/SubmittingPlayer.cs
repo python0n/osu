@@ -129,7 +129,7 @@ namespace osu.Game.Screens.Play
 
             if (req == null)
             {
-                handleTokenFailure(new InvalidOperationException("Request could not be constructed."));
+                handleTokenFailure(new InvalidOperationException(NoSubmissionReason ?? "Request could not be constructed."), displayNotification: NoSubmissionReason != null);
                 return false;
             }
 
@@ -177,6 +177,12 @@ namespace osu.Game.Screens.Play
                 }
             }
         }
+
+        /// <summary>
+        /// TSG: shown to the player when <see cref="CreateTokenRequest"/> gives no request.
+        /// </summary>
+        [CanBeNull]
+        protected string NoSubmissionReason { get; set; }
 
         /// <summary>
         /// Called when a token could not be retrieved for submission.

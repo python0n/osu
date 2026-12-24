@@ -44,7 +44,9 @@ namespace osu.Game.Beatmaps
                 {
                     logForModel(beatmapInfo.BeatmapSet, $@"Online retrieval failed for {beatmapInfo}");
                     onlineMetadata = null;
-                    return true;
+                    // TSG: only a map the server does not know loses its online ID. When the server is restarting or busy,
+                    // the ID from the file stays, otherwise scores on the map would not be submitted until it is imported again.
+                    return req.NotFound;
                 }
 
                 var res = req.Response;

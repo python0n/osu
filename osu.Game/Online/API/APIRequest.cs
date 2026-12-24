@@ -201,12 +201,19 @@ namespace osu.Game.Online.API
 
         public void Cancel() => Fail(new OperationCanceledException(@"Request cancelled"));
 
+        /// <summary>
+        /// TSG: whether the server answered that there is no such thing, unlike when it could not answer at all.
+        /// </summary>
+        public bool NotFound { get; private set; }
+
         public void Fail(Exception e)
         {
             lock (completionStateLock)
             {
                 if (CompletionState != APIRequestCompletionState.Waiting)
                     return;
+
+                NotFound = e.Message == nameof(System.Net.HttpStatusCode.NotFound);
 
                 WebRequest?.Abort();
 
