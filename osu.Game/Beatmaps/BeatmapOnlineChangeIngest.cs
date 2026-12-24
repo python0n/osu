@@ -4,7 +4,11 @@
 using System.Linq;
 using osu.Framework.Graphics;
 using osu.Game.Database;
+using osu.Game.Online.API;
+using osu.Game.Online.API.Requests;
 using osu.Game.Online.Metadata;
+using osu.Game.Online.Multiplayer;
+using osu.Game.Screens.Select;
 
 namespace osu.Game.Beatmaps
 {
@@ -13,13 +17,13 @@ namespace osu.Game.Beatmaps
     /// </summary>
     public partial class BeatmapOnlineChangeIngest : Component
     {
-        private readonly IBeatmapUpdater beatmapUpdater;
+        private readonly IAPIProvider api;
         private readonly RealmAccess realm;
         private readonly MetadataClient metadataClient;
 
-        public BeatmapOnlineChangeIngest(IBeatmapUpdater beatmapUpdater, RealmAccess realm, MetadataClient metadataClient)
+        public BeatmapOnlineChangeIngest(IAPIProvider api, RealmAccess realm, MetadataClient metadataClient)
         {
-            this.beatmapUpdater = beatmapUpdater;
+            this.api = api;
             this.realm = realm;
             this.metadataClient = metadataClient;
 
@@ -35,8 +39,14 @@ namespace osu.Game.Beatmaps
                 {
                     var matchingSet = r.All<BeatmapSetInfo>().FirstOrDefault(s => s.OnlineID == id);
 
-                    if (matchingSet != null)
-                        beatmapUpdater.Queue(matchingSet.ToLive(realm), MetadataLookupScope.OnlineFirst);
+                    if (matchingSet == null)
+                        continue;
+
+                    // TSG: only the status changes here. The updater would also calculate the difficulty of the whole set again,
+                    // while holding the database, and that can take a while in the middle of somebody's play.
+                    var request = new GetBeatmapSetRequest(id);
+                    request.Success += onlineSet => realm.WriteAsync(w => RealmPopulatingOnlineLookupSource.UpdateRealmBeatmapSet(w, onlineSet)).FireAndForget();
+                    api.Queue(request);
                 }
             });
         }

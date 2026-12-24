@@ -223,6 +223,9 @@ namespace osu.Game.Screens.Select
         private RealmAccess realm { get; set; } = null!;
 
         [Resolved]
+        private INotificationOverlay? notifications { get; set; }
+
+        [Resolved]
         private ManageCollectionsDialog? manageCollectionsDialog { get; set; }
 
         public override MenuItem[] ContextMenuItems
@@ -261,6 +264,7 @@ namespace osu.Game.Screens.Select
                     if (beatmapSet.GetOnlineURL(api, ruleset.Value) is string url)
                         items.Add(new OsuMenuItem(CommonStrings.CopyLink, MenuItemType.Standard, () => game?.CopyToClipboard(url)));
 
+                    items.AddRange(MapStatusMenuItem.ForSet(beatmapSet, api, realm, notifications));
                     items.Add(new OsuMenuItemSpacer());
                 }
 

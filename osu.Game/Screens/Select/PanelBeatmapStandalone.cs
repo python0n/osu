@@ -15,10 +15,12 @@ using osu.Framework.Localisation;
 using osu.Framework.Threading;
 using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.Drawables;
+using osu.Game.Database;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Carousel;
 using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Online.API;
 using osu.Game.Overlays;
 using osu.Game.Resources.Localisation.Web;
 using osu.Game.Rulesets;
@@ -42,6 +44,15 @@ namespace osu.Game.Screens.Select
 
         [Resolved]
         private ISongSelect? songSelect { get; set; }
+
+        [Resolved]
+        private IAPIProvider api { get; set; } = null!;
+
+        [Resolved]
+        private RealmAccess realm { get; set; } = null!;
+
+        [Resolved]
+        private INotificationOverlay? notifications { get; set; }
 
         [Resolved]
         private BeatmapManager beatmaps { get; set; } = null!;
@@ -327,6 +338,10 @@ namespace osu.Game.Screens.Select
 
                 if (songSelect != null)
                     items.AddRange(songSelect.GetForwardActions(beatmap));
+
+                // there is no panel of the whole map to click when difficulties are shown separately.
+                if (songSelect is SoloSongSelect && beatmap.BeatmapSet != null)
+                    items.AddRange(MapStatusMenuItem.ForSet(beatmap.BeatmapSet, api, realm, notifications));
 
                 return items.ToArray();
             }

@@ -107,6 +107,12 @@ namespace osu.Game.Online.API.Requests.Responses
         [JsonProperty(@"is_qat")]
         public bool IsQAT;
 
+        /// <summary>
+        /// TSG: whether this user can change statuses of maps.
+        /// </summary>
+        [JsonProperty(@"tsg_nominator")]
+        public bool IsNominator;
+
         [JsonProperty(@"is_bng")]
         public bool IsBNG;
 

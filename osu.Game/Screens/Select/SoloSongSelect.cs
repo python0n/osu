@@ -12,6 +12,7 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Framework.Screens;
 using osu.Game.Beatmaps;
+using osu.Game.Database;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Localisation;
 using osu.Game.Online.API;
@@ -47,6 +48,9 @@ namespace osu.Game.Screens.Select
         private INotificationOverlay? notifications { get; set; }
 
         [Resolved]
+        private RealmAccess realm { get; set; } = null!;
+
+        [Resolved]
         private IDialogOverlay? dialogOverlay { get; set; }
 
         [Resolved]
@@ -75,6 +79,9 @@ namespace osu.Game.Screens.Select
 
                 if (beatmap.GetOnlineURL(api, Ruleset.Value) is string url)
                     yield return new OsuMenuItem(CommonStrings.CopyLink, MenuItemType.Standard, () => game?.CopyToClipboard(url));
+
+                foreach (var i in MapStatusMenuItem.ForDifficulty(beatmap, api, realm, notifications))
+                    yield return i;
 
                 yield return new OsuMenuItemSpacer();
             }

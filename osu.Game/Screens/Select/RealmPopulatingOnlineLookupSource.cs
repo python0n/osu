@@ -60,7 +60,7 @@ namespace osu.Game.Screens.Select
                     return;
                 }
 
-                await realm.WriteAsync(r => updateRealmBeatmapSet(r, onlineBeatmapSet)).ConfigureAwait(true);
+                await realm.WriteAsync(r => UpdateRealmBeatmapSet(r, onlineBeatmapSet)).ConfigureAwait(true);
                 tcs.SetResult(onlineBeatmapSet);
             };
             request.Failure += tcs.SetException;
@@ -68,7 +68,7 @@ namespace osu.Game.Screens.Select
             return tcs.Task;
         }
 
-        private static void updateRealmBeatmapSet(Realm r, APIBeatmapSet onlineBeatmapSet)
+        internal static void UpdateRealmBeatmapSet(Realm r, APIBeatmapSet onlineBeatmapSet)
         {
             var onlineBeatmaps = onlineBeatmapSet.Beatmaps.ToDictionary(b => b.OnlineID);
 
