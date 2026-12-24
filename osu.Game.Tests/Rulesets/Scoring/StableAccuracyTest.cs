@@ -40,9 +40,13 @@ namespace osu.Game.Tests.Rulesets.Scoring
             var counter = create(rulesetId);
             counter.UpdateAccuracy(new Dictionary<HitResult, int>
             {
-                [HitResult.Great] = great, [HitResult.Ok] = ok, [HitResult.Meh] = meh, [HitResult.Miss] = miss,
+                [HitResult.Great] = great,
+                [HitResult.Ok] = ok,
+                [HitResult.Meh] = meh,
+                [HitResult.Miss] = miss,
                 // parts of sliders do not count
-                [HitResult.SliderTailHit] = 10, [HitResult.LargeTickMiss] = 5,
+                [HitResult.SliderTailHit] = 10,
+                [HitResult.LargeTickMiss] = 5,
             }, new Dictionary<HitResult, int> { [HitResult.Great] = great + ok + meh + miss, [HitResult.SliderTailHit] = 20 });
 
             Assert.That(counter.Accuracy.Value, Is.EqualTo(accuracy).Within(0.00001));
@@ -57,7 +61,11 @@ namespace osu.Game.Tests.Rulesets.Scoring
             var fruits = create(2);
             fruits.UpdateAccuracy(new Dictionary<HitResult, int>
             {
-                [HitResult.Great] = 90, [HitResult.LargeTickHit] = 5, [HitResult.SmallTickHit] = 2, [HitResult.SmallTickMiss] = 2, [HitResult.Miss] = 1,
+                [HitResult.Great] = 90,
+                [HitResult.LargeTickHit] = 5,
+                [HitResult.SmallTickHit] = 2,
+                [HitResult.SmallTickMiss] = 2,
+                [HitResult.Miss] = 1,
             }, new Dictionary<HitResult, int>());
             Assert.That(fruits.Accuracy.Value, Is.EqualTo(0.97).Within(0.00001));
             Assert.That(fruits.Rank.Value, Is.EqualTo(ScoreRank.A));
@@ -65,7 +73,11 @@ namespace osu.Game.Tests.Rulesets.Scoring
             var keys = create(3);
             keys.UpdateAccuracy(new Dictionary<HitResult, int>
             {
-                [HitResult.Perfect] = 50, [HitResult.Great] = 40, [HitResult.Good] = 6, [HitResult.Ok] = 3, [HitResult.Meh] = 1,
+                [HitResult.Perfect] = 50,
+                [HitResult.Great] = 40,
+                [HitResult.Good] = 6,
+                [HitResult.Ok] = 3,
+                [HitResult.Meh] = 1,
             }, new Dictionary<HitResult, int>());
             Assert.That(keys.Accuracy.Value, Is.EqualTo((90 * 300 + 6 * 200 + 300 + 50) / 30000d).Within(0.00001));
             Assert.That(keys.Rank.Value, Is.EqualTo(ScoreRank.S));

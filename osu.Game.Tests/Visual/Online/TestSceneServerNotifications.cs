@@ -4,9 +4,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
-using osu.Framework.Allocation;
 using osu.Framework.Graphics;
-using osu.Framework.Graphics.Containers;
 using osu.Framework.Testing;
 using osu.Game.Online;
 using osu.Game.Online.API;
@@ -74,7 +72,7 @@ namespace osu.Game.Tests.Visual.Online
             AddStep("server has another", () =>
             {
                 unread.Add(new APIServerNotification { ID = 2, Type = "map_comment", Text = "Somebody commented on your map." });
-                ((DummyNotificationsClient)dummyAPI.NotificationsClient).Receive(new SocketMessage { Event = ServerNotificationsNotifier.NEW_NOTIFICATIONS_EVENT });
+                dummyAPI.NotificationsClient.Receive(new SocketMessage { Event = ServerNotificationsNotifier.NEW_NOTIFICATIONS_EVENT });
             });
             AddUntilStep("two shown", () => shownCount(), () => Is.EqualTo(2));
             AddAssert("nothing read yet", () => readRequests, () => Is.EqualTo(0));

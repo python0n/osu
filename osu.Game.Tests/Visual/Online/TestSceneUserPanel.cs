@@ -231,7 +231,7 @@ namespace osu.Game.Tests.Visual.Online
 
         public partial class TestUserStatisticsProvider : LocalUserStatisticsProvider
         {
-            public new void UpdateStatistics(UserStatistics newStatistics, RulesetInfo ruleset, Action<UserStatisticsUpdate>? callback = null)
+            public void UpdateStatistics(UserStatistics newStatistics, RulesetInfo ruleset, Action<UserStatisticsUpdate>? callback = null)
                 => base.UpdateStatistics(newStatistics, ruleset, callback);
         }
     }

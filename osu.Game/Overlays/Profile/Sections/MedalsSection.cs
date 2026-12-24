@@ -51,7 +51,7 @@ namespace osu.Game.Overlays.Profile.Sections
             public ProfileMedal(APIUserAchievement achievement)
             {
                 Size = new Vector2(55, 60);
-                TooltipText = string.IsNullOrEmpty(achievement.Description) ? achievement.Name : $"{achievement.Name}: {achievement.Description}";
+                TooltipText = string.IsNullOrEmpty(achievement.Description) ? achievement.Name ?? string.Empty : $"{achievement.Name}: {achievement.Description}";
 
                 Child = new DelayedLoadWrapper(() => new MedalIcon(achievement.Slug!)
                 {

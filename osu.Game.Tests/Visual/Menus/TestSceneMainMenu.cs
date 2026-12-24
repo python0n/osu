@@ -1,18 +1,10 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
-using System;
 using System.Linq;
 using NUnit.Framework;
-using osu.Framework.Graphics.Containers;
 using osu.Framework.Testing;
-using osu.Game.Online.API;
-using osu.Game.Online.API.Requests.Responses;
-using osu.Game.Online.Metadata;
-using osu.Game.Online.Rooms;
 using osu.Game.Overlays;
-using osu.Game.Screens.Menu;
-using osuTK.Input;
 
 namespace osu.Game.Tests.Visual.Menus
 {

@@ -36,7 +36,7 @@ namespace osu.Game.Online.API.Requests
             return req;
         }
 
-        public class Response : APIBeatmapSet
+        public new class Response : APIBeatmapSet
         {
             /// <summary>
             /// IDs of difficulties the server failed to change.

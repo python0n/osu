@@ -7,8 +7,8 @@ using NUnit.Framework;
 using osu.Framework.Testing;
 using osu.Game.Beatmaps;
 using osu.Game.Rulesets.Mods;
-using osu.Game.Rulesets.Objects.Types;
 using osu.Game.Rulesets.Objects;
+using osu.Game.Rulesets.Objects.Types;
 using osu.Game.Rulesets.Osu.Mods;
 using osu.Game.Rulesets.Osu.Objects;
 using osu.Game.Rulesets.Osu.Objects.Drawables;
@@ -78,7 +78,7 @@ namespace osu.Game.Rulesets.Osu.Tests.Mods
         [TestCase(RelaxPlaystyle.Singletap, RelaxKey.K2, "RRRRRRRRR")]
         public void TestRelaxStream(RelaxPlaystyle playstyle, RelaxKey key, string keys)
         {
-            var times = Enumerable.Range(0, 8).Select(i => 2500d + i * 100).Append(4200).ToArray();
+            double[] times = Enumerable.Range(0, 8).Select(i => 2500d + i * 100).Append(4200).ToArray();
 
             CreateModTest(new ModTestData
             {

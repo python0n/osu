@@ -14,7 +14,6 @@ using osu.Framework.Logging;
 using osu.Framework.Threading;
 using osu.Game;
 using osu.Game.Configuration;
-using osu.Game.Extensions;
 using osu.Game.Online;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests.Responses;

@@ -12,7 +12,6 @@ using osu.Framework.Platform;
 using osu.Game;
 using osu.Framework;
 using osu.Framework.Logging;
-using osu.Game.Updater;
 using osu.Desktop.MacOS;
 using osu.Desktop.Updater;
 using osu.Desktop.Windows;

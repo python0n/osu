@@ -10,7 +10,6 @@ using osu.Framework.Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Platform;
-using osu.Framework.Screens;
 using osu.Framework.Testing;
 using osu.Game.Beatmaps;
 using osu.Game.Online;
@@ -31,8 +30,8 @@ using osu.Game.Screens.Play;
 using osu.Game.Screens.Play.Leaderboards;
 using osu.Game.Screens.Ranking;
 using osu.Game.Screens.Select;
-using osu.Game.Tests.Resources;
 using osu.Game.Tests.Gameplay;
+using osu.Game.Tests.Resources;
 using osu.Game.Users;
 
 namespace osu.Game.Tests.Visual.Online
@@ -185,7 +184,7 @@ namespace osu.Game.Tests.Visual.Online
         {
             SoloGameplayLeaderboardProvider provider = null!;
             GameplayState state = null!;
-    
+
             AddStep("fetch relax", () => leaderboardManager.FetchWithCriteria(new LeaderboardCriteria(map, map.Ruleset, BeatmapLeaderboardScope.Global, null, Variant: TsgVariant.Relax)));
             AddUntilStep("fetched", () => leaderboardManager.Scores.Value?.TopScores.Count == 5);
             AddStep("play", () =>
