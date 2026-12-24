@@ -47,10 +47,6 @@ namespace osu.Game.Overlays.Profile.Header
                         {
                             User = { BindTarget = User }
                         },
-                        new MappingSubscribersButton
-                        {
-                            User = { BindTarget = User }
-                        },
                         new MessageUserButton
                         {
                             User = { BindTarget = User }

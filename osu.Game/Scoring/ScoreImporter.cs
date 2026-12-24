@@ -2,9 +2,11 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using Newtonsoft.Json;
 using osu.Framework.Logging;
@@ -112,6 +114,9 @@ namespace osu.Game.Scoring
         private readonly Dictionary<int, APIUser> idLookupCache = new Dictionary<int, APIUser>();
         private readonly Dictionary<string, APIUser> usernameLookupCache = new Dictionary<string, APIUser>();
 
+        // written when a request fails, which is on another thread than the import.
+        private readonly ConcurrentDictionary<string, bool> unknownUsernames = new ConcurrentDictionary<string, bool>();
+
         protected override void PostImport(ScoreInfo model, Realm realm, ImportParameters parameters)
         {
             base.PostImport(model, realm, parameters);
@@ -184,7 +189,16 @@ namespace osu.Game.Scoring
                 return existing;
             }
 
+            // TSG: scores imported from stable are often of players without an account here, so ask about each of them only once.
+            if (unknownUsernames.ContainsKey(username))
+                return null;
+
             var userRequest = new GetUserRequest(username);
+            userRequest.Failure += e =>
+            {
+                if (e.Message.Contains(nameof(HttpStatusCode.NotFound)))
+                    unknownUsernames.TryAdd(username, true);
+            };
 
             api.Perform(userRequest);
 
