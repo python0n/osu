@@ -650,17 +650,51 @@ namespace osu.Game.Database
 
             Logger.Log($"Found {beatmapSetIds.Count} beatmap sets with missing submission/rank date.");
 
-            var notification = showProgressNotification(beatmapSetIds.Count, "Populating missing submission and rank dates", "beatmap sets now have correct submission and rank dates.");
+            // TSG: the cache knows only maps which are ranked on the official server. Maps ranked just here are never in it,
+            // so they are left out before anything is shown, instead of being reported as failed on every start of the game.
+            var dates = new Dictionary<Guid, (DateTimeOffset? ranked, DateTimeOffset? submitted)>();
+
+            foreach (var id in beatmapSetIds)
+            {
+                sleepIfRequired();
+
+                try
+                {
+                    realmAccess.Run(r =>
+                    {
+                        // the set could have been deleted in the meantime.
+                        var beatmap = r.Find<BeatmapSetInfo>(id)?.Beatmaps.FirstOrDefault(b => b.Status >= BeatmapOnlineStatus.Ranked);
+
+                        if (beatmap != null && localMetadataSource.TryLookup(beatmap, out var result))
+                            dates[id] = (result.DateRanked, result.DateSubmitted);
+                    });
+                }
+                catch (ObjectDisposedException)
+                {
+                    throw;
+                }
+                catch (Exception e)
+                {
+                    Logger.Log($"Failed to look up ranked/submitted dates for beatmap set {id}: {e}");
+                }
+            }
+
+            Logger.Log($"The local cache has dates of {dates.Count} of them.");
+
+            if (dates.Count == 0)
+                return;
+
+            var notification = showProgressNotification(dates.Count, "Populating missing submission and rank dates", "beatmap sets now have correct submission and rank dates.");
 
             int processedCount = 0;
             int failedCount = 0;
 
-            foreach (var id in beatmapSetIds)
+            foreach (var (id, (ranked, submitted)) in dates)
             {
                 if (notification?.State == ProgressNotificationState.Cancelled)
                     break;
 
-                updateNotificationProgress(notification, processedCount, beatmapSetIds.Count);
+                updateNotificationProgress(notification, processedCount, dates.Count);
 
                 sleepIfRequired();
 
@@ -668,30 +702,16 @@ namespace osu.Game.Database
                 {
                     // Can't use async overload because we're not on the update thread.
                     // ReSharper disable once MethodHasAsyncOverload
-                    bool succeeded = realmAccess.Write(r =>
+                    realmAccess.Write(r =>
                     {
-                        BeatmapSetInfo beatmapSet = r.Find<BeatmapSetInfo>(id)!;
+                        if (r.Find<BeatmapSetInfo>(id) is not BeatmapSetInfo beatmapSet)
+                            return;
 
-                        var beatmap = beatmapSet.Beatmaps.First(b => b.Status >= BeatmapOnlineStatus.Ranked);
-
-                        bool lookupSucceeded = localMetadataSource.TryLookup(beatmap, out var result);
-
-                        if (lookupSucceeded)
-                        {
-                            Debug.Assert(result != null);
-                            beatmapSet.DateRanked = result.DateRanked;
-                            beatmapSet.DateSubmitted = result.DateSubmitted;
-                            return true;
-                        }
-
-                        Logger.Log($"Could not find {beatmapSet.GetDisplayString()} in local cache while backpopulating missing submission/rank date");
-                        return false;
+                        beatmapSet.DateRanked = ranked;
+                        beatmapSet.DateSubmitted = submitted;
                     });
 
-                    if (succeeded)
-                        ++processedCount;
-                    else
-                        ++failedCount;
+                    ++processedCount;
                 }
                 catch (ObjectDisposedException)
                 {
@@ -704,7 +724,7 @@ namespace osu.Game.Database
                 }
             }
 
-            completeNotification(notification, processedCount, beatmapSetIds.Count, failedCount);
+            completeNotification(notification, processedCount, dates.Count, failedCount);
         }
 
         private void backpopulateUserTags()
