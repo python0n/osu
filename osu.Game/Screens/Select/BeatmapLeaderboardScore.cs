@@ -13,6 +13,7 @@ using osu.Framework.Graphics.Colour;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Cursor;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Graphics.Sprites;
 using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Input.Events;
 using osu.Framework.Localisation;
@@ -27,6 +28,7 @@ using osu.Game.Localisation;
 using osu.Game.Online.API;
 using osu.Game.Online.Leaderboards;
 using osu.Game.Overlays;
+using osu.Game.Overlays.Notifications;
 using osu.Game.Resources.Localisation.Web;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
@@ -85,6 +87,12 @@ namespace osu.Game.Screens.Select
 
         [Resolved]
         private IAPIProvider api { get; set; } = null!;
+
+        [Resolved]
+        private UserProfileOverlay? profileOverlay { get; set; }
+
+        [Resolved]
+        private INotificationOverlay? notificationOverlay { get; set; }
 
         private const float expanded_right_content_width = 200;
         private const float grade_width = 35;
@@ -630,6 +638,21 @@ namespace osu.Game.Screens.Select
 
                 if (Score.OnlineID > 0)
                     items.Add(new OsuMenuItem(CommonStrings.CopyLink, MenuItemType.Standard, () => game?.CopyToClipboard($@"{api.Endpoints.WebsiteUrl}/scores/{Score.OnlineID}")));
+
+                if (profileOverlay != null && Score.OnlineID > 0 && Score.User.OnlineID == api.LocalUser.Value.Id)
+                {
+                    bool pin = !Score.Pinned;
+
+                    items.Add(new OsuMenuItem(pin ? UsersStrings.ShowExtraTopRanksPinTo1 : UsersStrings.ShowExtraTopRanksPinTo0, MenuItemType.Standard, () => profileOverlay.ChangeScorePin(Score.OnlineID, pin, () =>
+                    {
+                        Score.Pinned = pin;
+                        notificationOverlay?.Post(new SimpleNotification
+                        {
+                            Text = pin ? UsersStrings.ShowExtraTopRanksPinTo1Done : UsersStrings.ShowExtraTopRanksPinTo0Done,
+                            Icon = FontAwesome.Solid.Thumbtack,
+                        });
+                    })));
+                }
 
                 if (Score.Files.Count <= 0) return items.ToArray();
 

@@ -57,6 +57,12 @@ namespace osu.Game.Online.API.Requests.Responses
         [JsonProperty("ended_at")]
         public DateTimeOffset EndedAt { get; set; }
 
+        /// <summary>
+        /// TSG: whether the player pinned this score to their profile.
+        /// </summary>
+        [JsonProperty("pinned")]
+        public bool Pinned { get; set; }
+
         [JsonProperty("mods")]
         public APIMod[] Mods { get; set; } = Array.Empty<APIMod>();
 
@@ -138,6 +144,7 @@ namespace osu.Game.Online.API.Requests.Responses
         public bool ShouldSerializePP() => false;
         public bool ShouldSerializeOnlineID() => false;
         public bool ShouldSerializeHasReplay() => false;
+        public bool ShouldSerializePinned() => false;
         public bool ShouldSerializePreserve() => false;
         public bool ShouldSerializeProcessed() => false;
 
@@ -239,6 +246,7 @@ namespace osu.Game.Online.API.Requests.Responses
                 MaximumStatistics = MaximumStatistics,
                 Date = EndedAt,
                 HasOnlineReplay = HasReplay,
+                Pinned = Pinned,
                 Mods = mods,
                 PP = PP,
                 Ranked = Ranked,

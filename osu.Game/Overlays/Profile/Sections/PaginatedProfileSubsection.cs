@@ -92,7 +92,12 @@ namespace osu.Game.Overlays.Profile.Sections
             User.BindValueChanged(onUserChanged, true);
         }
 
-        private void onUserChanged(ValueChangedEvent<UserProfileData?> e)
+        private void onUserChanged(ValueChangedEvent<UserProfileData?> e) => Reload();
+
+        /// <summary>
+        /// Gets the items from the beginning.
+        /// </summary>
+        protected void Reload()
         {
             loadCancellation?.Cancel();
             retrievalRequest?.Cancel();
@@ -100,10 +105,10 @@ namespace osu.Game.Overlays.Profile.Sections
             CurrentPage = null;
             ItemsContainer.Clear();
 
-            if (e.NewValue?.User != null)
+            if (User.Value?.User != null)
             {
                 showMore();
-                SetCount(GetCount(e.NewValue.User));
+                SetCount(GetCount(User.Value.User));
             }
         }
 

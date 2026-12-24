@@ -8,12 +8,17 @@ using osu.Framework.Extensions.LocalisationExtensions;
 using osu.Framework.Extensions.ObjectExtensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Cursor;
 using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Sprites;
+using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Localisation;
 using osu.Game.Beatmaps;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Graphics.UserInterface;
+using osu.Game.Online.API;
+using osu.Game.Online.API.Requests;
 using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Online.Leaderboards;
 using osu.Game.Resources.Localisation.Web;
@@ -26,7 +31,7 @@ using osuTK;
 
 namespace osu.Game.Overlays.Profile.Sections.Ranks
 {
-    public partial class DrawableProfileScore : CompositeDrawable
+    public partial class DrawableProfileScore : CompositeDrawable, IHasContextMenu
     {
         private const int height = 40;
         private const int performance_width = 100;
@@ -40,6 +45,50 @@ namespace osu.Game.Overlays.Profile.Sections.Ranks
 
         [Resolved]
         private OverlayColourProvider colourProvider { get; set; } = null!;
+
+        [Resolved]
+        private UserProfileOverlay? profileOverlay { get; set; }
+
+        [Resolved]
+        private IAPIProvider api { get; set; } = null!;
+
+        public MenuItem[]? ContextMenuItems
+        {
+            get
+            {
+                if (profileOverlay == null || !Score.Passed || Score.OnlineID <= 0 || Score.UserID != api.LocalUser.Value.Id)
+                    return null;
+
+                return new MenuItem[]
+                {
+                    new OsuMenuItem(Score.Pinned ? UsersStrings.ShowExtraTopRanksPinTo0 : UsersStrings.ShowExtraTopRanksPinTo1, MenuItemType.Standard,
+                        () => profileOverlay.ChangeScorePin(Score.OnlineID, !Score.Pinned)),
+                };
+            }
+        }
+
+        protected override void LoadComplete()
+        {
+            base.LoadComplete();
+
+            if (profileOverlay != null)
+                profileOverlay.ScorePinChanged += onPinChanged;
+        }
+
+        private void onPinChanged(PinScoreRequest request)
+        {
+            // the same score can be in several sections.
+            if (request.ScoreID == Score.OnlineID)
+                Score.Pinned = request.Pin;
+        }
+
+        protected override void Dispose(bool isDisposing)
+        {
+            if (profileOverlay != null)
+                profileOverlay.ScorePinChanged -= onPinChanged;
+
+            base.Dispose(isDisposing);
+        }
 
         public DrawableProfileScore(SoloScoreInfo score)
         {

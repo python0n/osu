@@ -25,10 +25,38 @@ namespace osu.Game.Overlays.Profile.Sections.Ranks
             this.type = type;
         }
 
+        [Resolved]
+        private UserProfileOverlay? profileOverlay { get; set; }
+
+        [Resolved]
+        private IAPIProvider api { get; set; } = null!;
+
         [BackgroundDependencyLoader]
         private void load()
         {
             ItemsContainer.Direction = FillDirection.Vertical;
+
+            if (type == ScoreType.Pinned && profileOverlay != null)
+                profileOverlay.ScorePinChanged += onPinChanged;
+        }
+
+        private void onPinChanged(PinScoreRequest request)
+        {
+            var user = User.Value?.User;
+
+            if (user == null || user.Id != api.LocalUser.Value.Id)
+                return;
+
+            user.ScoresPinnedCount = Math.Max(0, user.ScoresPinnedCount + (request.Pin ? 1 : -1));
+            Reload();
+        }
+
+        protected override void Dispose(bool isDisposing)
+        {
+            if (profileOverlay != null)
+                profileOverlay.ScorePinChanged -= onPinChanged;
+
+            base.Dispose(isDisposing);
         }
 
         protected override int GetCount(APIUser user)

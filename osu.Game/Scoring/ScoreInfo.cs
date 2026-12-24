@@ -116,6 +116,12 @@ namespace osu.Game.Scoring
         [Ignored]
         public bool HasOnlineReplay { get; set; }
 
+        /// <summary>
+        /// TSG: whether the player pinned this score to their profile, only known for scores from the server.
+        /// </summary>
+        [Ignored]
+        public bool Pinned { get; set; }
+
         public DateTimeOffset Date { get; set; }
 
         public double? PP { get; set; }

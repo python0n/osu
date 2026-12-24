@@ -23,6 +23,7 @@ using osu.Game.Online;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests;
 using osu.Game.Online.API.Requests.Responses;
+using osu.Game.Overlays.Notifications;
 using osu.Game.Overlays.Profile;
 using osu.Game.Overlays.Profile.Sections;
 using osu.Game.Rulesets;
@@ -53,6 +54,32 @@ namespace osu.Game.Overlays
 
         [Resolved]
         private RulesetStore rulesets { get; set; } = null!;
+
+        /// <summary>
+        /// TSG: a score of the local user was pinned or unpinned.
+        /// </summary>
+        public event Action<PinScoreRequest>? ScorePinChanged;
+
+        /// <summary>
+        /// Pins a score of the local user to their profile, or takes it off.
+        /// </summary>
+        public void ChangeScorePin(long scoreId, bool pin, Action? success = null)
+        {
+            var request = new PinScoreRequest(scoreId, pin);
+
+            // not scheduled here, this overlay does not update while it is hidden.
+            request.Success += () =>
+            {
+                success?.Invoke();
+                ScorePinChanged?.Invoke(request);
+            };
+            request.Failure += e => notifications?.Post(new SimpleErrorNotification { Text = e.Message });
+
+            API.Queue(request);
+        }
+
+        [Resolved]
+        private INotificationOverlay? notifications { get; set; }
 
         public UserProfileOverlay()
             : base(OverlayColourScheme.Pink)
