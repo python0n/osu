@@ -167,9 +167,18 @@ namespace osu.Game.Screens.Select
             public ShearedCollectionDropdownMenu()
             {
                 MaxHeight = 200;
+
+                StateChanged += state =>
+                {
+                    if (state == MenuState.Open)
+                    {
+                        foreach (var item in Children.OfType<DrawableCollectionMenuItem>())
+                            item.RefreshBeatmapState();
+                    }
+                };
             }
 
-            protected override DrawableDropdownMenuItem CreateDrawableDropdownMenuItem(MenuItem item) => new DrawableCollectionMenuItem(item)
+            protected override DrawableDropdownMenuItem CreateDrawableDropdownMenuItem(MenuItem item) => new DrawableCollectionMenuItem(item, () => State == MenuState.Open)
             {
                 BackgroundColourHover = HoverColour,
                 BackgroundColourSelected = SelectionColour
@@ -181,15 +190,18 @@ namespace osu.Game.Screens.Select
             private IconButton addOrRemoveButton = null!;
 
             private bool beatmapInCollection;
+            private bool beatmapStateDirty;
 
             private readonly Live<BeatmapCollection>? collection;
+            private readonly Func<bool>? isMenuOpen;
 
             [Resolved]
             private IBindable<WorkingBeatmap> beatmap { get; set; } = null!;
 
-            public DrawableCollectionMenuItem(MenuItem item)
+            public DrawableCollectionMenuItem(MenuItem item, Func<bool>? isMenuOpen = null)
                 : base(item)
             {
+                this.isMenuOpen = isMenuOpen;
                 collection = ((DropdownMenuItem<CollectionFilterMenuItem>)item).Value.Collection;
             }
 
@@ -215,15 +227,27 @@ namespace osu.Game.Screens.Select
                 {
                     beatmap.BindValueChanged(_ =>
                     {
-                        beatmapInCollection = collection.PerformRead(c => c.BeatmapMD5Hashes.Contains(beatmap.Value.BeatmapInfo.MD5Hash));
+                        beatmapStateDirty = true;
 
-                        addOrRemoveButton.Enabled.Value = !beatmap.IsDefault;
-                        addOrRemoveButton.Icon = beatmapInCollection ? FontAwesome.Solid.MinusSquare : FontAwesome.Solid.PlusSquare;
-                        addOrRemoveButton.TooltipText = beatmapInCollection ? CollectionsStrings.RemoveSelectedBeatmap : CollectionsStrings.AddSelectedBeatmap;
-
-                        updateButtonVisibility();
+                        if (isMenuOpen?.Invoke() != false)
+                            RefreshBeatmapState();
                     }, true);
                 }
+
+                updateButtonVisibility();
+            }
+
+            public void RefreshBeatmapState()
+            {
+                if (collection == null || !IsLoaded || !beatmapStateDirty)
+                    return;
+
+                beatmapStateDirty = false;
+                beatmapInCollection = collection.PerformRead(c => c.BeatmapMD5Hashes.Contains(beatmap.Value.BeatmapInfo.MD5Hash));
+
+                addOrRemoveButton.Enabled.Value = !beatmap.IsDefault;
+                addOrRemoveButton.Icon = beatmapInCollection ? FontAwesome.Solid.MinusSquare : FontAwesome.Solid.PlusSquare;
+                addOrRemoveButton.TooltipText = beatmapInCollection ? CollectionsStrings.RemoveSelectedBeatmap : CollectionsStrings.AddSelectedBeatmap;
 
                 updateButtonVisibility();
             }
