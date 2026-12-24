@@ -178,8 +178,16 @@ namespace osu.Game.Screens.Select
             currentLanguage = game.CurrentLanguage.GetBoundCopy();
             currentLanguage.BindValueChanged(_ => ScheduleAfterChildren(updateDisplay));
 
-            Ruleset.BindValueChanged(_ => updateDisplay());
-            beatmap.BindValueChanged(_ => updateDisplay());
+            Ruleset.BindValueChanged(_ =>
+            {
+                if (Mods.Value.Count > 0)
+                    updateDisplay();
+            });
+            beatmap.BindValueChanged(_ =>
+            {
+                if (Mods.Value.Count > 0)
+                    updateDisplay();
+            });
             Mods.BindValueChanged(m =>
             {
                 modSettingChangeTracker?.Dispose();
@@ -207,6 +215,9 @@ namespace osu.Game.Screens.Select
 
             return base.OnMouseDown(e);
         }
+
+        private RulesetInfo? cachedRulesetInfo;
+        private Ruleset? cachedRulesetInstance;
 
         private const double duration = 240;
         private const Easing easing = Easing.OutQuint;
@@ -249,7 +260,14 @@ namespace osu.Game.Screens.Select
                 modDisplay.FadeIn(duration, easing);
             }
 
-            double multiplier = Ruleset.Value == null ? 1 : StableScoreCounter.ShownMultiplier(Ruleset.Value.CreateInstance(), Mods.Value, beatmap.Value.BeatmapInfo);
+            if (cachedRulesetInfo == null || !cachedRulesetInfo.Equals(Ruleset.Value))
+            {
+                cachedRulesetInfo = Ruleset.Value;
+                cachedRulesetInstance = Ruleset.Value?.CreateInstance();
+            }
+
+            double multiplier = cachedRulesetInstance == null ? 1 : StableScoreCounter.ShownMultiplier(cachedRulesetInstance, Mods.Value, beatmap.Value.BeatmapInfo);
+
             multiplierText.Text = ModUtils.FormatScoreMultiplier(multiplier);
 
             if (multiplier > 1)

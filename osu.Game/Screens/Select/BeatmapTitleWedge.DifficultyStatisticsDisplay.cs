@@ -28,6 +28,7 @@ namespace osu.Game.Screens.Select
             private readonly GridContainer tinyStatisticsGrid;
 
             private IReadOnlyList<StatisticDifficulty.Data> statistics = Array.Empty<StatisticDifficulty.Data>();
+            private bool tinyStatisticsDirty;
 
             public IReadOnlyList<StatisticDifficulty.Data> Statistics
             {
@@ -35,11 +36,14 @@ namespace osu.Game.Screens.Select
                 set
                 {
                     statistics = value;
+                    tinyStatisticsDirty = true;
 
                     if (IsLoaded)
                     {
                         updateStatistics();
-                        updateTinyStatistics();
+
+                        if (displayedTinyStatistics || statistics.Count == 0)
+                            updateTinyStatistics();
                     }
                 }
             }
@@ -90,6 +94,7 @@ namespace osu.Game.Screens.Select
                         AutoSizeAxes = Axes.Both,
                         Anchor = Anchor.CentreLeft,
                         Origin = Anchor.CentreLeft,
+                        Content = Array.Empty<Drawable[]>(),
                         ColumnDimensions = new[]
                         {
                             new Dimension(GridSizeMode.AutoSize),
@@ -114,8 +119,11 @@ namespace osu.Game.Screens.Select
                 localisationParameters = localisations.CurrentParameters.GetBoundCopy();
                 localisationParameters.BindValueChanged(_ => updateStatisticsSizing());
 
+                tinyStatisticsDirty = true;
                 updateStatistics();
-                updateTinyStatistics();
+
+                if (displayedTinyStatistics || statistics.Count == 0)
+                    updateTinyStatistics();
             }
 
             protected override void Update()
@@ -143,6 +151,7 @@ namespace osu.Game.Screens.Select
                 {
                     if (tiny)
                     {
+                        updateTinyStatistics();
                         statisticsFlow.Hide();
                         // Slow fade hides fill flow layout weirdness.
                         tinyStatisticsGrid.FadeIn(200, Easing.InQuint);
@@ -197,6 +206,22 @@ namespace osu.Game.Screens.Select
 
             private void updateTinyStatistics()
             {
+                if (!tinyStatisticsDirty)
+                    return;
+
+                tinyStatisticsDirty = false;
+
+                if (statistics.Count == 0)
+                {
+                    if (tinyStatisticsGrid.Content.Count > 0)
+                    {
+                        tinyStatisticsGrid.RowDimensions = Array.Empty<Dimension>();
+                        tinyStatisticsGrid.Content = Array.Empty<Drawable[]>();
+                    }
+
+                    return;
+                }
+
                 tinyStatisticsGrid.RowDimensions = statistics.Select(_ => new Dimension(GridSizeMode.AutoSize)).ToArray();
                 tinyStatisticsGrid.Content = statistics.Select(s => new[]
                 {

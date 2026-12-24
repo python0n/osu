@@ -284,6 +284,10 @@ namespace osu.Game.Screens.Select
                 }, cancellationToken);
             }
 
+            private RulesetInfo? cachedRulesetInfo;
+            private Ruleset? cachedRulesetInstance;
+            private Color4? lastForegroundColour;
+
             private void updateDifficultyStatistics()
             {
                 if (beatmap.IsDefault || ruleset.Value == null)
@@ -292,9 +296,13 @@ namespace osu.Game.Screens.Select
                     return;
                 }
 
-                Ruleset rulesetInstance = ruleset.Value.CreateInstance();
+                if (cachedRulesetInfo == null || !cachedRulesetInfo.Equals(ruleset.Value))
+                {
+                    cachedRulesetInfo = ruleset.Value;
+                    cachedRulesetInstance = ruleset.Value.CreateInstance();
+                }
 
-                var displayAttributes = rulesetInstance.GetBeatmapAttributesForDisplay(beatmap.Value.BeatmapInfo, mods.Value).ToList();
+                var displayAttributes = cachedRulesetInstance!.GetBeatmapAttributesForDisplay(beatmap.Value.BeatmapInfo, mods.Value).ToList();
                 difficultyStatisticsDisplay.Statistics = displayAttributes.Select(a => new StatisticDifficulty.Data(a)).ToList();
             }
 
@@ -307,10 +315,15 @@ namespace osu.Game.Screens.Select
                 // Use difficulty colour until it gets too dark to be visible against dark backgrounds.
                 Color4 col = starRatingDisplay.ForegroundTextColour;
 
-                difficultyText.Colour = col;
-                mappedByText.Colour = col;
-                countStatisticsDisplay.AccentColour = col;
-                difficultyStatisticsDisplay.AccentColour = col;
+                if (lastForegroundColour != col)
+                {
+                    lastForegroundColour = col;
+
+                    difficultyText.Colour = col;
+                    mappedByText.Colour = col;
+                    countStatisticsDisplay.AccentColour = col;
+                    difficultyStatisticsDisplay.AccentColour = col;
+                }
             }
 
             private partial class MapperLinkContainer : OsuHoverContainer
