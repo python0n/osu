@@ -24,5 +24,20 @@ namespace osu.Game.Performance
         /// </summary>
         /// <returns>An <see cref="IDisposable"/> which will end the session when disposed.</returns>
         IDisposable BeginSession();
+
+        /// <summary>
+        /// Hints that a high performance session is about to begin (e.g. after async gameplay loading),
+        /// allowing non-blocking background GC preparation before entering <see cref="System.Runtime.GCLatencyMode.LowLatency"/>.
+        /// </summary>
+        void PrepareSession()
+        {
+        }
+
+        /// <summary>
+        /// Notifies the session manager whether active gameplay is currently paused.
+        /// </summary>
+        void SetSessionPaused(bool paused)
+        {
+        }
     }
 }

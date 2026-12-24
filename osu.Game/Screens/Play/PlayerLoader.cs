@@ -576,6 +576,10 @@ namespace osu.Game.Screens.Play
             LoadTask = LoadComponentAsync(CurrentPlayer, _ =>
             {
                 MetadataInfo.Loading = false;
+
+                if (!QuickRestart)
+                    highPerformanceSessionManager?.PrepareSession();
+
                 OnPlayerLoaded();
             });
         }

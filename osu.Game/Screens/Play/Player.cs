@@ -29,6 +29,7 @@ using osu.Game.IO.Archives;
 using osu.Game.Online.API;
 using osu.Game.Online.Leaderboards;
 using osu.Game.Overlays;
+using osu.Game.Performance;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
@@ -201,6 +202,9 @@ namespace osu.Game.Screens.Play
         {
             Configuration = configuration ?? new PlayerConfiguration();
         }
+
+        [Resolved(CanBeNull = true)]
+        private IHighPerformanceSessionManager highPerformanceSessionManager { get; set; }
 
         private ScreenSuspensionHandler screenSuspension;
 
@@ -419,10 +423,11 @@ namespace osu.Game.Screens.Play
                     GameplayClockContainer.Start();
             });
 
-            DrawableRuleset.IsPaused.BindValueChanged(_ =>
+            DrawableRuleset.IsPaused.BindValueChanged(paused =>
             {
                 updateGameplayState();
                 updateSampleDisabledState();
+                highPerformanceSessionManager?.SetSessionPaused(paused.NewValue);
             });
 
             DrawableRuleset.FrameStableClock.IsCatchingUp.BindValueChanged(_ => updateSampleDisabledState());
