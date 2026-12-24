@@ -476,23 +476,10 @@ namespace osu.Game.Overlays
 
             bool audioEquals = newWorking.BeatmapInfo?.AudioEquals(current?.BeatmapInfo) == true;
 
-            if (current != null)
+            if (current != null && !audioEquals)
             {
-                if (audioEquals)
-                    direction = TrackChangeDirection.None;
-                else if (queuedDirection.HasValue)
-                {
-                    direction = queuedDirection.Value;
-                    queuedDirection = null;
-                }
-                else
-                {
-                    // figure out the best direction based on order in playlist.
-                    int last = getBeatmapSets(allowProtectedTracks: false).TakeWhile(b => !b.Value.Equals(current.BeatmapSetInfo)).Count();
-                    int next = getBeatmapSets(allowProtectedTracks: false).TakeWhile(b => !b.Value.Equals(newWorking.BeatmapSetInfo)).Count();
-
-                    direction = last > next ? TrackChangeDirection.Prev : TrackChangeDirection.Next;
-                }
+                direction = queuedDirection ?? TrackChangeDirection.Next;
+                queuedDirection = null;
             }
 
             current = newWorking;
