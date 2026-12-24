@@ -609,13 +609,28 @@ namespace osu.Game.Screens.Select
             if (IsFiltering)
                 return false;
 
-            // Refetch to be confident that the current selection is still valid. It may have been deleted or hidden.
-            var currentBeatmap = beatmaps.GetWorkingBeatmap(Beatmap.Value.BeatmapInfo, true);
-            bool validSelection = checkBeatmapValidForSelection(currentBeatmap.BeatmapInfo);
+            // Check live Realm state directly without calling `GetWorkingBeatmap(..., refetch: true)`,
+            // which would evict the active `WorkingBeatmap` from cache and trigger duplicate `.osu` decodes.
+            BeatmapInfo currentBeatmapInfo = Beatmap.Value.BeatmapInfo;
+            BeatmapInfo[]? fallbackBeatmaps = null;
+
+            bool validSelection = realm.Run(r =>
+            {
+                BeatmapInfo liveBeatmap = r.Find<BeatmapInfo>(currentBeatmapInfo.ID) ?? currentBeatmapInfo;
+
+                if (checkBeatmapValidForSelection(liveBeatmap))
+                    return true;
+
+                // In the case a difficulty was hidden or removed, prefer selecting another difficulty from the same set.
+                if (!Beatmap.IsDefault && liveBeatmap.BeatmapSet != null && liveBeatmap.BeatmapSet.Beatmaps.Any(checkBeatmapValidForSelection))
+                    fallbackBeatmaps = liveBeatmap.BeatmapSet.Detach().Beatmaps.Where(checkBeatmapValidForSelection).ToArray();
+
+                return false;
+            });
 
             if (validSelection)
             {
-                carousel.CurrentBeatmap = currentBeatmap.BeatmapInfo;
+                carousel.CurrentBeatmap = currentBeatmapInfo;
                 return true;
             }
 
@@ -628,20 +643,12 @@ namespace osu.Game.Screens.Select
             }
 
             // If a previous non-default selection became non-valid, it was likely hidden or deleted.
-            if (!validSelection)
+            if (fallbackBeatmaps != null)
             {
-                // In the case a difficulty was hidden or removed, prefer selecting another difficulty from the same set.
-                var activeSet = currentBeatmap.BeatmapSetInfo;
-
-                var validBeatmaps = activeSet.Beatmaps.Where(checkBeatmapValidForSelection).ToArray();
-
-                if (validBeatmaps.Any())
-                {
-                    var beatmap = difficultyRecommender?.GetRecommendedBeatmap(validBeatmaps) ?? validBeatmaps.First();
-                    carousel.CurrentBeatmap = beatmap;
-                    debounceQueueSelection(beatmap);
-                    return true;
-                }
+                var beatmap = difficultyRecommender?.GetRecommendedBeatmap(fallbackBeatmaps) ?? fallbackBeatmaps[0];
+                carousel.CurrentBeatmap = beatmap;
+                debounceQueueSelection(beatmap);
+                return true;
             }
 
             // If all else fails, use the default beatmap.
