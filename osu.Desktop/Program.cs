@@ -23,6 +23,8 @@ namespace osu.Desktop
         private const string base_game_name = @"osu-tsg";
 #endif
 
+        private const string sdl_srgb_hint = @"SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER";
+
         private static bool isFirstRun;
 
         [STAThread]
@@ -32,6 +34,13 @@ namespace osu.Desktop
             // This has bitten us in the rear before (bricked updater), and although the underlying issue from
             // last time has been fixed, let's not tempt fate.
             setupVelopack(args);
+
+            // TSG: since the update from 2026-12-17 SDL always tells the OpenGL driver whether the window should be sRGB. Some drivers
+            // convert the colours even when told "no", which makes the whole game look washed out. "skip" leaves the attribute out, like before.
+            // It has to be an environment variable, a hint set by code is lost when the first renderer fails and the window is created again.
+            // See https://github.com/libsdl-org/SDL/issues/17020.
+            if (OperatingSystem.IsWindows() && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(sdl_srgb_hint)))
+                Environment.SetEnvironmentVariable(sdl_srgb_hint, "skip");
 
             if (OperatingSystem.IsWindows())
             {
