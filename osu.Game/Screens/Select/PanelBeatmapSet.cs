@@ -198,6 +198,8 @@ namespace osu.Game.Screens.Select
 
             var beatmapSet = groupedBeatmapSet.BeatmapSet;
 
+            scheduledBackgroundRetrieval?.Cancel();
+
             // Choice of background image matches BSS implementation (always uses the lowest `beatmap_id` from the set).
             scheduledBackgroundRetrieval = Scheduler.AddDelayed(s => setBackground.Beatmap = beatmaps.GetWorkingBeatmap(s.Beatmaps.MinBy(b => b.OnlineID)), beatmapSet, 50);
 
@@ -206,6 +208,15 @@ namespace osu.Game.Screens.Select
             updateButton.BeatmapSet = beatmapSet;
             statusPill.Status = beatmapSet.Status;
             spreadDisplay.BeatmapSet.Value = beatmapSet;
+        }
+
+        protected override void OnItemCleared()
+        {
+            base.OnItemCleared();
+
+            scheduledBackgroundRetrieval?.Cancel();
+            scheduledBackgroundRetrieval = null;
+            setBackground.CancelPendingLoad();
         }
 
         protected override void FreeAfterUse()

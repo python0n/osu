@@ -30,6 +30,8 @@ namespace osu.Game.Screens.Select
 
         private CancellationTokenSource? loadCancellation;
 
+        private bool pendingLoadCancelled;
+
         private double timeSinceUnpool;
 
         public WorkingBeatmap? Beatmap
@@ -37,6 +39,8 @@ namespace osu.Game.Screens.Select
             get => working;
             set
             {
+                pendingLoadCancelled = false;
+
                 if (working == null && value == null)
                     return;
 
@@ -131,10 +135,21 @@ namespace osu.Game.Screens.Select
             };
         }
 
+        public void CancelPendingLoad()
+        {
+            pendingLoadCancelled = true;
+
+            if (sprite == null)
+            {
+                loadCancellation?.Cancel();
+                loadCancellation = null;
+            }
+        }
+
         private void loadContentIfRequired()
         {
             // A load is already in progress if the cancellation token is non-null.
-            if (loadCancellation != null || working == null)
+            if (pendingLoadCancelled || loadCancellation != null || working == null)
                 return;
 
             if (beatmapCarousel != null)

@@ -423,8 +423,20 @@ namespace osu.Game.Screens.Select
                     PrepareForUse();
                 }
                 else
+                {
                     item = value;
+
+                    if (value == null)
+                        OnItemCleared();
+                }
             }
+        }
+
+        /// <summary>
+        /// Invoked when <see cref="Item"/> is cleared before <see cref="FreeAfterUse"/> (for example, when a panel begins expiring).
+        /// </summary>
+        protected virtual void OnItemCleared()
+        {
         }
 
         public BindableBool Selected { get; } = new BindableBool();

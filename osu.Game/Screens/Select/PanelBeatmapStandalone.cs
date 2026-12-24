@@ -236,6 +236,7 @@ namespace osu.Game.Screens.Select
 
             var beatmapSet = beatmap.BeatmapSet!;
 
+            scheduledBackgroundRetrieval?.Cancel();
             scheduledBackgroundRetrieval = Scheduler.AddDelayed(b => beatmapBackground.Beatmap = beatmaps.GetWorkingBeatmap(b), beatmap, 50);
 
             titleText.Text = new RomanisableString(beatmapSet.Metadata.TitleUnicode, beatmapSet.Metadata.Title);
@@ -253,6 +254,17 @@ namespace osu.Game.Screens.Select
             computeStarRating();
             spreadDisplay.Beatmap.Value = beatmap;
             updateKeyCount();
+        }
+
+        protected override void OnItemCleared()
+        {
+            base.OnItemCleared();
+
+            scheduledBackgroundRetrieval?.Cancel();
+            scheduledBackgroundRetrieval = null;
+            beatmapBackground.CancelPendingLoad();
+            starDifficultyCancellationSource?.Cancel();
+            starDifficultyCancellationSource = null;
         }
 
         protected override void FreeAfterUse()
