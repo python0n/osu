@@ -100,7 +100,64 @@ namespace osu.Game.Rulesets.Osu
                 new MousePositionAbsoluteInput { Position = assisted }.Apply(CurrentState, this);
         }
 
+        /// <summary>
+        /// TSG: how many movements of the cursor are always handled between two updates.
+        /// </summary>
+        private const int max_exact_movements = 16;
+
+        /// <summary>
+        /// TSG: past <see cref="max_exact_movements"/>, movements shorter than this (in screen pixels) are joined into one.
+        /// </summary>
+        private const float min_movement_distance = 40;
+
+        private int movementsSinceUpdate;
+        private Vector2 lastHandledPosition;
+        private MouseMoveEvent? pendingMovement;
+
+        protected override void Update()
+        {
+            handlePendingMovement();
+            movementsSinceUpdate = 0;
+
+            base.Update();
+        }
+
         protected override bool Handle(UIEvent e)
+        {
+            // Each movement goes through all objects on the screen. With hundreds of them (aspire maps) handling a thousand movements a second takes longer than a second,
+            // so every frame leaves more movements for the next one than it had itself. Once a frame has got that long, small movements are joined.
+            // Nothing is lost: the last position is always handled, and always before a press of a key.
+            if (e is MouseMoveEvent movement)
+            {
+                if (movementsSinceUpdate >= max_exact_movements && (movement.ScreenSpaceMousePosition - lastHandledPosition).LengthSquared < min_movement_distance * min_movement_distance)
+                {
+                    pendingMovement = movement;
+                    return false;
+                }
+
+                pendingMovement = null;
+                lastHandledPosition = movement.ScreenSpaceMousePosition;
+                movementsSinceUpdate++;
+            }
+            else
+                handlePendingMovement();
+
+            return handleEvent(e);
+        }
+
+        private void handlePendingMovement()
+        {
+            if (pendingMovement == null)
+                return;
+
+            var movement = pendingMovement;
+            pendingMovement = null;
+
+            lastHandledPosition = movement.ScreenSpaceMousePosition;
+            handleEvent(movement);
+        }
+
+        private bool handleEvent(UIEvent e)
         {
             if ((e is MouseMoveEvent || e is TouchMoveEvent) && !AllowUserCursorMovement) return false;
 

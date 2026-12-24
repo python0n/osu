@@ -28,6 +28,8 @@ namespace osu.Game.Rulesets.UI
 
         private int invalidBassTimeLogCount;
 
+        private readonly ReferenceTimeValidator referenceTimeValidator = new ReferenceTimeValidator();
+
         /// <summary>
         /// The number of CPU milliseconds to spend at most during seek catch-up.
         /// </summary>
@@ -135,6 +137,7 @@ namespace osu.Game.Rulesets.UI
             {
                 // time should not advance while paused, nor should anything run.
                 state = PlaybackState.NotValid;
+                referenceTimeValidator.Reset();
                 return;
             }
             else
@@ -165,8 +168,12 @@ namespace osu.Game.Rulesets.UI
             // In testing this triggers *very* rarely even when set to super low values (10 ms). The cases we're worried about involve multi-second jumps.
             // A difference of more than 500 ms seems like a sane number we should never exceed.
             //
-            // Double-checking against the parent clock ensures we don't accidentally freeze time when the game stutters due to a long running frame.
-            if (!allowReferenceClockSeeks && Math.Abs(proposedTime - referenceClock.CurrentTime) > 500 && game?.Clock.ElapsedFrameTime <= 500)
+            // TSG: being far behind the reference clock is not enough to tell that its value is wrong. When frames take long for a while (aspire maps),
+            // gameplay falls behind by more than 500 ms without any single frame being that long. Stopping here would freeze it for good, as the reference keeps going.
+            // So the reference clock is only distrusted if it moved by a different time than has really passed.
+            bool referenceTimeValid = game == null || referenceTimeValidator.Validate(referenceClock.CurrentTime, game.Clock.CurrentTime, referenceClock.Rate);
+
+            if (!allowReferenceClockSeeks && !referenceTimeValid && Math.Abs(proposedTime - referenceClock.CurrentTime) > 500)
             {
                 if (invalidBassTimeLogCount < 10)
                 {

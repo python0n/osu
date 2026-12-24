@@ -365,6 +365,11 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             this.FadeOut(fade_out_time).Expire();
         }
 
+        // TSG: nothing asks whether the body of a slider is hovered during gameplay (relax looks at the hit area of the head, tracking has SliderInputManager),
+        // but the check goes through every point of the path on every movement of the cursor. On aspire maps with hundreds of thousands of points
+        // that takes longer than the time until the next movement, so the game never catches up. The editor calls ReceivePositionalInputAt by itself.
+        public override bool HandlePositionalInput => false;
+
         public override bool ReceivePositionalInputAt(Vector2 screenSpacePos) => SliderBody?.ReceivePositionalInputAt(screenSpacePos) ?? base.ReceivePositionalInputAt(screenSpacePos);
 
         private partial class DefaultSliderBody : PlaySliderBody

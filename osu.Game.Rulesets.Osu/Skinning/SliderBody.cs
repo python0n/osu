@@ -108,7 +108,45 @@ namespace osu.Game.Rulesets.Osu.Skinning
         /// Sets the vertices of the path which should be drawn by this <see cref="SliderBody"/>.
         /// </summary>
         /// <param name="vertices">The vertices</param>
-        protected void SetVertices(IReadOnlyList<Vector2> vertices) => path.Vertices = vertices;
+        protected void SetVertices(IReadOnlyList<Vector2> vertices)
+        {
+            if (vertices.Count <= max_exact_vertices)
+            {
+                path.Vertices = vertices;
+                return;
+            }
+
+            // TSG: sliders of aspire maps can have over 100,000 points, many of them closer to each other than a pixel.
+            // Everything below draws each of them again in every frame, so points which make no visible difference are left out.
+            reducedVertices.Clear();
+            reducedVertices.Add(vertices[0]);
+
+            Vector2 last = vertices[0];
+
+            for (int i = 1; i < vertices.Count - 1; i++)
+            {
+                if ((vertices[i] - last).LengthSquared < min_vertex_distance * min_vertex_distance)
+                    continue;
+
+                last = vertices[i];
+                reducedVertices.Add(last);
+            }
+
+            reducedVertices.Add(vertices[^1]);
+            path.Vertices = reducedVertices;
+        }
+
+        /// <summary>
+        /// Paths up to this many points are drawn exactly as they are.
+        /// </summary>
+        private const int max_exact_vertices = 5000;
+
+        /// <summary>
+        /// The smallest distance between two points of longer paths, in osu! pixels.
+        /// </summary>
+        private const float min_vertex_distance = 0.5f;
+
+        private readonly List<Vector2> reducedVertices = new List<Vector2>();
 
         protected virtual DrawableSliderPath CreateSliderPath() => new DefaultDrawableSliderPath();
 
