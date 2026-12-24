@@ -510,7 +510,13 @@ namespace osu.Game.Overlays
             var lastTrack = CurrentTrack;
 
             lastTrack.Completed -= onTrackCompleted;
-            lastTrack.VolumeTo(0, track_fade_out_time, Easing.Out).Expire();
+
+            // Dispose superseded tracks that have not finished loading yet so queued BASS prescans are skipped
+            // instead of piling up on the audio thread during rapid song select scrolling.
+            if (!lastTrack.TrackLoaded)
+                RemoveInternal(lastTrack, true);
+            else
+                lastTrack.VolumeTo(0, track_fade_out_time, Easing.Out).Expire();
 
             CurrentTrack = queuedTrack;
 

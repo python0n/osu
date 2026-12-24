@@ -47,6 +47,8 @@ namespace osu.Game.Beatmaps
         private readonly Lazy<ISkin> skin;
 
         private Track track; // track is not Lazy as we allow transferring and loading multiple times.
+        private Track previewPrepareTrack;
+        private Task previewPrepareTask;
         private Waveform waveform; // waveform is also not Lazy as the track may change.
 
         protected WorkingBeatmap(BeatmapInfo beatmapInfo, AudioManager audioManager)
@@ -115,6 +117,8 @@ namespace osu.Game.Beatmaps
         public Track LoadTrack()
         {
             track = (TrackForRecording?.Invoke(this) ?? GetBeatmapTrack()) ?? GetVirtualTrack(1000);
+            previewPrepareTrack = null;
+            previewPrepareTask = null;
 
             // the track may have changed, recycle the current waveform.
             waveform?.Dispose();
@@ -125,21 +129,52 @@ namespace osu.Game.Beatmaps
 
         public void PrepareTrackForPreview(bool looping, double? offsetFromPreviewPoint = null)
         {
-            Track.Looping = looping;
-            Track.RestartPoint = Metadata.PreviewTime;
+            var targetTrack = Track;
+            if (targetTrack.IsDisposed)
+                return;
 
-            if (!Track.IsLoaded)
+            double offset = offsetFromPreviewPoint ?? -MusicController.DELAY_BEFORE_FADE;
+
+            targetTrack.Looping = looping;
+
+            if (targetTrack.IsLoaded)
             {
-                // force length to be populated (https://github.com/ppy/osu-framework/issues/4202)
-                Track.Seek(Track.CurrentTime);
+                previewPrepareTrack = null;
+                previewPrepareTask = null;
+                applyPreviewRestartPoint(targetTrack, offset);
+                return;
             }
 
-            if (Track.RestartPoint < 0 || Track.RestartPoint > Track.Length)
-                Track.RestartPoint = 0.4f * Track.Length;
+            if (Metadata.PreviewTime >= 0)
+                targetTrack.RestartPoint = Math.Max(0, Metadata.PreviewTime + offset);
 
-            offsetFromPreviewPoint ??= -MusicController.DELAY_BEFORE_FADE;
+            // Avoid blocking the update thread waiting on BASS stream prescan (https://github.com/ppy/osu-framework/issues/4202).
+            // Queue a single no-op seek per unloaded track so the continuation runs inline on the audio thread
+            // right after Length is populated and before any subsequently enqueued RestartAsync().
+            Task antecedent = ReferenceEquals(previewPrepareTrack, targetTrack) && previewPrepareTask != null
+                ? previewPrepareTask
+                : targetTrack.SeekAsync(targetTrack.CurrentTime);
 
-            Track.RestartPoint = Math.Clamp(Track.RestartPoint + offsetFromPreviewPoint.Value, 0, Track.Length);
+            previewPrepareTrack = targetTrack;
+            previewPrepareTask = antecedent.ContinueWith(
+                t =>
+                {
+                    if (t.IsCompletedSuccessfully && !targetTrack.IsDisposed && ReferenceEquals(previewPrepareTrack, targetTrack))
+                        applyPreviewRestartPoint(targetTrack, offset);
+                },
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
+
+        private void applyPreviewRestartPoint(Track targetTrack, double offset)
+        {
+            double restartPoint = Metadata.PreviewTime;
+
+            if (restartPoint < 0 || restartPoint > targetTrack.Length)
+                restartPoint = 0.4f * targetTrack.Length;
+
+            targetTrack.RestartPoint = Math.Clamp(restartPoint + offset, 0, targetTrack.Length);
         }
 
         /// <summary>
@@ -154,6 +189,8 @@ namespace osu.Game.Beatmaps
                 return false;
 
             target.track = Track;
+            target.previewPrepareTrack = previewPrepareTrack;
+            target.previewPrepareTask = previewPrepareTask;
             return true;
         }
 
