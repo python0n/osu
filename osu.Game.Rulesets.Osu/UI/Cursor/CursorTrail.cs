@@ -28,6 +28,7 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
     public partial class CursorTrail : Drawable, IRequireHighFrequencyMousePosition
     {
         private const int max_sprites = 2048;
+        private const int max_sprites_mask = max_sprites - 1;
 
         /// <summary>
         /// An exponentiating factor to ease the trail fade.
@@ -76,7 +77,9 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         private readonly TrailPart[] parts = new TrailPart[max_sprites];
         private Anchor trailOrigin = Anchor.Centre;
-        private int currentIndex;
+        private long headSeq;
+        private long tailSeq;
+        private long timeResetVersion;
         private IShader shader;
         private double timeOffset;
         private float time;
@@ -87,12 +90,6 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             Clock = new FramedClock();
 
             RelativeSizeAxes = Axes.Both;
-
-            for (int i = 0; i < max_sprites; i++)
-            {
-                // -1 signals that the part is unusable, and should not be drawn
-                parts[i].InvalidationID = -1;
-            }
         }
 
         [BackgroundDependencyLoader]
@@ -134,27 +131,29 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         {
             base.Update();
 
-            Invalidate(Invalidation.DrawNode);
-
             const int fade_clock_reset_threshold = 1000000;
 
             time = (float)((Time.Current - timeOffset) / FadeDuration);
             if (time > fade_clock_reset_threshold)
                 resetTime();
+
+            if (headSeq < tailSeq)
+            {
+                while (headSeq < tailSeq && parts[(int)(headSeq & max_sprites_mask)].Time <= time)
+                    headSeq++;
+
+                Invalidate(Invalidation.DrawNode);
+            }
         }
 
         private void resetTime()
         {
-            for (int i = 0; i < parts.Length; ++i)
-            {
-                parts[i].Time -= time;
-
-                if (parts[i].InvalidationID != -1)
-                    ++parts[i].InvalidationID;
-            }
+            for (long seq = headSeq; seq < tailSeq; ++seq)
+                parts[(int)(seq & max_sprites_mask)].Time -= time;
 
             time = 0;
             timeOffset = Time.Current;
+            timeResetVersion++;
         }
 
         /// <summary>
@@ -217,12 +216,17 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         private void addPart(Vector2 localSpacePosition)
         {
-            parts[currentIndex].Position = localSpacePosition;
-            parts[currentIndex].Time = time + 1;
-            parts[currentIndex].Scale = NewPartScale;
-            ++parts[currentIndex].InvalidationID;
+            if (tailSeq - headSeq == max_sprites)
+                headSeq++;
 
-            currentIndex = (currentIndex + 1) % max_sprites;
+            int writeIndex = (int)(tailSeq & max_sprites_mask);
+
+            parts[writeIndex].Position = localSpacePosition;
+            parts[writeIndex].Time = time + 1;
+            parts[writeIndex].Scale = NewPartScale;
+            tailSeq++;
+
+            Invalidate(Invalidation.DrawNode);
         }
 
         protected override DrawNode CreateDrawNode() => new TrailDrawNode(this);
@@ -232,7 +236,6 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             public Vector2 Position;
             public float Time;
             public Vector2 Scale;
-            public long InvalidationID;
         }
 
         private class TrailDrawNode : DrawNode
@@ -248,6 +251,10 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             private Vector2 cursorScale;
 
             private readonly TrailPart[] parts = new TrailPart[max_sprites];
+            private long syncedTailSeq;
+            private long syncedTimeResetVersion = -1;
+            private long drawHeadSeq;
+            private long drawTailSeq;
             private Vector2 originPosition;
 
             private IVertexBatch<TexturedTrailVertex> vertexBatch;
@@ -280,7 +287,34 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
                 else if (Source.TrailOrigin.HasFlag(Anchor.y2))
                     originPosition.Y = 1f;
 
-                Source.parts.CopyTo(parts, 0);
+                long srcHead = Source.headSeq;
+                long srcTail = Source.tailSeq;
+                long srcResetVersion = Source.timeResetVersion;
+
+                if (srcHead < srcTail)
+                {
+                    long copyStart = syncedTimeResetVersion != srcResetVersion || syncedTailSeq < srcHead
+                        ? srcHead
+                        : syncedTailSeq;
+
+                    int countToCopy = (int)(srcTail - copyStart);
+
+                    if (countToCopy > 0)
+                    {
+                        int startSlot = (int)(copyStart & max_sprites_mask);
+                        int firstCopyLength = Math.Min(countToCopy, max_sprites - startSlot);
+                        Array.Copy(Source.parts, startSlot, parts, startSlot, firstCopyLength);
+
+                        int remaining = countToCopy - firstCopyLength;
+                        if (remaining > 0)
+                            Array.Copy(Source.parts, 0, parts, 0, remaining);
+                    }
+                }
+
+                syncedTailSeq = srcTail;
+                syncedTimeResetVersion = srcResetVersion;
+                drawHeadSeq = srcHead;
+                drawTailSeq = srcTail;
             }
 
             private IUniformBuffer<CursorTrailParameters> cursorTrailParameters;
@@ -288,6 +322,11 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             protected override void Draw(IRenderer renderer)
             {
                 base.Draw(renderer);
+
+                int partCount = (int)(drawTailSeq - drawHeadSeq);
+
+                if (partCount == 0)
+                    return;
 
                 vertexBatch ??= renderer.CreateQuadBatch<TexturedTrailVertex>(max_sprites, 1);
 
@@ -304,85 +343,137 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
                 texture.Bind();
 
                 RectangleF textureRect = texture.GetTextureRect();
+                var unitTexRect = new Vector4(0, 0, 1, 1);
+
+                float leftExtent = -texture.DisplayWidth * originPosition.X * cursorScale.X;
+                float rightExtent = texture.DisplayWidth * (1 - originPosition.X) * cursorScale.X;
+                float bottomExtent = texture.DisplayHeight * (1 - originPosition.Y) * cursorScale.Y;
+                float topExtent = -texture.DisplayHeight * originPosition.Y * cursorScale.Y;
+
+                var v0 = new TexturedTrailVertex
+                {
+                    TexturePosition = textureRect.BottomLeft,
+                    TextureRect = unitTexRect,
+                    Colour = DrawColourInfo.Colour.BottomLeft.Linear,
+                };
+
+                var v1 = new TexturedTrailVertex
+                {
+                    TexturePosition = textureRect.BottomRight,
+                    TextureRect = unitTexRect,
+                    Colour = DrawColourInfo.Colour.BottomRight.Linear,
+                };
+
+                var v2 = new TexturedTrailVertex
+                {
+                    TexturePosition = textureRect.TopRight,
+                    TextureRect = unitTexRect,
+                    Colour = DrawColourInfo.Colour.TopRight.Linear,
+                };
+
+                var v3 = new TexturedTrailVertex
+                {
+                    TexturePosition = textureRect.TopLeft,
+                    TextureRect = unitTexRect,
+                    Colour = DrawColourInfo.Colour.TopLeft.Linear,
+                };
 
                 renderer.PushLocalMatrix(DrawInfo.Matrix);
 
-                float sin = MathF.Sin(angle);
-                float cos = MathF.Cos(angle);
+                int startSlot = (int)(drawHeadSeq & max_sprites_mask);
 
-                foreach (var part in parts)
+                if (angle == 0)
                 {
-                    if (part.InvalidationID == -1)
-                        continue;
-
-                    if (time - part.Time >= 1)
-                        continue;
-
-                    vertexBatch.Add(new TexturedTrailVertex
+                    for (int i = 0; i < partCount; i++)
                     {
-                        Position = rotateAround(
-                            new Vector2(
-                                part.Position.X - texture.DisplayWidth * originPosition.X * part.Scale.X * cursorScale.X,
-                                part.Position.Y + texture.DisplayHeight * (1 - originPosition.Y) * part.Scale.Y * cursorScale.Y),
-                            part.Position, sin, cos),
-                        TexturePosition = textureRect.BottomLeft,
-                        TextureRect = new Vector4(0, 0, 1, 1),
-                        Colour = DrawColourInfo.Colour.BottomLeft.Linear,
-                        Time = part.Time
-                    });
+                        ref readonly TrailPart part = ref parts[(startSlot + i) & max_sprites_mask];
 
-                    vertexBatch.Add(new TexturedTrailVertex
-                    {
-                        Position = rotateAround(
-                            new Vector2(
-                                part.Position.X + texture.DisplayWidth * (1 - originPosition.X) * part.Scale.X * cursorScale.X,
-                                part.Position.Y + texture.DisplayHeight * (1 - originPosition.Y) * part.Scale.Y * cursorScale.Y),
-                            part.Position, sin, cos),
-                        TexturePosition = textureRect.BottomRight,
-                        TextureRect = new Vector4(0, 0, 1, 1),
-                        Colour = DrawColourInfo.Colour.BottomRight.Linear,
-                        Time = part.Time
-                    });
+                        if (part.Time <= time)
+                            continue;
 
-                    vertexBatch.Add(new TexturedTrailVertex
-                    {
-                        Position = rotateAround(
-                            new Vector2(
-                                part.Position.X + texture.DisplayWidth * (1 - originPosition.X) * part.Scale.X * cursorScale.X,
-                                part.Position.Y - texture.DisplayHeight * originPosition.Y * part.Scale.Y * cursorScale.Y),
-                            part.Position, sin, cos),
-                        TexturePosition = textureRect.TopRight,
-                        TextureRect = new Vector4(0, 0, 1, 1),
-                        Colour = DrawColourInfo.Colour.TopRight.Linear,
-                        Time = part.Time
-                    });
+                        float px = part.Position.X;
+                        float py = part.Position.Y;
+                        float left = px + leftExtent * part.Scale.X;
+                        float right = px + rightExtent * part.Scale.X;
+                        float bottom = py + bottomExtent * part.Scale.Y;
+                        float top = py + topExtent * part.Scale.Y;
+                        float partTime = part.Time;
 
-                    vertexBatch.Add(new TexturedTrailVertex
+                        v0.Position = new Vector2(left, bottom);
+                        v0.Time = partTime;
+                        vertexBatch.Add(v0);
+
+                        v1.Position = new Vector2(right, bottom);
+                        v1.Time = partTime;
+                        vertexBatch.Add(v1);
+
+                        v2.Position = new Vector2(right, top);
+                        v2.Time = partTime;
+                        vertexBatch.Add(v2);
+
+                        v3.Position = new Vector2(left, top);
+                        v3.Time = partTime;
+                        vertexBatch.Add(v3);
+                    }
+                }
+                else
+                {
+                    float sin = MathF.Sin(angle);
+                    float cos = MathF.Cos(angle);
+
+                    float leftCos = leftExtent * cos;
+                    float leftSin = leftExtent * sin;
+                    float rightCos = rightExtent * cos;
+                    float rightSin = rightExtent * sin;
+                    float bottomCos = bottomExtent * cos;
+                    float bottomSin = bottomExtent * sin;
+                    float topCos = topExtent * cos;
+                    float topSin = topExtent * sin;
+
+                    for (int i = 0; i < partCount; i++)
                     {
-                        Position = rotateAround(
-                            new Vector2(
-                                part.Position.X - texture.DisplayWidth * originPosition.X * part.Scale.X * cursorScale.X,
-                                part.Position.Y - texture.DisplayHeight * originPosition.Y * part.Scale.Y * cursorScale.Y),
-                            part.Position, sin, cos),
-                        TexturePosition = textureRect.TopLeft,
-                        TextureRect = new Vector4(0, 0, 1, 1),
-                        Colour = DrawColourInfo.Colour.TopLeft.Linear,
-                        Time = part.Time
-                    });
+                        ref readonly TrailPart part = ref parts[(startSlot + i) & max_sprites_mask];
+
+                        if (part.Time <= time)
+                            continue;
+
+                        float px = part.Position.X;
+                        float py = part.Position.Y;
+                        float sx = part.Scale.X;
+                        float sy = part.Scale.Y;
+
+                        float dxLCos = leftCos * sx;
+                        float dxLSin = leftSin * sx;
+                        float dxRCos = rightCos * sx;
+                        float dxRSin = rightSin * sx;
+                        float dyBCos = bottomCos * sy;
+                        float dyBSin = bottomSin * sy;
+                        float dyTCos = topCos * sy;
+                        float dyTSin = topSin * sy;
+                        float partTime = part.Time;
+
+                        v0.Position = new Vector2(px + dxLCos - dyBSin, py + dxLSin + dyBCos);
+                        v0.Time = partTime;
+                        vertexBatch.Add(v0);
+
+                        v1.Position = new Vector2(px + dxRCos - dyBSin, py + dxRSin + dyBCos);
+                        v1.Time = partTime;
+                        vertexBatch.Add(v1);
+
+                        v2.Position = new Vector2(px + dxRCos - dyTSin, py + dxRSin + dyTCos);
+                        v2.Time = partTime;
+                        vertexBatch.Add(v2);
+
+                        v3.Position = new Vector2(px + dxLCos - dyTSin, py + dxLSin + dyTCos);
+                        v3.Time = partTime;
+                        vertexBatch.Add(v3);
+                    }
                 }
 
                 renderer.PopLocalMatrix();
 
                 vertexBatch.Draw();
                 shader.Unbind();
-            }
-
-            private static Vector2 rotateAround(Vector2 input, Vector2 origin, float sin, float cos)
-            {
-                float xTranslated = input.X - origin.X;
-                float yTranslated = input.Y - origin.Y;
-
-                return new Vector2(xTranslated * cos - yTranslated * sin, xTranslated * sin + yTranslated * cos) + origin;
             }
 
             protected override void Dispose(bool isDisposing)
