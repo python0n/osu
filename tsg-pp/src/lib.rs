@@ -7,7 +7,7 @@ mod relax_speed;
 
 use std::{panic::catch_unwind, slice};
 
-use akatsuki_pp::{osu_2019::OsuPP, AnyPP, Beatmap, GameMode};
+use akatsuki_pp::{osu_2019::OsuPP, AnyPP, Beatmap, GameMode, PerformanceAttributes};
 
 const RELAX: u32 = 1 << 7;
 
@@ -33,6 +33,18 @@ pub struct Hits {
     pub misses: u32,
     /// Objects played so far, 0 when it was the whole map.
     pub passed: u32,
+}
+
+/// What the pp of a play are made of. Parts which a mode does not have are 0.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Parts {
+    pub total: f64,
+    pub aim: f64,
+    pub speed: f64,
+    pub accuracy: f64,
+    pub flashlight: f64,
+    pub difficulty: f64,
 }
 
 impl Play {
@@ -63,9 +75,13 @@ impl Play {
     }
 
     pub fn pp(&self, hits: Hits) -> f64 {
+        self.parts(hits).total
+    }
+
+    pub fn parts(&self, hits: Hits) -> Parts {
         let n = |value: u32| value as usize;
 
-        let pp = if self.mods & RELAX != 0 && self.mode == GameMode::Osu {
+        let mut parts = if self.mods & RELAX != 0 && self.mode == GameMode::Osu {
             let mut calc = OsuPP::new(&self.map)
                 .mods(self.mods)
                 .combo(n(hits.combo))
@@ -76,7 +92,15 @@ impl Play {
             if hits.passed > 0 {
                 calc = calc.passed_objects(n(hits.passed));
             }
-            calc.calculate().pp
+            let pp = calc.calculate();
+            Parts {
+                total: pp.pp,
+                aim: pp.pp_aim,
+                speed: pp.pp_speed,
+                accuracy: pp.pp_acc,
+                flashlight: pp.pp_flashlight,
+                difficulty: 0.0,
+            }
         } else {
             let mut calc = AnyPP::new(&self.map)
                 .mode(self.mode)
@@ -94,11 +118,45 @@ impl Play {
             if let Some(rate) = self.clock_rate {
                 calc = calc.clock_rate(rate);
             }
-            calc.calculate().pp()
+            match calc.calculate() {
+                PerformanceAttributes::Osu(pp) => Parts {
+                    total: pp.pp,
+                    aim: pp.pp_aim,
+                    speed: pp.pp_speed,
+                    accuracy: pp.pp_acc,
+                    flashlight: pp.pp_flashlight,
+                    difficulty: 0.0,
+                },
+                PerformanceAttributes::Taiko(pp) => Parts {
+                    total: pp.pp,
+                    accuracy: pp.pp_acc,
+                    difficulty: pp.pp_difficulty,
+                    ..Parts::default()
+                },
+                PerformanceAttributes::Mania(pp) => Parts {
+                    total: pp.pp,
+                    difficulty: pp.pp_difficulty,
+                    ..Parts::default()
+                },
+                PerformanceAttributes::Catch(pp) => Parts { total: pp.pp, ..Parts::default() },
+            }
         };
 
-        let pp = pp * self.bonus;
-        if pp.is_finite() { pp } else { 0.0 }
+        for part in [
+            &mut parts.total,
+            &mut parts.aim,
+            &mut parts.speed,
+            &mut parts.accuracy,
+            &mut parts.flashlight,
+            &mut parts.difficulty,
+        ] {
+            *part *= self.bonus;
+            if !part.is_finite() {
+                *part = 0.0;
+            }
+        }
+
+        parts
     }
 }
 
@@ -130,6 +188,24 @@ pub unsafe extern "C" fn tsg_pp_count(play: *const Play, hits: Hits) -> f64 {
     match play.as_ref() {
         Some(play) => catch_unwind(std::panic::AssertUnwindSafe(|| play.pp(hits))).unwrap_or(-1.0),
         None => -1.0,
+    }
+}
+
+/// Like `tsg_pp_count`, with what the pp are made of. False when it could not be counted.
+///
+/// # Safety
+/// `play` has to come from `tsg_pp_open` and not be closed yet, `parts` has to be writable.
+#[no_mangle]
+pub unsafe extern "C" fn tsg_pp_parts(play: *const Play, hits: Hits, parts: *mut Parts) -> u8 {
+    let (Some(play), Some(out)) = (play.as_ref(), parts.as_mut()) else {
+        return 0;
+    };
+    match catch_unwind(std::panic::AssertUnwindSafe(|| play.parts(hits))) {
+        Ok(counted) => {
+            *out = counted;
+            1
+        }
+        Err(_) => 0,
     }
 }
 

@@ -1,7 +1,7 @@
 # tsg_pp
 
 The pp counter in TSG Lazer shows the same pp as the server, so it is counted by the same library:
-[akatsuki-pp](https://github.com/osuAkatsuki/akatsuki-pp-rs) (MIT), here behind three C functions.
+[akatsuki-pp](https://github.com/osuAkatsuki/akatsuki-pp-rs) (MIT), here behind four C functions.
 
 Built files are in `osu.Desktop/native`, so the client builds without Rust. After a change here:
 

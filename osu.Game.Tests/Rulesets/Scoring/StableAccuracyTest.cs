@@ -169,6 +169,19 @@ namespace osu.Game.Tests.Rulesets.Scoring
                 using var performance = ServerPerformance.Create(ruleset, mods, () => File.ReadAllBytes(c[0]));
                 double? pp = performance.Count(score, int.Parse(c[3]));
                 double expected = double.Parse(c[4], System.Globalization.CultureInfo.InvariantCulture);
+                var parts = performance.CountParts(ServerPerformance.HitsOf(score, ruleset.RulesetInfo.OnlineID, int.Parse(c[3])))!.Value;
+                var maximum = performance.CountParts(ServerPerformance.HitsOf(ServerPerformance.PerfectPlay(score), ruleset.RulesetInfo.OnlineID, int.Parse(c[3])))!.Value;
+                Assert.That(parts.Total, Is.EqualTo(pp));
+
+                // no bar can be longer than that of the perfect play
+                foreach (var (part, best) in parts.GetAttributesForDisplay().Zip(maximum.GetAttributesForDisplay()))
+                {
+                    if (part.Value > best.Value + 0.5)
+                        wrong.Add($"{part.DisplayName} {part.Value} of {best.Value}: {string.Join(' ', c[0..5])} {string.Join(' ', mods.Select(m => m.Acronym))}");
+                }
+
+                if (Environment.GetEnvironmentVariable("TSG_PLAY_SHOW") == c[4])
+                    TestContext.Out.WriteLine(string.Join('\n', parts.GetAttributesForDisplay().Zip(maximum.GetAttributesForDisplay(), (x, y) => $"{x.DisplayName}: {x.Value:N1} of {y.Value:N1}")));
                 compared++;
                 if (pp == null || Math.Abs(pp.Value - expected) > 1)
                     wrong.Add($"{expected} -> {pp}: {string.Join(' ', c[1..5])} {string.Join(' ', mods.Select(m => m.Acronym))}");

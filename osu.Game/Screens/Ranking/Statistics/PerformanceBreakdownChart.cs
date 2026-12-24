@@ -42,11 +42,6 @@ namespace osu.Game.Screens.Ranking.Statistics
         [Resolved]
         private BeatmapManager? beatmaps { get; set; }
 
-        /// <summary>
-        /// TSG: the totals as counted by the server, only the bars are from the calculators of lazer.
-        /// </summary>
-        private (double achieved, double maximum)? serverTotals;
-
         public PerformanceBreakdownChart(ScoreInfo score)
         {
             this.score = score;
@@ -160,13 +155,20 @@ namespace osu.Game.Screens.Ranking.Statistics
             computePerformance(cancellationTokenSource.Token)
                 .ContinueWith(t => Schedule(() =>
                 {
-                    if (t.GetResultSafely() is PerformanceBreakdown breakdown)
-                        setPerformance(breakdown);
+                    if (t.GetResultSafely() is var (achieved, maximum))
+                        setPerformance(achieved, maximum);
                 }), TaskContinuationOptions.OnlyOnRanToCompletion);
         }
 
-        private async Task<PerformanceBreakdown?> computePerformance(CancellationToken token)
+        private async Task<(PerformanceDisplayAttribute[] achieved, PerformanceDisplayAttribute[] maximum)?> computePerformance(CancellationToken token)
         {
+            // TSG: the same numbers as on the server, lazer counts itself only when the library is not there.
+            if (await Task.Run(() => ServerPerformance.CountBreakdown(beatmaps, score), token).ConfigureAwait(false) is var (achieved, maximum))
+            {
+                achieved.Total = score.PP ?? achieved.Total;
+                return (achieved.GetAttributesForDisplay().ToArray(), maximum.GetAttributesForDisplay().ToArray());
+            }
+
             var performanceCalculator = score.Ruleset.CreateInstance().CreatePerformanceCalculator();
             if (performanceCalculator == null)
                 return null;
@@ -178,22 +180,14 @@ namespace osu.Game.Screens.Ranking.Statistics
             if (stars.DifficultyAttributes == null || stars.PerformanceAttributes == null)
                 return null;
 
-            if (ServerPerformance.CountFinished(beatmaps, score, perfect: true) is double maximum
-                && (score.PP ?? ServerPerformance.CountFinished(beatmaps, score)) is double achieved)
-                serverTotals = (achieved, maximum);
-
-            return new PerformanceBreakdown(
-                await performanceCalculator.CalculateAsync(score, stars.DifficultyAttributes, token).ConfigureAwait(false),
-                stars.PerformanceAttributes);
+            var performance = await performanceCalculator.CalculateAsync(score, stars.DifficultyAttributes, token).ConfigureAwait(false);
+            return (performance.GetAttributesForDisplay().ToArray(), stars.PerformanceAttributes.GetAttributesForDisplay().ToArray());
         }
 
-        private void setPerformance(PerformanceBreakdown breakdown)
+        private void setPerformance(PerformanceDisplayAttribute[] displayAttributes, PerformanceDisplayAttribute[] perfectDisplayAttributes)
         {
             spinner.Hide();
             content.FadeIn(200);
-
-            var displayAttributes = breakdown.Performance.GetAttributesForDisplay();
-            var perfectDisplayAttributes = breakdown.PerfectPerformance.GetAttributesForDisplay();
 
             setTotalValues(
                 displayAttributes.First(a => a.PropertyName == nameof(PerformanceAttributes.Total)),
@@ -222,8 +216,8 @@ namespace osu.Game.Screens.Ranking.Statistics
 
         private void setTotalValues(PerformanceDisplayAttribute attribute, PerformanceDisplayAttribute perfectAttribute)
         {
-            achievedPerformance.Text = Math.Round(serverTotals?.achieved ?? attribute.Value, MidpointRounding.AwayFromZero).ToLocalisableString();
-            maximumPerformance.Text = Math.Round(serverTotals?.maximum ?? perfectAttribute.Value, MidpointRounding.AwayFromZero).ToLocalisableString();
+            achievedPerformance.Text = Math.Round(attribute.Value, MidpointRounding.AwayFromZero).ToLocalisableString();
+            maximumPerformance.Text = Math.Round(perfectAttribute.Value, MidpointRounding.AwayFromZero).ToLocalisableString();
         }
 
         private Drawable[]? createAttributeRow(PerformanceDisplayAttribute attribute, PerformanceDisplayAttribute perfectAttribute)

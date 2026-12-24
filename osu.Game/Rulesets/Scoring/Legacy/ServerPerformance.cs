@@ -13,6 +13,7 @@ using osu.Framework.Logging;
 using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.Legacy;
 using osu.Game.Extensions;
+using osu.Game.Rulesets.Difficulty;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Scoring;
 using osu.Game.Scoring.Legacy;
@@ -100,31 +101,45 @@ namespace osu.Game.Rulesets.Scoring.Legacy
         /// </summary>
         /// <param name="beatmaps">Where the map of the play is.</param>
         /// <param name="score">The play.</param>
-        /// <param name="perfect">Count what the same play would give without any mistake.</param>
-        public static double? CountFinished(BeatmapManager? beatmaps, ScoreInfo score, bool perfect = false)
+        public static double? CountFinished(BeatmapManager? beatmaps, ScoreInfo score) => countFinished(beatmaps, score, false)?.Achieved.Total;
+
+        /// <summary>
+        /// What the pp of a finished play are made of, next to the same play without any mistake.
+        /// </summary>
+        public static (Parts Achieved, Parts Maximum)? CountBreakdown(BeatmapManager? beatmaps, ScoreInfo score) => countFinished(beatmaps, score, true);
+
+        private static (Parts Achieved, Parts Maximum)? countFinished(BeatmapManager? beatmaps, ScoreInfo score, bool withMaximum)
         {
-            if (beatmaps == null || score.BeatmapInfo == null || !StableScoreCounter.Supports(score.Mods))
+            if (beatmaps == null || score.BeatmapInfo == null || !StableScoreCounter.Supports(score.Mods) || (withMaximum && score.MaximumStatistics.Count == 0))
                 return null;
 
-            if (perfect)
-            {
-                if (score.MaximumStatistics.Count == 0)
-                    return null;
-
-                score = new ScoreInfo(score.BeatmapInfo, score.Ruleset)
-                {
-                    Mods = score.Mods,
-                    Statistics = score.MaximumStatistics,
-                    MaximumStatistics = score.MaximumStatistics,
-                    MaxCombo = score.GetMaximumAchievableCombo(),
-                };
-            }
-
             var working = beatmaps.GetWorkingBeatmap(score.BeatmapInfo);
+            int objects = working.BeatmapInfo.TotalObjectCount;
+            int ruleset = score.Ruleset.OnlineID;
 
             using (var performance = Create(score.Ruleset.CreateInstance(), score.Mods, working))
-                return performance.Count(score, working.BeatmapInfo.TotalObjectCount);
+            {
+                if (performance.CountParts(HitsOf(score, ruleset, objects)) is not Parts achieved)
+                    return null;
+
+                if (!withMaximum)
+                    return (achieved, default);
+
+                if (performance.CountParts(HitsOf(PerfectPlay(score), ruleset, objects)) is not Parts maximum)
+                    return null;
+
+                return (achieved, maximum);
+            }
         }
+
+        /// <summary>The same play without any mistake.</summary>
+        public static ScoreInfo PerfectPlay(ScoreInfo score) => new ScoreInfo(score.BeatmapInfo, score.Ruleset)
+        {
+            Mods = score.Mods,
+            Statistics = score.MaximumStatistics,
+            MaximumStatistics = score.MaximumStatistics,
+            MaxCombo = score.GetMaximumAchievableCombo(),
+        };
 
         /// <summary>
         /// Pp of the play so far, null when it can't be counted here. Waits until the map is read.
@@ -144,6 +159,26 @@ namespace osu.Game.Rulesets.Scoring.Legacy
             {
                 double pp = tsg_pp_count(handle, hits);
                 return pp < 0 ? null : pp;
+            }
+            catch (ObjectDisposedException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>The same as <see cref="Count(Hits)"/>, with what the pp are made of.</summary>
+        public Parts? CountParts(Hits hits)
+        {
+            var handle = opening.GetAwaiter().GetResult();
+
+            if (handle == null)
+                return null;
+            if (hits.Judged == 0)
+                return default(Parts);
+
+            try
+            {
+                return tsg_pp_parts(handle, hits, out var parts) != 0 ? parts : null;
             }
             catch (ObjectDisposedException)
             {
@@ -206,6 +241,29 @@ namespace osu.Game.Rulesets.Scoring.Legacy
             public readonly uint Judged => Geki + Great + Katu + Ok + Meh + Miss;
         }
 
+        /// <summary>What the pp of a play are made of, 0 for what a mode does not have. The same layout as in tsg-pp.</summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Parts
+        {
+            public double Total;
+            public double Aim;
+            public double Speed;
+            public double Accuracy;
+            public double Flashlight;
+            public double Difficulty;
+
+            /// <summary>For the breakdown of pp on the results screen, with the names used by the calculators of lazer.</summary>
+            public readonly IEnumerable<PerformanceDisplayAttribute> GetAttributesForDisplay()
+            {
+                yield return new PerformanceDisplayAttribute(nameof(Total), "Achieved PP", Total);
+                yield return new PerformanceDisplayAttribute(nameof(Aim), "Aim", Aim);
+                yield return new PerformanceDisplayAttribute(nameof(Speed), "Speed", Speed);
+                yield return new PerformanceDisplayAttribute(nameof(Difficulty), "Difficulty", Difficulty);
+                yield return new PerformanceDisplayAttribute(nameof(Accuracy), "Accuracy", Accuracy);
+                yield return new PerformanceDisplayAttribute(nameof(Flashlight), "Flashlight Bonus", Flashlight);
+            }
+        }
+
         private class Handle : SafeHandleZeroOrMinusOneIsInvalid
         {
             public Handle()
@@ -225,6 +283,9 @@ namespace osu.Game.Rulesets.Scoring.Legacy
 
         [DllImport(library, CallingConvention = CallingConvention.Cdecl)]
         private static extern double tsg_pp_count(Handle play, Hits hits);
+
+        [DllImport(library, CallingConvention = CallingConvention.Cdecl)]
+        private static extern byte tsg_pp_parts(Handle play, Hits hits, out Parts parts);
 
         [DllImport(library, CallingConvention = CallingConvention.Cdecl)]
         private static extern void tsg_pp_close(IntPtr play);
