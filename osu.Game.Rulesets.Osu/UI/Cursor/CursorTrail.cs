@@ -27,6 +27,11 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
     [DrawVisualiserHidden]
     public partial class CursorTrail : Drawable, IRequireHighFrequencyMousePosition
     {
+        /// <summary>
+        /// When enabled, skips generating and drawing cursor trails whose texture is narrower than 5px (e.g. 1x1 blank legacy textures).
+        /// </summary>
+        public static volatile bool SkipTinyTrailTextures;
+
         private const int max_sprites = 2048;
         private const int max_sprites_mask = max_sprites - 1;
 
@@ -83,6 +88,9 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         private IShader shader;
         private double timeOffset;
         private float time;
+        private bool wasSkippingTrail;
+
+        private bool shouldSkipTrail => SkipTinyTrailTextures && texture != null && texture.DisplayWidth < 5 && texture.DisplayHeight < 5;
 
         public CursorTrail()
         {
@@ -131,6 +139,21 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
         {
             base.Update();
 
+            bool skip = shouldSkipTrail;
+
+            if (skip != wasSkippingTrail)
+            {
+                wasSkippingTrail = skip;
+                Invalidate(Invalidation.DrawNode);
+            }
+
+            if (skip)
+            {
+                lastPosition = null;
+                headSeq = tailSeq;
+                return;
+            }
+
             const int fade_clock_reset_threshold = 1000000;
 
             time = (float)((Time.Current - timeOffset) / FadeDuration);
@@ -177,6 +200,9 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
 
         protected void AddTrail(Vector2 position)
         {
+            if (shouldSkipTrail)
+                return;
+
             position = ToLocalSpace(position);
 
             if (InterpolateMovements)
@@ -267,6 +293,13 @@ namespace osu.Game.Rulesets.Osu.UI.Cursor
             public override void ApplyState()
             {
                 base.ApplyState();
+
+                if (Source.shouldSkipTrail)
+                {
+                    drawHeadSeq = 0;
+                    drawTailSeq = 0;
+                    return;
+                }
 
                 shader = Source.shader;
                 texture = Source.texture;
