@@ -100,7 +100,7 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             AddRangeInternal(new Drawable[]
             {
                 SliderInputManager,
-                shakeContainer = new ShakeContainer
+                shakeContainer = new BodyContainer
                 {
                     ShakeDuration = 30,
                     RelativeSizeAxes = Axes.Both,
@@ -374,6 +374,15 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
 
         private partial class DefaultSliderBody : PlaySliderBody
         {
+        }
+
+        /// <summary>
+        /// TSG: the body, ticks, repeats and the tail. None of them looks at the cursor (<see cref="SliderInputManager"/> does it for the whole slider),
+        /// so its movements don't have to visit each tick. Aspire maps can have thousands of them on the screen.
+        /// </summary>
+        private partial class BodyContainer : ShakeContainer
+        {
+            public override bool PropagatePositionalInputSubTree => false;
         }
 
         #region FOR EDITOR USE ONLY, DO NOT USE FOR ANY OTHER PURPOSE
