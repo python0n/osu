@@ -162,6 +162,7 @@ namespace osu.Game.Overlays.Toolbar
                                         AutoSizeAxes = Axes.X,
                                         Children = new Drawable[]
                                         {
+                                            new ToolbarWebsiteButton(),
                                             // no ToolbarNewsButton, TSG has a changelog but no news.
                                             new ToolbarChangelogButton(),
                                             new ToolbarWikiButton(),
