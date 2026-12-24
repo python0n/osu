@@ -4,7 +4,9 @@
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Cursor;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Input.Events;
 using osu.Game.Graphics;
 using osu.Game.Online.API;
@@ -12,7 +14,7 @@ using osu.Game.Scoring;
 
 namespace osu.Game.Overlays.BeatmapSet.Scores
 {
-    public partial class ScoreTableRowBackground : CompositeDrawable
+    public partial class ScoreTableRowBackground : CompositeDrawable, IHasContextMenu
     {
         private const int fade_duration = 100;
 
@@ -21,6 +23,11 @@ namespace osu.Game.Overlays.BeatmapSet.Scores
 
         private readonly int index;
         private readonly ScoreInfo score;
+
+        [Resolved]
+        private UserProfileOverlay? profileOverlay { get; set; }
+
+        public MenuItem[]? ContextMenuItems => profileOverlay?.CreatePinMenuItem(score) is MenuItem item ? new[] { item } : null;
 
         public ScoreTableRowBackground(int index, ScoreInfo score, float height)
         {

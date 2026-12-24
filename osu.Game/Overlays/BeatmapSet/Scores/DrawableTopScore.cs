@@ -7,6 +7,8 @@ using osu.Framework.Allocation;
 using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
+using osu.Framework.Graphics.Cursor;
+using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Graphics.Effects;
 using osu.Framework.Graphics.Shapes;
 using osu.Game.Scoring;
@@ -15,12 +17,21 @@ using osuTK.Graphics;
 
 namespace osu.Game.Overlays.BeatmapSet.Scores
 {
-    public partial class DrawableTopScore : CompositeDrawable
+    public partial class DrawableTopScore : CompositeDrawable, IHasContextMenu
     {
         private readonly Box background;
 
+        private readonly ScoreInfo score;
+
+        [Resolved(canBeNull: true)]
+        private UserProfileOverlay profileOverlay { get; set; }
+
+        public MenuItem[] ContextMenuItems => profileOverlay?.CreatePinMenuItem(score) is MenuItem item ? new[] { item } : null;
+
         public DrawableTopScore(ScoreInfo score, int? position = 1)
         {
+            this.score = score;
+
             RelativeSizeAxes = Axes.X;
             AutoSizeAxes = Axes.Y;
 

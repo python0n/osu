@@ -11,6 +11,7 @@ using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
 using osu.Framework.Graphics.Cursor;
 using osu.Framework.Graphics.Shapes;
+using osu.Framework.Graphics.Sprites;
 using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Input.Events;
 using osu.Game.Extensions;
@@ -26,7 +27,9 @@ using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Overlays.Notifications;
 using osu.Game.Overlays.Profile;
 using osu.Game.Overlays.Profile.Sections;
+using osu.Game.Resources.Localisation.Web;
 using osu.Game.Rulesets;
+using osu.Game.Scoring;
 using osu.Game.Users;
 using osuTK;
 using osuTK.Graphics;
@@ -76,6 +79,27 @@ namespace osu.Game.Overlays
             request.Failure += e => notifications?.Post(new SimpleErrorNotification { Text = e.Message });
 
             API.Queue(request);
+        }
+
+        /// <summary>
+        /// An item for the menu of a score in a leaderboard, null when it is not a score of the local user from the server.
+        /// </summary>
+        public MenuItem? CreatePinMenuItem(ScoreInfo score)
+        {
+            if (score.OnlineID <= 0 || score.User.OnlineID != API.LocalUser.Value.Id)
+                return null;
+
+            bool pin = !score.Pinned;
+
+            return new OsuMenuItem(pin ? UsersStrings.ShowExtraTopRanksPinTo1 : UsersStrings.ShowExtraTopRanksPinTo0, MenuItemType.Standard, () => ChangeScorePin(score.OnlineID, pin, () =>
+            {
+                score.Pinned = pin;
+                notifications?.Post(new SimpleNotification
+                {
+                    Text = pin ? UsersStrings.ShowExtraTopRanksPinTo1Done : UsersStrings.ShowExtraTopRanksPinTo0Done,
+                    Icon = FontAwesome.Solid.Thumbtack,
+                });
+            }));
         }
 
         [Resolved]

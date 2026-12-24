@@ -31,7 +31,7 @@ using osuTK;
 
 namespace osu.Game.Overlays.Profile.Sections.Ranks
 {
-    public partial class DrawableProfileScore : CompositeDrawable, IHasContextMenu
+    public partial class DrawableProfileScore : CompositeDrawable
     {
         private const int height = 40;
         private const int performance_width = 100;
@@ -52,7 +52,10 @@ namespace osu.Game.Overlays.Profile.Sections.Ranks
         [Resolved]
         private IAPIProvider api { get; set; } = null!;
 
-        public MenuItem[]? ContextMenuItems
+        /// <summary>
+        /// Items for the right-click menu of this score, null when there are none.
+        /// </summary>
+        public MenuItem[]? MenuItems
         {
             get
             {
@@ -103,8 +106,9 @@ namespace osu.Game.Overlays.Profile.Sections.Ranks
         {
             var ruleset = rulesets.GetRuleset(Score.RulesetID)?.CreateInstance() ?? throw new InvalidOperationException($"Ruleset with ID of {Score.RulesetID} not found locally");
 
-            AddInternal(new ProfileItemContainer
+            AddInternal(new ScoreItemContainer
             {
+                Score = this,
                 Children = new Drawable[]
                 {
                     new Container
@@ -342,6 +346,16 @@ namespace osu.Game.Overlays.Profile.Sections.Ranks
                     }
                 }
             };
+        }
+
+        /// <summary>
+        /// The menu has to be on this container, it takes the hover and nothing above it is asked for a menu.
+        /// </summary>
+        private partial class ScoreItemContainer : ProfileItemContainer, IHasContextMenu
+        {
+            public required DrawableProfileScore Score { get; init; }
+
+            public MenuItem[]? ContextMenuItems => Score.MenuItems;
         }
 
         private partial class ScoreBeatmapMetadataContainer : BeatmapMetadataContainer

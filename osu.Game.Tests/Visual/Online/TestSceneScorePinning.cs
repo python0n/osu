@@ -79,14 +79,14 @@ namespace osu.Game.Tests.Visual.Online
         public void TestPinAndUnpin()
         {
             AddUntilStep("loaded", () => scores.All(s => s.IsLoaded));
-            AddAssert("only own passed scores can be pinned", () => all.Select(s => s.ContextMenuItems != null), () => Is.EqualTo(new[] { true, true, false, false }));
+            AddAssert("only own passed scores can be pinned", () => all.Select(s => s.MenuItems != null), () => Is.EqualTo(new[] { true, true, false, false }));
 
-            AddStep("pin", () => all[0].ContextMenuItems!.Single().Action.Value());
+            AddStep("pin", () => all[0].MenuItems!.Single().Action.Value());
             AddUntilStep("pinned", () => requests, () => Is.EqualTo(new[] { (1L, true) }));
 
             AddUntilStep("unpin from the other section", () =>
             {
-                all[1].ContextMenuItems!.Single().Action.Value();
+                all[1].MenuItems!.Single().Action.Value();
                 return requests.Last() == (1L, false);
             });
         }
