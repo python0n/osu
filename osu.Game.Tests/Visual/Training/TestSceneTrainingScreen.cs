@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -9,6 +10,8 @@ using osu.Framework.Graphics;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Testing;
 using osu.Game.Database;
+using osu.Game.Graphics.UserInterface;
+using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests;
 using osu.Game.Online.API.Requests.Responses;
@@ -69,6 +72,29 @@ namespace osu.Game.Tests.Visual.Training
         {
             answer(new APITrainingProfile());
             AddUntilStep("asks again", () => requests > 1);
+        }
+
+        [Test]
+        public void TestPlaycount()
+        {
+            Dictionary<string, int>? saved = null;
+            PlaycountForm form = null!;
+            string last = $@"{DateTime.Now:yyyy-MM}";
+
+            answer(new APITrainingProfile { Ready = true, Playcounts = new Dictionary<string, int> { [@"2024-05"] = 300, [@"2025-01"] = 0 } });
+            AddUntilStep("form loaded", () => Stack.ChildrenOfType<PlaycountForm>().SingleOrDefault()?.IsLoaded == true);
+            AddStep("catch saving", () =>
+            {
+                form = Stack.ChildrenOfType<PlaycountForm>().Single();
+                form.Save = plays => saved = plays;
+            });
+            AddUntilStep("a box for every month until now", () => form.ChildrenOfType<OsuNumberBox>().Count(),
+                () => Is.EqualTo((DateTime.Now.Year - 2024) * 12 + DateTime.Now.Month - 4));
+            AddStep("type into the last one", () => form.ChildrenOfType<OsuNumberBox>().Last().Text = @"12");
+            AddStep("save", () => form.ChildrenOfType<RoundedButton>().Single().TriggerClick());
+            AddAssert("empty months left out", () => saved, () => Is.EquivalentTo(new Dictionary<string, int> { [@"2024-05"] = 300, [@"2025-01"] = 0, [last] = 12 }));
+            AddStep("answer does not remove what was typed", () => form.Fill(new Dictionary<string, int>()));
+            AddAssert("still there", () => form.ChildrenOfType<OsuNumberBox>().Last().Text, () => Is.EqualTo(@"12"));
         }
 
         private bool shown(string text) => Stack.ChildrenOfType<SpriteText>().Any(t => t.Text == text && visible(t));

@@ -63,6 +63,9 @@ namespace osu.Game.Screens.Training
         private Section tipsSection = null!;
         private OsuTextFlowContainer numbersText = null!;
 
+        private OsuTextFlowContainer amount = null!;
+        private PlaycountForm playcounts = null!;
+
         private FillFlowContainer names = null!;
         private OsuTextFlowContainer importText = null!;
         private RoundedButton importButton = null!;
@@ -113,6 +116,7 @@ namespace osu.Game.Screens.Training
                                             AutoSizeAxes = Axes.Y,
                                             Direction = FillDirection.Full,
                                         },
+                                        amount = text(string.Empty),
                                         new RoundedButton
                                         {
                                             Width = 260,
@@ -140,7 +144,16 @@ namespace osu.Game.Screens.Training
                                             Padding = new MarginPadding { Left = Step.INDENT },
                                             Child = createImport(),
                                         },
-                                        new Step(3, @"Come back", @"Train what is on the list for a few weeks and look here again. New replays from stable can be added at any time, only the new ones are counted."),
+                                        new Step(3, @"Add your playcount from bancho", @"Replays show only passed maps, so they don't say how much you really play. Choose since when you play and type in the numbers from the "
+                                                                                       + @"Play History chart on your osu! profile. Then you can see here and on the website if you aim better when you play more. Empty months are left out."),
+                                        new Container
+                                        {
+                                            RelativeSizeAxes = Axes.X,
+                                            AutoSizeAxes = Axes.Y,
+                                            Padding = new MarginPadding { Left = Step.INDENT },
+                                            Child = playcounts = new PlaycountForm { Save = savePlaycounts },
+                                        },
+                                        new Step(4, @"Come back", @"Train what is on the list for a few weeks and look here again. New replays from stable can be added at any time, only the new ones are counted."),
                                     }
                                 },
                             }
@@ -374,6 +387,18 @@ namespace osu.Game.Screens.Training
 
         #region Profile
 
+        private void savePlaycounts(Dictionary<string, int> plays)
+        {
+            var request = new PutTrainingPlaycountsRequest(plays);
+            request.Success += () =>
+            {
+                playcounts.ShowStatus($@"Saved {plays.Count:N0} months, {plays.Values.Sum():N0} plays.");
+                askForProfile(true);
+            };
+            request.Failure += _ => playcounts.ShowStatus(@"TSG did not answer, nothing was saved. Try again.");
+            api.Queue(request);
+        }
+
         private int questions;
 
         private void askForProfile(bool ask, int attempt = 0)
@@ -402,7 +427,10 @@ namespace osu.Game.Screens.Training
         {
             removeButton?.FadeTo(answer.Imported > 0 ? 1 : 0, 200);
 
+            playcounts.Fill(answer.Playcounts);
+
             var profile = answer.Profile;
+            amount.Text = describe(profile?.Amount);
 
             if (profile == null || profile.Numbers.Count == 0)
             {
@@ -421,6 +449,18 @@ namespace osu.Game.Screens.Training
             numbers.ChildrenEnumerable = profile.Numbers.Select(n => new NumberBox(n));
             tips.ChildrenEnumerable = profile.Tips.Select(t => new TipRow(t)).Where(t => t.Known);
             tipsSection.FadeTo(tips.Count > 0 ? 1 : 0, 200);
+        }
+
+        private static string describe(APITrainingProfile.Amount? amount)
+        {
+            if (amount == null) return string.Empty;
+
+            string verdict = amount.Same ? @"The amount of playing alone does not seem to change your aim."
+                : amount.MoreShort < amount.LessShort ? @"More playing goes together with better aim for you."
+                : @"When you play more, your aim is worse. It may be tiredness, try shorter sessions.";
+
+            return $@"In months when you play more ({amount.More:N0} tries on average) the cursor stops {format(amount.MoreShort)}% before the centre, "
+                   + $@"and when you play less ({amount.Less:N0} tries), {format(amount.LessShort)}%. {verdict}";
         }
 
         private static string format(double value) => value.ToString(@"0.#");
@@ -497,7 +537,7 @@ namespace osu.Game.Screens.Training
                         @"15 minutes of maps with CS 4.5-5 or HR, easier than usual and without DT."),
                     @"misses" => (@"Small circles", $@"You miss {value}% of the notes in jumps, the rest of the server {goal}% at the same speed.",
                         @"15 minutes of maps with CS 4.5-5 or HR, easier than usual and without DT."),
-                    @"stay" => (@"Stay on the map", $@"You leave {value}% of maps after one try. With one try you pass {format(tip.Once)}%, with 4-6 tries in a row {format(tip.More)}%.",
+                    @"stay" => (@"Stay on the map", $@"You leave {value}% of maps after one try. With one try you pass {format(tip.Once)}%, with 4-6 tries in a row {format(tip.More)}%. Only plays on TSG count here, because stable does not keep failed tries.",
                         @"Pick 4-5 maps for a week and give each at least 5 tries in a row. Come back to them in a day or two."),
                     @"regular" => (@"Play regularly", $@"In the last 4 weeks you had {value} sessions a week on average.",
                         @"Four short sessions a week are better than one long one."),

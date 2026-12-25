@@ -19,6 +19,10 @@ namespace osu.Game.Online.API.Requests.Responses
         [JsonProperty(@"imported")]
         public int Imported;
 
+        /// <summary>Playcount on the official server by months such as 2026-12, typed in by the player.</summary>
+        [JsonProperty(@"playcounts")]
+        public Dictionary<string, int> Playcounts = new Dictionary<string, int>();
+
         [JsonProperty(@"profile")]
         public TrainingNumbers? Profile;
 
@@ -36,6 +40,32 @@ namespace osu.Game.Online.API.Requests.Responses
 
             [JsonProperty(@"tips")]
             public List<Tip> Tips = new List<Tip>();
+
+            /// <summary>Null when there are too few months to compare.</summary>
+            [JsonProperty(@"amount")]
+            public Amount? Amount;
+        }
+
+        /// <summary>
+        /// Months with more playing against months with less of it.
+        /// </summary>
+        public class Amount
+        {
+            [JsonProperty(@"less")]
+            public int Less;
+
+            [JsonProperty(@"more")]
+            public int More;
+
+            [JsonProperty(@"lessShort")]
+            public double LessShort;
+
+            [JsonProperty(@"moreShort")]
+            public double MoreShort;
+
+            /// <summary>Whether the difference is too small to mean anything.</summary>
+            [JsonProperty(@"same")]
+            public bool Same;
         }
 
         public class Number

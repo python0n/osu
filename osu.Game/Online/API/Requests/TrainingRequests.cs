@@ -76,6 +76,30 @@ namespace osu.Game.Online.API.Requests
     }
 
     /// <summary>
+    /// TSG: replaces the playcount on the official server by months such as 2026-12.
+    /// </summary>
+    public class PutTrainingPlaycountsRequest : APIRequest
+    {
+        public readonly IReadOnlyDictionary<string, int> Plays;
+
+        public PutTrainingPlaycountsRequest(IReadOnlyDictionary<string, int> plays)
+        {
+            Plays = plays;
+        }
+
+        protected override WebRequest CreateWebRequest()
+        {
+            var req = base.CreateWebRequest();
+            req.Method = HttpMethod.Put;
+            req.ContentType = @"application/json";
+            req.AddRaw(JsonConvert.SerializeObject(new { plays = Plays }));
+            return req;
+        }
+
+        protected override string Target => @"tsg/training/playcounts";
+    }
+
+    /// <summary>
     /// TSG: removes everything sent with <see cref="PostTrainingPlaysRequest"/>.
     /// </summary>
     public class DeleteTrainingPlaysRequest : APIRequest
