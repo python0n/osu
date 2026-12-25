@@ -41,9 +41,41 @@ namespace osu.Game.Online.API.Requests.Responses
             [JsonProperty(@"tips")]
             public List<Tip> Tips = new List<Tip>();
 
+            [JsonProperty(@"periods")]
+            public List<Period> Periods = new List<Period>();
+
+            /// <summary>Whether the hits were spread the same in all periods while the aim changed.</summary>
+            [JsonProperty(@"steady")]
+            public bool Steady;
+
             /// <summary>Null when there are too few months to compare.</summary>
             [JsonProperty(@"amount")]
             public Amount? Amount;
+        }
+
+        /// <summary>
+        /// A part of the history with similar aim. Months are written as 2026-12.
+        /// </summary>
+        public class Period
+        {
+            [JsonProperty(@"from")]
+            public string From = string.Empty;
+
+            [JsonProperty(@"to")]
+            public string To = string.Empty;
+
+            [JsonProperty(@"short")]
+            public double Short;
+
+            [JsonProperty(@"spread")]
+            public double Spread;
+
+            [JsonProperty(@"miss")]
+            public double Miss;
+
+            /// <summary>On average in a month.</summary>
+            [JsonProperty(@"tries")]
+            public int Tries;
         }
 
         /// <summary>
@@ -97,6 +129,10 @@ namespace osu.Game.Online.API.Requests.Responses
 
             [JsonProperty(@"more")]
             public double More;
+
+            /// <summary>The best time of the player, when it was better than now.</summary>
+            [JsonProperty(@"best")]
+            public Period? Best;
         }
     }
 

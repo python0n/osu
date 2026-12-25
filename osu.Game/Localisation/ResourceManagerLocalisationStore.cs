@@ -58,6 +58,9 @@ namespace osu.Game.Localisation
             string ns = split[0];
             string key = split[1];
 
+            if (ns == TsgText.NAMESPACE)
+                return EffectiveCulture.TwoLetterISOLanguageName == @"pl" ? TsgText.ToPolish(lookup.Substring(ns.Length + 1)) : null;
+
             lock (resourceManagers)
             {
                 if (!resourceManagers.TryGetValue(ns, out var manager))

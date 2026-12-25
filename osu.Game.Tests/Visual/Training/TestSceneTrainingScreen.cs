@@ -6,12 +6,14 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using osu.Framework.Allocation;
+using osu.Framework.Extensions.IEnumerableExtensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Testing;
 using osu.Game.Database;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Graphics.UserInterfaceV2;
+using osu.Game.Localisation;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests;
 using osu.Game.Online.API.Requests.Responses;
@@ -24,6 +26,7 @@ namespace osu.Game.Tests.Visual.Training
         [Cached]
         private readonly LegacyImportManager legacyImportManager = new LegacyImportManager();
 
+        private readonly List<string> ticks = new List<string>();
         private int requests;
 
         [BackgroundDependencyLoader]
@@ -64,7 +67,7 @@ namespace osu.Game.Tests.Visual.Training
         {
             answer(new APITrainingProfile { Ready = true, Profile = new APITrainingProfile.TrainingNumbers { Plays = 3 } });
             AddUntilStep("asked", () => requests > 0);
-            AddAssert("no tips", () => !shown(@"What to train"));
+            AddAssert("no plan", () => !shown(@"Plan for today"));
         }
 
         [Test]
@@ -72,6 +75,67 @@ namespace osu.Game.Tests.Visual.Training
         {
             answer(new APITrainingProfile());
             AddUntilStep("asks again", () => requests > 1);
+        }
+
+        [Test]
+        public void TestPlan()
+        {
+            answer(new APITrainingProfile
+            {
+                Ready = true,
+                Profile = new APITrainingProfile.TrainingNumbers
+                {
+                    Plays = 1500,
+                    RecentPlays = 150,
+                    Numbers = new List<APITrainingProfile.Number> { new APITrainingProfile.Number { Key = @"short", Value = 11.4, Server = 3 } },
+                    Tips = new List<APITrainingProfile.Tip>
+                    {
+                        new APITrainingProfile.Tip { Key = @"reach", Value = 11.4, Goal = 7.2 },
+                        new APITrainingProfile.Tip { Key = @"misses", Value = 4, Goal = 2 },
+                        new APITrainingProfile.Tip { Key = @"regular", Value = 1 },
+                    },
+                    Periods = new List<APITrainingProfile.Period>
+                    {
+                        new APITrainingProfile.Period { From = @"2024-07", To = @"2024-10", Short = 5.6 },
+                        new APITrainingProfile.Period { From = @"2024-11", To = @"2026-12", Short = 12.1 },
+                    },
+                },
+            }, new APITrainingPlan
+            {
+                Stars = 5.5,
+                Tasks = new List<APITrainingPlan.Task>
+                {
+                    new APITrainingPlan.Task { Key = @"reach", Unit = @"minutes", Goal = 10, Amount = 12 },
+                    new APITrainingPlan.Task
+                    {
+                        Key = @"small", Unit = @"minutes", Goal = 15, Amount = 3,
+                        Maps = new List<APITrainingPlan.Map> { new APITrainingPlan.Map { ID = 1, SetID = 1, Artist = @"artist", Title = @"title", DifficultyName = @"hard", Stars = 4.5 } },
+                    },
+                },
+            });
+            AddUntilStep("two exercises can be ticked", () => Stack.ChildrenOfType<TrainingTick>().Count(), () => Is.EqualTo(2));
+            AddAssert("three tips", () => Stack.ChildrenOfType<TrainingExercise>().Count(), () => Is.EqualTo(3));
+            AddAssert("played enough of the first", () => Stack.ChildrenOfType<TrainingTick>().Select(t => t.Done.Value), () => Is.EqualTo(new[] { true, false }));
+            AddUntilStep("map shown", () => shown(@"artist - title [hard]"));
+            AddUntilStep("periods shown", () => shown(@"07.2024 - 10.2024"));
+            AddAssert("plan not done", () => !shown(@"The plan is done. Now go and play what you like."));
+            AddStep("tick all", () => Stack.ChildrenOfType<TrainingTick>().ForEach(t => t.TriggerClick()));
+            AddAssert("only the second sent", () => ticks, () => Is.EqualTo(new[] { @"small True" }));
+            AddUntilStep("plan done", () => shown(@"The plan is done. Now go and play what you like."));
+            AddStep("take it back", () => Stack.ChildrenOfType<TrainingTick>().Last().TriggerClick());
+            AddUntilStep("not done again", () => !shown(@"The plan is done. Now go and play what you like."));
+        }
+
+        [Test]
+        public void TestPolishTexts()
+        {
+            var store = new ResourceManagerLocalisationStore(@"pl");
+
+            foreach (string english in TsgText.Translated)
+            {
+                Assert.That(store.Get($@"{TsgText.NAMESPACE}:{english}"), Is.Not.Null.And.Not.Empty);
+                Assert.That(new ResourceManagerLocalisationStore(@"en").Get($@"{TsgText.NAMESPACE}:{english}"), Is.Null);
+            }
         }
 
         [Test]
@@ -97,17 +161,31 @@ namespace osu.Game.Tests.Visual.Training
             AddAssert("still there", () => form.ChildrenOfType<OsuNumberBox>().Last().Text, () => Is.EqualTo(@"12"));
         }
 
-        private bool shown(string text) => Stack.ChildrenOfType<SpriteText>().Any(t => t.Text == text && visible(t));
+        private bool shown(string text) => Stack.ChildrenOfType<SpriteText>().Any(t => t.Text.ToString() == text && visible(t));
 
         private static bool visible(Drawable? drawable) => drawable == null || (drawable.IsPresent && visible(drawable.Parent));
 
-        private void answer(APITrainingProfile profile)
+        private void answer(APITrainingProfile profile, APITrainingPlan? plan = null)
         {
             AddStep("set answer", () =>
             {
                 requests = 0;
+                ticks.Clear();
                 ((DummyAPIAccess)API).HandleRequest = r =>
                 {
+                    if (r is GetTrainingPlanRequest planRequest)
+                    {
+                        planRequest.TriggerSuccess(plan ?? new APITrainingPlan());
+                        return true;
+                    }
+
+                    if (r is PostTrainingTickRequest tick)
+                    {
+                        ticks.Add($@"{tick.Exercise} {tick.Done}");
+                        tick.TriggerSuccess();
+                        return true;
+                    }
+
                     if (r is not GetTrainingProfileRequest request) return false;
 
                     requests++;

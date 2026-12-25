@@ -14,6 +14,7 @@ using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Graphics.UserInterfaceV2;
+using osu.Game.Localisation;
 using osu.Game.Overlays;
 using osuTK;
 
@@ -67,7 +68,7 @@ namespace osu.Game.Screens.Training
                         Spacing = new Vector2(10),
                         Children = new Drawable[]
                         {
-                            new OsuSpriteText { Text = @"I play since", Font = OsuFont.Default.With(size: 16), Margin = new MarginPadding { Top = 10 } },
+                            new OsuSpriteText { Text = TsgText.Of(@"I play since"), Font = OsuFont.Default.With(size: 16), Margin = new MarginPadding { Top = 10 } },
                             month = new MonthDropdown { Width = 160, Items = Enumerable.Range(1, 12) },
                             year = new OsuDropdown<int> { Width = 110, Items = Enumerable.Range(first_year, today.Year - first_year + 1).Reverse() },
                         }
@@ -79,7 +80,7 @@ namespace osu.Game.Screens.Training
                         Direction = FillDirection.Vertical,
                         Spacing = new Vector2(4),
                     },
-                    button = new RoundedButton { Width = 260, Text = @"Save playcount", Action = save },
+                    button = new RoundedButton { Width = 260, Text = TsgText.Of(@"Save playcount"), Action = save },
                     status = new OsuTextFlowContainer(t => t.Font = OsuFont.Default.With(size: 15))
                     {
                         RelativeSizeAxes = Axes.X,
@@ -118,7 +119,7 @@ namespace osu.Game.Screens.Training
             updateTable();
         }
 
-        public void ShowStatus(string text) => status.Text = text;
+        public void ShowStatus(LocalisableString text) => status.Text = text;
 
         private static string key(int year, int month) => $@"{year:0000}-{month:00}";
 
@@ -129,7 +130,7 @@ namespace osu.Game.Screens.Training
             table.Clear();
             table.Add(createRow(string.Empty, m => new OsuSpriteText
             {
-                Text = CultureInfo.InvariantCulture.DateTimeFormat.GetAbbreviatedMonthName(m),
+                Text = LocalisableString.Format(@"{0:MMM}", new DateTime(2026, m, 1)),
                 Font = OsuFont.Default.With(size: 13),
                 Anchor = Anchor.Centre,
                 Origin = Anchor.Centre,
@@ -196,7 +197,7 @@ namespace osu.Game.Screens.Training
                 }
             }
 
-            ShowStatus(@"Saving...");
+            ShowStatus(TsgText.Of(@"Saving..."));
             Save?.Invoke(plays);
         }
 
@@ -218,7 +219,7 @@ namespace osu.Game.Screens.Training
 
         private partial class MonthDropdown : OsuDropdown<int>
         {
-            protected override LocalisableString GenerateItemText(int item) => CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(item);
+            protected override LocalisableString GenerateItemText(int item) => LocalisableString.Format(@"{0:MMMM}", new DateTime(2026, item, 1));
         }
     }
 }

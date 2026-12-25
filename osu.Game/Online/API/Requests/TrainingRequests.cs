@@ -26,6 +26,51 @@ namespace osu.Game.Online.API.Requests
     }
 
     /// <summary>
+    /// TSG: exercises for today with maps for them.
+    /// </summary>
+    public class GetTrainingPlanRequest : APIRequest<APITrainingPlan>
+    {
+        private readonly int harder;
+        private readonly int seed;
+
+        /// <param name="harder">From -10 to 10: how much harder than usual the maps should be.</param>
+        /// <param name="seed">Another number gives other maps.</param>
+        public GetTrainingPlanRequest(int harder, int seed)
+        {
+            this.harder = harder;
+            this.seed = seed;
+        }
+
+        protected override string Target => $@"tsg/training/plan?harder={harder}&seed={seed}";
+    }
+
+    /// <summary>
+    /// TSG: ticks an exercise for today, or takes the tick back.
+    /// </summary>
+    public class PostTrainingTickRequest : APIRequest
+    {
+        public readonly string Exercise;
+        public readonly bool Done;
+
+        public PostTrainingTickRequest(string exercise, bool done)
+        {
+            Exercise = exercise;
+            Done = done;
+        }
+
+        protected override WebRequest CreateWebRequest()
+        {
+            var req = base.CreateWebRequest();
+            req.Method = HttpMethod.Post;
+            req.ContentType = @"application/json";
+            req.AddRaw(JsonConvert.SerializeObject(new { task = Exercise, done = Done }));
+            return req;
+        }
+
+        protected override string Target => @"tsg/training/plan";
+    }
+
+    /// <summary>
     /// TSG: which replays from the computer of the player the server has already.
     /// </summary>
     public class GetTrainingPlaysRequest : APIRequest<GetTrainingPlaysRequest.KnownPlays>
