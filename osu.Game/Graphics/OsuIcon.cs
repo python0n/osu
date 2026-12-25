@@ -218,6 +218,9 @@ namespace osu.Game.Graphics
         public static IconUsage ModTsgApproachRateChanger => get(OsuIconMapping.ModTsgApproachRateChanger);
         public static IconUsage ModTsgHiddenRemover => get(OsuIconMapping.ModTsgHiddenRemover);
         public static IconUsage ModTsgFlashlightRemover => get(OsuIconMapping.ModTsgFlashlightRemover);
+        public static IconUsage ModTsgScrollSpeed => get(OsuIconMapping.ModTsgScrollSpeed);
+        public static IconUsage ModTsgAutoDash => get(OsuIconMapping.ModTsgAutoDash);
+        public static IconUsage ModTsgCatchAssist => get(OsuIconMapping.ModTsgCatchAssist);
 
         // button in the toolbar, from osu.Game/Resources
         public static IconUsage TsgWebsite => get(OsuIconMapping.TsgWebsite);
@@ -782,6 +785,15 @@ namespace osu.Game.Graphics
 
             [Description(@"Mods/mod-tsg-flashlight-remover")]
             ModTsgFlashlightRemover,
+
+            [Description(@"Mods/mod-tsg-scroll-speed")]
+            ModTsgScrollSpeed,
+
+            [Description(@"Mods/mod-tsg-auto-dash")]
+            ModTsgAutoDash,
+
+            [Description(@"Mods/mod-tsg-catch-assist")]
+            ModTsgCatchAssist,
 
             [Description(@"tsg-website")]
             TsgWebsite,

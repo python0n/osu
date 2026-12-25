@@ -22,7 +22,7 @@ namespace osu.Game.Rulesets.Catch.Mods
     {
         public override string Name => "Auto Dash";
         public override string Acronym => "ADC";
-        public override IconUsage? Icon => OsuIcon.ModTsgRelaxCheat;
+        public override IconUsage? Icon => OsuIcon.ModTsgAutoDash;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "One key less to think about.";
         public override bool Ranked => true; // in rankings of its own

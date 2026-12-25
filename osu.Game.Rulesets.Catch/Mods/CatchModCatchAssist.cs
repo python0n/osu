@@ -26,7 +26,7 @@ namespace osu.Game.Rulesets.Catch.Mods
     {
         public override string Name => "Catch Assist";
         public override string Acronym => "CAS";
-        public override IconUsage? Icon => OsuIcon.ModTsgAimAssist;
+        public override IconUsage? Icon => OsuIcon.ModTsgCatchAssist;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "The plate knows the way.";
         public override bool Ranked => true; // in rankings of its own

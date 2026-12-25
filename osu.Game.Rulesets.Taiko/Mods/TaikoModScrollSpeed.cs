@@ -24,7 +24,7 @@ namespace osu.Game.Rulesets.Taiko.Mods
     {
         public override string Name => "Scroll Speed Changer";
         public override string Acronym => "SSC";
-        public override IconUsage? Icon => OsuIcon.ModTsgApproachRateChanger;
+        public override IconUsage? Icon => OsuIcon.ModTsgScrollSpeed;
         public override ModType Type => ModType.Cheats;
         public override LocalisableString Description => "Too fast to read?";
         public override bool Ranked => true; // in rankings of its own
