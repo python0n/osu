@@ -43,6 +43,16 @@ namespace osu.Game.Rulesets.Catch.UI
         /// </summary>
         private int currentDirection;
 
+        /// <summary>
+        /// TSG: where the catcher should go instead, for a movement of the player from one position to another. Not used in replays.
+        /// </summary>
+        public Func<float, float, float>? MovementAssist { get; set; }
+
+        /// <summary>
+        /// Where the player moves: <c>-1</c> is left, <c>1</c> is right.
+        /// </summary>
+        public int CurrentDirection => currentDirection;
+
         // TODO: support replay rewind
         private bool lastHyperDashState;
 
@@ -86,9 +96,14 @@ namespace osu.Game.Rulesets.Catch.UI
 
             var replayState = (GetContainingInputManager()!.CurrentState as RulesetInputManagerInputState<CatchAction>)?.LastReplayState as CatchFramedReplayInputHandler.CatchReplayState;
 
-            SetCatcherPosition(
-                replayState?.CatcherX ??
-                (float)(Catcher.X + Catcher.Speed * currentDirection * Clock.ElapsedFrameTime));
+            if (replayState?.CatcherX is float replayPosition)
+            {
+                SetCatcherPosition(replayPosition);
+                return;
+            }
+
+            float position = Math.Clamp((float)(Catcher.X + Catcher.Speed * currentDirection * Clock.ElapsedFrameTime), 0, CatchPlayfield.WIDTH);
+            SetCatcherPosition(MovementAssist?.Invoke(Catcher.X, position) ?? position);
         }
 
         protected override void UpdateAfterChildren()

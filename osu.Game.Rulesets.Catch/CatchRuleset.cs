@@ -176,6 +176,17 @@ namespace osu.Game.Rulesets.Catch
                         new CatchModSynesthesia(),
                     };
 
+                case ModType.Cheats:
+                    return new Mod[]
+                    {
+                        new CatchModAutoDash(),
+                        new CatchModCatchAssist(),
+                        new CatchModTimewarp(),
+                        new CatchModHiddenRemover(),
+                        new CatchModFlashlightRemover(),
+                        new CatchModApproachRateChanger(),
+                    };
+
                 case ModType.System:
                     return new Mod[]
                     {
