@@ -299,6 +299,15 @@ namespace osu.Game.Rulesets.Mania
                         new ModAdaptiveSpeed()
                     };
 
+                case ModType.Cheats:
+                    return new Mod[]
+                    {
+                        new ManiaModRelaxCheat(),
+                        new ManiaModTimewarp(),
+                        new ManiaModHiddenRemover(),
+                        new ManiaModFlashlightRemover(),
+                    };
+
                 case ModType.System:
                     return new Mod[]
                     {

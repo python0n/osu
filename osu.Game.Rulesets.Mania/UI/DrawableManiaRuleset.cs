@@ -44,6 +44,8 @@ namespace osu.Game.Rulesets.Mania.UI
 
         public new ManiaPlayfield Playfield => (ManiaPlayfield)base.Playfield;
 
+        public new ManiaInputManager KeyBindingInputManager => (ManiaInputManager)base.KeyBindingInputManager;
+
         public new ManiaBeatmap Beatmap => (ManiaBeatmap)base.Beatmap;
 
         public IEnumerable<BarLine> BarLines;
