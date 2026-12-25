@@ -28,7 +28,7 @@ namespace osu.Game.Screens.Training
 {
     /// <summary>
     /// TSG: what the replays of the player say about their osu!, and what to train today.
-    /// The numbers come from the website, which shows the same under /training.
+    /// The numbers come from the website, which shows the same under /training-center.
     /// </summary>
     public partial class TrainingScreen : OsuScreen
     {
@@ -118,7 +118,7 @@ namespace osu.Game.Screens.Training
                                             {
                                                 Width = 260,
                                                 Text = TsgText.Of(@"See everything on the website"),
-                                                Action = () => game?.OpenUrlExternally($@"{api.Endpoints.WebsiteUrl}/training"),
+                                                Action = () => game?.OpenUrlExternally($@"{api.Endpoints.WebsiteUrl}/training-center"),
                                             },
                                         }
                                     },
