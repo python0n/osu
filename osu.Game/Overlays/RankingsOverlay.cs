@@ -109,14 +109,22 @@ namespace osu.Game.Overlays
                 return;
             }
 
-            if (Header.Current.Value == RankingsScope.Relax && !TsgVariant.Relax.ExistsFor(ruleset.Value))
+            string missing = Header.Current.Value switch
+            {
+                RankingsScope.Relax when !TsgVariant.Relax.ExistsFor(ruleset.Value) => "relax",
+                RankingsScope.Autopilot when !TsgVariant.Autopilot.ExistsFor(ruleset.Value) => "autopilot",
+                RankingsScope.CheatRelax when !TsgVariant.CheatRelax.ExistsFor(ruleset.Value) => "cheat + relax",
+                _ => null,
+            };
+
+            if (missing != null)
             {
                 LoadDisplay(new OsuSpriteText
                 {
                     Anchor = Anchor.TopCentre,
                     Origin = Anchor.TopCentre,
                     Margin = new MarginPadding { Vertical = 40 },
-                    Text = $"There is no relax ranking in {ruleset.Value.Name}",
+                    Text = $"There is no {missing} ranking in {ruleset.Value.Name}",
                 });
                 return;
             }
