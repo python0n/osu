@@ -43,6 +43,11 @@ namespace osu.Game.Rulesets.Taiko.UI
 
         protected override bool UserScrollSpeedAdjustment => false;
 
+        /// <summary>
+        /// TSG: how fast objects scroll, compared to the map.
+        /// </summary>
+        public double ScrollSpeed { get; set; } = 1;
+
         [CanBeNull]
         private SkinnableDrawable scroller;
 
@@ -79,7 +84,7 @@ namespace osu.Game.Rulesets.Taiko.UI
         {
             base.Update();
 
-            TimeRange.Value = ComputeTimeRange();
+            TimeRange.Value = ComputeTimeRange() / ScrollSpeed;
         }
 
         protected virtual double ComputeTimeRange()

@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
@@ -132,6 +133,20 @@ namespace osu.Game.Rulesets.UI
 
         #endregion
 
+        #region Input translation (TSG)
+
+        /// <summary>
+        /// TSG: decides what the keys of the player do, <c>null</c> when they do what they are bound to. Not for replays.
+        /// </summary>
+        public IInputTranslator<T>? InputTranslator { get; set; }
+
+        /// <summary>Presses a key in place of the one which the player pressed.</summary>
+        public void PressTranslated(T action) => ((RulesetKeyBindingContainer)KeyBindingContainer).PressTranslated(action);
+
+        public void ReleaseTranslated(T action) => ((RulesetKeyBindingContainer)KeyBindingContainer).ReleaseTranslated(action);
+
+        #endregion
+
         #region Setting application (disables etc.)
 
         private Bindable<bool> mouseDisabled = null!;
@@ -218,6 +233,78 @@ namespace osu.Game.Rulesets.UI
         public partial class RulesetKeyBindingContainer : DatabasedKeyBindingContainer<T>
         {
             protected override bool HandleRepeats => false;
+
+            #region Input translation (TSG)
+
+            private RulesetInputManager<T>? inputManager;
+
+            private IInputTranslator<T>? translator
+            {
+                get
+                {
+                    inputManager ??= GetContainingInputManager() as RulesetInputManager<T>;
+                    return inputManager?.ReplayInputHandler == null ? inputManager?.InputTranslator : null;
+                }
+            }
+
+            /// <summary>
+            /// The container of the framework does not release an action as long as the player holds a key bound to it,
+            /// so translated keys are kept apart from those.
+            /// </summary>
+            private readonly List<T> translatedActions = new List<T>();
+
+            public void PressTranslated(T action)
+            {
+                if (translatedActions.Contains(action))
+                    return;
+
+                translatedActions.Add(action);
+
+                var e = new KeyBindingPressEvent<T>(currentState, action);
+
+                foreach (var drawable in KeyBindingInputQueue.ToArray())
+                {
+                    e.Target = drawable;
+
+                    if (drawable is IKeyBindingHandler<T> handler && handler.OnPressed(e))
+                        break;
+                }
+            }
+
+            public void ReleaseTranslated(T action)
+            {
+                if (!translatedActions.Remove(action))
+                    return;
+
+                var e = new KeyBindingReleaseEvent<T>(currentState, action);
+
+                foreach (var drawable in KeyBindingInputQueue.ToArray())
+                {
+                    e.Target = drawable;
+                    (drawable as IKeyBindingHandler<T>)?.OnReleased(e);
+                }
+            }
+
+            private InputState currentState => GetContainingInputManager()?.CurrentState ?? new InputState();
+
+            protected override Drawable PropagatePressed(IEnumerable<Drawable> drawables, InputState state, T pressed, float scrollAmount = 0, bool isPrecise = false, bool repeat = false)
+            {
+                if (translator is not IInputTranslator<T> translate)
+                    return base.PropagatePressed(drawables, state, pressed, scrollAmount, isPrecise, repeat);
+
+                translate.OnKeyPressed(pressed);
+                return this;
+            }
+
+            protected override void PropagateReleased(IEnumerable<Drawable> drawables, InputState state, T released)
+            {
+                if (translator is not IInputTranslator<T> translate)
+                    base.PropagateReleased(drawables, state, released);
+                else
+                    translate.OnKeyReleased(released);
+            }
+
+            #endregion
 
             public RulesetKeyBindingContainer(RulesetInfo ruleset, int variant, SimultaneousBindingMode unique)
                 : base(ruleset, variant, unique)

@@ -197,6 +197,16 @@ namespace osu.Game.Rulesets.Taiko
                         new ModAdaptiveSpeed()
                     };
 
+                case ModType.Cheats:
+                    return new Mod[]
+                    {
+                        new TaikoModRelaxCheat(),
+                        new TaikoModTimewarp(),
+                        new TaikoModHiddenRemover(),
+                        new TaikoModFlashlightRemover(),
+                        new TaikoModScrollSpeed(),
+                    };
+
                 case ModType.System:
                     return new Mod[]
                     {

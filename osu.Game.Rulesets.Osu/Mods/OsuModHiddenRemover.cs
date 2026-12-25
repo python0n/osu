@@ -2,25 +2,13 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
-using osu.Framework.Graphics.Sprites;
-using osu.Framework.Localisation;
-using osu.Game.Graphics;
+using System.Linq;
 using osu.Game.Rulesets.Mods;
 
 namespace osu.Game.Rulesets.Osu.Mods
 {
-    public class OsuModHiddenRemover : Mod, IRemovesMod, IApplicableMod
+    public class OsuModHiddenRemover : ModHiddenRemover
     {
-        public override string Name => "Hidden Remover";
-        public override string Acronym => "HDR";
-        public override IconUsage? Icon => OsuIcon.ModTsgHiddenRemover;
-        public override ModType Type => ModType.Cheats;
-        public override LocalisableString Description => "Nothing to hide!";
-        public override bool Ranked => true; // in rankings of its own
-        public override bool ValidForMultiplayer => false;
-        public override bool ValidForMultiplayerAsFreeMod => false;
-        public override Type[] IncompatibleMods => new[] { typeof(OsuModAutopilot), typeof(ModAutoplay) };
-
-        public bool Removes(Mod mod) => mod is ModHidden;
+        public override Type[] IncompatibleMods => base.IncompatibleMods.Append(typeof(OsuModAutopilot)).ToArray();
     }
 }

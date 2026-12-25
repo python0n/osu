@@ -75,11 +75,10 @@ namespace osu.Game.Online.API.Requests
             switch (variant)
             {
                 case TsgVariant.Relax:
+                case TsgVariant.CheatRelax:
                     return ruleset.OnlineID != 3;
 
                 case TsgVariant.Autopilot:
-                case TsgVariant.Cheat:
-                case TsgVariant.CheatRelax:
                     return ruleset.OnlineID == 0;
 
                 default:
