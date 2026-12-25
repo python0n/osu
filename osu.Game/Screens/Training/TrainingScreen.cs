@@ -360,7 +360,7 @@ namespace osu.Game.Screens.Training
             amount.Text = string.Empty;
             if (compared == null) return;
 
-            amount.AddText(TsgText.Of(@"In months when you play more ({0:N0} tries on average) the cursor stops {1:0.#}% before the centre, and when you play less ({2:N0} tries), {3:0.#}%.",
+            amount.AddText(TsgText.Of(@"In months when you play more ({0:N0} plays on average) the cursor stops {1:0.#}% before the centre, and when you play less ({2:N0} plays), {3:0.#}%.",
                 compared.More, compared.MoreShort, compared.Less, compared.LessShort));
             amount.AddText(@" ");
             amount.AddText(TsgText.Of(compared.Same ? @"The amount of playing alone does not seem to change your aim."

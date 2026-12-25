@@ -42,7 +42,7 @@ namespace osu.Game.Screens.Training
             var flow = TrainingSection.CreateFlow(4);
             InternalChild = flow;
 
-            flow.Add(createRow(false, header(@"Period"), header(@"Stopping short"), header(@"Spread"), header(@"Misses"), header(@"Tries a month")));
+            flow.Add(createRow(false, header(@"Period"), header(@"Stopping short"), header(@"Spread"), header(@"Misses"), header(@"Playcount a month")));
 
             double worst = periods.Max(p => p.Short), best = periods.Min(p => p.Short);
 

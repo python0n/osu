@@ -50,8 +50,8 @@ namespace osu.Game.Localisation
             [@"UR on jumps"] = @"UR na skokach",
             [@"How evenly you tap. Less is more even."] = @"Jak równo klikasz. Mniej znaczy równiej.",
 
-            [@"In months when you play more ({0:N0} tries on average) the cursor stops {1:0.#}% before the centre, and when you play less ({2:N0} tries), {3:0.#}%."]
-                = @"W miesiącach, gdy grasz więcej (średnio {0:N0} prób), kursor staje {1:0.#}% przed środkiem, a gdy mniej ({2:N0} prób), {3:0.#}%.",
+            [@"In months when you play more ({0:N0} plays on average) the cursor stops {1:0.#}% before the centre, and when you play less ({2:N0} plays), {3:0.#}%."]
+                = @"W miesiącach, gdy grasz więcej (średnio {0:N0} zagrań), kursor staje {1:0.#}% przed środkiem, a gdy mniej ({2:N0} zagrań), {3:0.#}%.",
             [@"The amount of playing alone does not seem to change your aim."] = @"Nie widać, żeby sama ilość grania zmieniała Ci celowanie.",
             [@"More playing goes together with better aim for you."] = @"Więcej grania idzie u Ciebie w parze z lepszym celowaniem.",
             [@"When you play more, your aim is worse. It may be tiredness, try shorter sessions."] = @"Gdy grasz więcej, celujesz gorzej. Może to zmęczenie, spróbuj krótszych sesji.",
@@ -60,7 +60,7 @@ namespace osu.Game.Localisation
             [@"The history is split where stopping short changed for longer than a month."] = @"Historia jest podzielona tam, gdzie niedolot zmienił się na dłużej niż miesiąc.",
             [@"Period"] = @"Okres",
             [@"Misses"] = @"Missy",
-            [@"Tries a month"] = @"Prób na miesiąc",
+            [@"Playcount a month"] = @"Playcount na miesiąc",
             [@"The spread stayed the same all the time and only how far you reach changed. So your hand is just as steady, the cursor only stops too early."]
                 = @"Rozrzut był przez cały czas podobny, a zmieniało się tylko to, jak daleko dolatujesz. Ręka jest więc równie pewna, tylko kursor staje za wcześnie.",
 
