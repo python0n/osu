@@ -231,6 +231,11 @@ namespace osu.Game.Screens.Play
         /// </summary>
         protected virtual bool CountStableScore => false;
 
+        /// <summary>
+        /// TSG: whether the score is always compared with other players, no matter which leaderboard was open in song select.
+        /// </summary>
+        protected virtual bool AgainstOthers => false;
+
         private ServerPerformance serverPerformance;
 
         protected override void Dispose(bool isDisposing)
@@ -286,7 +291,7 @@ namespace osu.Game.Screens.Play
             ScoreProcessor.ApplyBeatmap(playableBeatmap);
 
             // scores in the local leaderboard have the numbers of lazer, in all the others those of stable.
-            if (CountStableScore && leaderboardManager?.CurrentCriteria?.Scope != BeatmapLeaderboardScope.Local && StableScoreCounter.Supports(gameplayMods))
+            if (CountStableScore && (AgainstOthers || leaderboardManager?.CurrentCriteria?.Scope != BeatmapLeaderboardScope.Local) && StableScoreCounter.Supports(gameplayMods))
                 ScoreProcessor.StableScore = ruleset.CreateStableScoreCounter(Beatmap.Value.Beatmap, playableBeatmap, gameplayMods);
 
             dependencies.CacheAs(ScoreProcessor);

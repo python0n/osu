@@ -21,14 +21,18 @@ All changes are on the branch `tsg`; `master` is only a copy of the original.
   server ([`tsg-pp`](tsg-pp)), so the counter shows what the ranking will.
 - Every mod is saved. Daycore and any speed of DT, NC, HT and DC are ranked.
 - Relax and Autopilot have their own rankings and profiles. Relax can't be failed, like in stable, unless it is allowed in the mod.
+- Chat shared with stable and the website, spectating between both clients, uploading maps from the editor to our
+  server, and multiplayer rooms for players of this client.
 - Maps uploaded to our server, medals, badges, clans, comments and the changelog from our website.
 
 ### TSG!cheat
 Cheats that are turned on like mods, with rankings of their own (Cheat, Cheat + Relax). They never count in the normal
-modes. For now only in osu!:
+modes. Every mode has its own set:
 
 - **Aim Assist** in a few kinds, **Relax Cheat** (the game taps), **Timewarp** (0.5x to 2.0x), **AR Changer**,
-  **Hidden Remover** and **Flashlight Remover**.
+  **Hidden Remover** and **Flashlight Remover** in osu!.
+- osu!taiko has Relax Cheat and **Scroll Speed Changer**, osu!catch **Auto Dash**, **Catch Assist** and AR Changer,
+  osu!mania Relax Cheat. Timewarp and both removers are in all of them.
 
 ### Separate from the official client
 - Its own data folder, settings, name, icon, updates and Discord status. It can be installed next to osu! stable and
@@ -36,7 +40,7 @@ modes. For now only in osu!:
 - **Gamma** of the game itself, in the graphics settings and in the visual settings of a map. The rest of the screen
   stays as it is, and it can be limited to gameplay.
 - Errors are sent to our server, not to ppy.
-- Playlists, daily challenge, quick play and ranked play are hidden. Multiplayer and chat are not there yet.
+- Playlists, daily challenge, quick play and ranked play are hidden.
 
 ## Building
 

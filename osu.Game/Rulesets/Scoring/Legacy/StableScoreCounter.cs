@@ -124,8 +124,8 @@ namespace osu.Game.Rulesets.Scoring.Legacy
         /// <param name="maximum">Results of a perfect play of the whole map.</param>
         public void UpdateAccuracy(IReadOnlyDictionary<HitResult, int> results, IReadOnlyDictionary<HitResult, int> maximum)
         {
-            (double points, double total, double good) = count(results);
-            double all = Math.Max(total, count(maximum).total);
+            (double points, double total, double good) = count(rulesetId, results);
+            double all = Math.Max(total, count(rulesetId, maximum).total);
 
             Accuracy.Value = total > 0 ? points / total : 1;
             MinimumAccuracy.Value = all > 0 ? points / all : 0;
@@ -135,13 +135,20 @@ namespace osu.Game.Rulesets.Scoring.Legacy
                 Rank.Value = total > 0 ? rankFrom(results, total, good) : perfect;
         }
 
+        /// <summary>Accuracy as it is counted in stable.</summary>
+        public static double AccuracyOf(int rulesetId, IReadOnlyDictionary<HitResult, int> results)
+        {
+            (double points, double total, _) = count(rulesetId, results);
+            return total > 0 ? points / total : 1;
+        }
+
         /// <summary>The grade of a failed play does not change any more.</summary>
         public void Fail() => Rank.Value = ScoreRank.F;
 
         private ScoreRank perfect => silver ? ScoreRank.XH : ScoreRank.X;
 
         /// <summary>Points for accuracy, where a perfect hit is 1, how many hits there were, and how many of them were 300s.</summary>
-        private (double points, double total, double good) count(IReadOnlyDictionary<HitResult, int> results)
+        private static (double points, double total, double good) count(int rulesetId, IReadOnlyDictionary<HitResult, int> results)
         {
             int great = of(HitResult.Great), ok = of(HitResult.Ok), meh = of(HitResult.Meh), miss = of(HitResult.Miss);
 

@@ -13,6 +13,7 @@ using osu.Framework.Timing;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.Scoring.Legacy;
 using osu.Game.Scoring;
 using osu.Game.Scoring.Legacy;
 
@@ -54,7 +55,12 @@ namespace osu.Game.Online.Spectator
         /// </summary>
         public IReadOnlyList<Mod> Mods => scoreInfo?.Mods ?? Array.Empty<Mod>();
 
-        public Func<ScoringMode, long> GetDisplayScore => mode => scoreInfo?.GetDisplayScore(mode) ?? 0;
+        public Func<ScoringMode, long> GetDisplayScore => mode => countedLikeStable ? TotalScore.Value : scoreInfo?.GetDisplayScore(mode) ?? 0;
+
+        /// <summary>
+        /// TSG: whether the player sends the score of stable, the one which is compared in rankings and results.
+        /// </summary>
+        private bool countedLikeStable;
 
         private IClock? referenceClock;
 
@@ -163,7 +169,13 @@ namespace osu.Game.Online.Spectator
             Accuracy.Value = frame.Header.Accuracy;
             Combo.Value = frame.Header.Combo;
             HighestCombo.Value = frame.Header.MaxCombo;
-            TotalScore.Value = frame.Header.TotalScore;
+
+            countedLikeStable = frame.Header.StableScore != null;
+
+            if (countedLikeStable)
+                Accuracy.Value = StableScoreCounter.AccuracyOf(scoreInfo.Ruleset.OnlineID, frame.Header.Statistics);
+
+            TotalScore.Value = frame.Header.StableScore ?? frame.Header.TotalScore;
         }
 
         protected override void Dispose(bool isDisposing)

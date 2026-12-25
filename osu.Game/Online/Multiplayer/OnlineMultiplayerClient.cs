@@ -182,6 +182,11 @@ namespace osu.Game.Online.Multiplayer
                     case UserBlocksPMsException.MESSAGE:
                         PostNotification?.Invoke(new SimpleErrorNotification { Text = OnlinePlayStrings.InviteFailedUserOptOut });
                         break;
+
+                    // TSG: for example when the player is not online
+                    case string message:
+                        PostNotification?.Invoke(new SimpleErrorNotification { Text = message });
+                        break;
                 }
             }
         }

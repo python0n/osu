@@ -387,7 +387,10 @@ namespace osu.Game.Screens.Play
             }
         }
 
-        protected override ResultsScreen CreateResults(ScoreInfo score)
+        /// <summary>
+        /// TSG: puts the numbers of the server into a score which is going to be shown.
+        /// </summary>
+        protected void ApplySavedNumbers(ScoreInfo score)
         {
             // the local database already has its own copy of the score, with the numbers of the client.
             if (ScoreProcessor.StableScore != null)
@@ -400,6 +403,11 @@ namespace osu.Game.Screens.Play
 
             if (savedPerformance > 0)
                 score.PP = savedPerformance;
+        }
+
+        protected override ResultsScreen CreateResults(ScoreInfo score)
+        {
+            ApplySavedNumbers(score);
 
             return new SoloResultsScreen(score)
             {
