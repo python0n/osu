@@ -926,9 +926,20 @@ namespace osu.Game.Graphics.Carousel
 
         #region Display handling
 
+        /// <summary>
+        /// Whether the carousel is currently being scrubbed via absolute scrolling.
+        /// </summary>
+        internal bool IsAbsoluteScrolling => Scroll.AbsoluteScrolling;
+
         private DisplayRange? displayedRange;
 
         private readonly CarouselItem carouselBoundsItem = new CarouselItem(new object());
+
+        private readonly List<CarouselItem> itemsToDisplay = new List<CarouselItem>();
+        private readonly List<Drawable> panelsToRemove = new List<Drawable>();
+        private readonly List<Drawable> panelsToExpire = new List<Drawable>();
+        private readonly HashSet<CarouselItem> newlyAddedItems = new HashSet<CarouselItem>();
+        private readonly List<ICarouselPanel> orderedVisiblePanels = new List<ICarouselPanel>();
 
         /// <summary>
         /// The position of the lower visible bound with respect to the current scroll position.
@@ -990,7 +1001,10 @@ namespace osu.Game.Graphics.Carousel
                     continue;
 
                 float normalisedDepth = (float)(Math.Abs(selectedYPos - c.Item.CarouselYPosition) / DrawHeight);
-                Scroll.Panels.ChangeChildDepth(panel, c.Item.DepthLayer + normalisedDepth);
+                float targetDepth = c.Item.DepthLayer + normalisedDepth;
+
+                if (panel.Depth != targetDepth)
+                    Scroll.Panels.ChangeChildDepth(panel, targetDepth);
 
                 if (c.DrawYPosition != c.Item.CarouselYPosition)
                     c.DrawYPosition = Interpolation.DampContinuously(c.DrawYPosition, c.Item.CarouselYPosition, 50, Time.Elapsed);
@@ -1074,39 +1088,74 @@ namespace osu.Game.Graphics.Carousel
         {
             Debug.Assert(carouselItems != null);
 
-            List<CarouselItem> toDisplay = range == DisplayRange.EMPTY
-                ? new List<CarouselItem>()
-                : carouselItems.GetRange(range.First, range.Last - range.First + 1);
+            itemsToDisplay.Clear();
 
-            toDisplay.RemoveAll(i => !i.IsVisible);
+            if (range != DisplayRange.EMPTY)
+            {
+                for (int i = range.First; i <= range.Last; i++)
+                {
+                    var item = carouselItems[i];
+                    if (item.IsVisible)
+                        itemsToDisplay.Add(item);
+                }
+            }
+
+            panelsToRemove.Clear();
+            panelsToExpire.Clear();
+
+            bool immediateExpiry = Scroll.AbsoluteScrolling;
 
             // Iterate over all panels which are already displayed and figure which need to be displayed / removed.
-            foreach (var panel in Scroll.Panels)
+            for (int i = 0; i < Scroll.Panels.Count; i++)
             {
+                var panel = Scroll.Panels[i];
                 var carouselPanel = (ICarouselPanel)panel;
 
                 if (carouselPanel.Item == null)
                 {
-                    // Item is null when a panel is already fading away from existence; should be ignored for tracking purposes.
+                    // Item is null when a panel is already fading away from existence.
+                    // Reclaim immediately if offscreen or absolute scrolling so pools aren't starved.
+                    if (immediateExpiry || isPanelOffscreen(panel, carouselPanel))
+                        panelsToRemove.Add(panel);
+
                     continue;
                 }
 
-                var existing = toDisplay.FirstOrDefault(i => CheckModelEquality(i.Model, carouselPanel.Item!.Model));
+                int matchIndex = -1;
 
-                if (existing != null)
+                for (int j = 0; j < itemsToDisplay.Count; j++)
                 {
-                    carouselPanel.Item = existing;
-                    toDisplay.Remove(existing);
+                    if (CheckModelEquality(itemsToDisplay[j].Model, carouselPanel.Item.Model))
+                    {
+                        matchIndex = j;
+                        break;
+                    }
+                }
+
+                if (matchIndex >= 0)
+                {
+                    carouselPanel.Item = itemsToDisplay[matchIndex];
+                    itemsToDisplay.RemoveAt(matchIndex);
                     continue;
                 }
 
                 // If the new display range doesn't contain the panel, it's no longer required for display.
-                expirePanel(panel);
+                if (immediateExpiry || isPanelOffscreen(panel, carouselPanel))
+                    panelsToRemove.Add(panel);
+                else
+                    panelsToExpire.Add(panel);
             }
 
+            for (int i = 0; i < panelsToRemove.Count; i++)
+                removePanelImmediately(panelsToRemove[i]);
+
+            for (int i = 0; i < panelsToExpire.Count; i++)
+                expirePanel(panelsToExpire[i]);
+
             // Add any new items which need to be displayed and haven't yet.
-            foreach (var item in toDisplay)
+            for (int i = 0; i < itemsToDisplay.Count; i++)
             {
+                var item = itemsToDisplay[i];
                 var drawable = GetDrawableForDisplay(item);
 
                 if (drawable is not ICarouselPanel carouselPanel)
@@ -1118,30 +1167,61 @@ namespace osu.Game.Graphics.Carousel
                 Scroll.Add(drawable);
             }
 
-            if (toDisplay.Any())
+            if (itemsToDisplay.Count > 0 && !Scroll.AbsoluteScrolling)
             {
                 // To make transitions of items appearing in the flow look good, do a pass and make sure newly added items spawn from
                 // just beneath the *current interpolated position* of the previous panel.
-                var orderedPanels = Scroll.Panels
-                                          .Where(p => Scroll.ScreenSpaceDrawQuad.Intersects(p.ScreenSpaceDrawQuad))
-                                          .OfType<ICarouselPanel>()
-                                          .Where(p => p.Item != null)
-                                          .OrderBy(p => p.Item!.CarouselYPosition)
-                                          .ToList();
+                newlyAddedItems.Clear();
 
-                for (int i = 0; i < orderedPanels.Count; i++)
+                for (int i = 0; i < itemsToDisplay.Count; i++)
+                    newlyAddedItems.Add(itemsToDisplay[i]);
+
+                orderedVisiblePanels.Clear();
+                var scrollQuad = Scroll.ScreenSpaceDrawQuad;
+
+                for (int i = 0; i < Scroll.Panels.Count; i++)
                 {
-                    var panel = orderedPanels[i];
+                    var panel = Scroll.Panels[i];
 
-                    if (toDisplay.Contains(panel.Item!))
-                    {
-                        // Don't apply to the last because animating the tail of the list looks bad.
-                        // It's usually off-screen anyway.
-                        if (i > 0 && i < orderedPanels.Count - 1)
-                            panel.DrawYPosition = orderedPanels[i - 1].DrawYPosition;
-                    }
+                    if (panel is ICarouselPanel carouselPanel && carouselPanel.Item != null && scrollQuad.Intersects(panel.ScreenSpaceDrawQuad))
+                        orderedVisiblePanels.Add(carouselPanel);
+                }
+
+                orderedVisiblePanels.Sort(static (a, b) => a.Item!.CarouselYPosition.CompareTo(b.Item!.CarouselYPosition));
+
+                // Don't apply to the first or last because animating the tail of the list looks bad.
+                // It's usually off-screen anyway.
+                for (int i = 1; i < orderedVisiblePanels.Count - 1; i++)
+                {
+                    var panel = orderedVisiblePanels[i];
+
+                    if (newlyAddedItems.Contains(panel.Item!))
+                        panel.DrawYPosition = orderedVisiblePanels[i - 1].DrawYPosition;
                 }
             }
+        }
+
+        private bool isPanelOffscreen(Drawable panel, ICarouselPanel carouselPanel)
+        {
+            if (visibleBottomBound <= visibleUpperBound)
+                return false;
+
+            float height = panel.DrawHeight > 0 ? panel.DrawHeight : carouselPanel.Item?.DrawHeight ?? 0;
+            return carouselPanel.DrawYPosition + height < visibleUpperBound || carouselPanel.DrawYPosition > visibleBottomBound;
+        }
+
+        private void removePanelImmediately(Drawable panel)
+        {
+            var carouselPanel = (ICarouselPanel)panel;
+
+            panel.ClearTransforms();
+
+            carouselPanel.Item = null;
+            carouselPanel.Selected.Value = false;
+            carouselPanel.KeyboardSelected.Value = false;
+            carouselPanel.Expanded.Value = false;
+
+            Scroll.Panels.Remove(panel, panel.DisposeOnDeathRemoval);
         }
 
         private void expirePanel(Drawable panel)
