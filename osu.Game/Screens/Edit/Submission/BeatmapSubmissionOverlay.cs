@@ -19,11 +19,9 @@ namespace osu.Game.Screens.Edit.Submission
         [BackgroundDependencyLoader]
         private void load(IBindable<WorkingBeatmap> beatmap)
         {
+            // the other questions are about forums and ranking of the official server.
             if (beatmap.Value.BeatmapSetInfo.OnlineID <= 0)
-            {
                 AddStep<ScreenContentPermissions>();
-                AddStep<ScreenFrequentlyAskedQuestions>();
-            }
 
             AddStep<ScreenSubmissionSettings>();
 

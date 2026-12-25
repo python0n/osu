@@ -15,6 +15,7 @@ namespace osu.Game.Online
             SpectatorUrl = @"https://lazer.taksiegra.ovh/spectator";
             MultiplayerUrl = @"https://lazer.taksiegra.ovh/multiplayer";
             MetadataUrl = @"https://lazer.taksiegra.ovh/metadata";
+            BeatmapSubmissionServiceUrl = $@"{APIUrl}/api/v2/bss";
         }
     }
 }

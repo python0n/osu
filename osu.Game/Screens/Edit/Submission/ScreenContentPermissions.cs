@@ -33,8 +33,8 @@ namespace osu.Game.Screens.Edit.Submission
                     Anchor = Anchor.TopCentre,
                     Origin = Anchor.TopCentre,
                     Width = 450,
-                    Text = BeatmapSubmissionStrings.CheckContentUsageGuidelines,
-                    Action = () => game?.ShowWiki(@"Rules/Content_usage_permissions"),
+                    Text = "Check the rules of TSG for more information",
+                    Action = () => game?.ShowWiki(@"rules"),
                 },
             });
         }
