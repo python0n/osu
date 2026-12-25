@@ -43,13 +43,9 @@ namespace osu.Game.Online.Chat
         /// </summary>
         private readonly string[] defaultChannels =
         {
-            @"#lazer",
             @"#osu",
-            @"#lobby"
+            @"#announce",
         };
-
-        /// <summary>TSG: there is no chat between lazer and stable yet, so nothing can be opened.</summary>
-        public bool WorkInProgress { get; init; }
 
         private readonly BindableList<Channel> availableChannels = new BindableList<Channel>();
         private readonly BindableList<Channel> joinedChannels = new BindableList<Channel>();
@@ -168,7 +164,7 @@ namespace osu.Game.Online.Chat
         {
             ArgumentNullException.ThrowIfNull(user);
 
-            if (user.Id == api.LocalUser.Value.Id || WorkInProgress)
+            if (user.Id == api.LocalUser.Value.Id)
                 return;
 
             CurrentChannel.Value = JoinedChannels.FirstOrDefault(c => c.Type == ChannelType.PM && c.Users.Count == 1 && c.Users.Any(u => u.Id == user.Id))

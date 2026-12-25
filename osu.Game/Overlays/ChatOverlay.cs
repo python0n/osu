@@ -27,7 +27,6 @@ using osu.Game.Online.Chat;
 using osu.Game.Overlays.Chat;
 using osu.Game.Overlays.Chat.ChannelList;
 using osu.Game.Overlays.Chat.Listing;
-using osu.Game.Screens;
 
 namespace osu.Game.Overlays
 {
@@ -121,7 +120,6 @@ namespace osu.Game.Overlays
                         },
                         new OnlineViewContainer("Sign in to chat")
                         {
-                            Alpha = channelManager.WorkInProgress ? 0 : 1,
                             RelativeSizeAxes = Axes.Both,
                             Children = new Drawable[]
                             {
@@ -170,7 +168,6 @@ namespace osu.Game.Overlays
                                 },
                             }
                         },
-                        channelManager.WorkInProgress ? new ScreenWhiteBox.UnderConstructionMessage("Chat", "Work in progress") : Empty(),
                     }
                 }
             };
