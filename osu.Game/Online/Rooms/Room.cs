@@ -135,6 +135,15 @@ namespace osu.Game.Online.Rooms
         }
 
         /// <summary>
+        /// Whether players of osu!(stable) can join this room (only on TSG).
+        /// </summary>
+        public bool Shared
+        {
+            get => shared;
+            set => SetField(ref shared, value);
+        }
+
+        /// <summary>
         /// The current number of users in the room.
         /// </summary>
         public int ParticipantCount
@@ -312,6 +321,9 @@ namespace osu.Game.Online.Rooms
         [JsonProperty("max_participants")]
         private byte? maxParticipants;
 
+        [JsonProperty("shared")]
+        private bool shared;
+
         [JsonProperty("participant_count")]
         private int participantCount;
 
@@ -378,6 +390,7 @@ namespace osu.Game.Online.Rooms
             AutoStartDuration = room.Settings.AutoStartDuration;
             AutoSkip = room.Settings.AutoSkip;
             MaxParticipants = room.Settings.MaxParticipants;
+            Shared = room.Settings.Shared;
             Host = room.Host != null ? new APIUser { Id = room.Host.UserID } : null;
             Playlist = room.Playlist.Select(p => new PlaylistItem(p)).ToArray();
         }
@@ -402,6 +415,7 @@ namespace osu.Game.Online.Rooms
             HasPassword = other.HasPassword;
             Type = other.Type;
             MaxParticipants = other.MaxParticipants;
+            Shared = other.Shared;
             ParticipantCount = other.ParticipantCount;
             StartDate = other.StartDate;
             EndDate = other.EndDate;

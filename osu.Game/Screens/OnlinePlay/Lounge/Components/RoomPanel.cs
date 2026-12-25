@@ -464,6 +464,7 @@ namespace osu.Game.Screens.OnlinePlay.Lounge.Components
                 {
                     new MatchTypePill(Room),
                     new QueueModePill(Room),
+                    new SharedRoomPill(Room),
                 });
             }
 

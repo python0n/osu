@@ -419,6 +419,7 @@ namespace osu.Game.Online.Multiplayer
                 AutoStartDuration = autoStartDuration.GetOr(Room.Settings.AutoStartDuration),
                 AutoSkip = autoSkip.GetOr(Room.Settings.AutoSkip),
                 MaxParticipants = maxParticipants.GetOr(Room.Settings.MaxParticipants),
+                Shared = Room.Settings.Shared,
             });
         }
 
@@ -1012,6 +1013,7 @@ namespace osu.Game.Online.Multiplayer
             APIRoom.CurrentPlaylistItem = APIRoom.Playlist.Single(item => item.ID == settings.PlaylistItemId);
             APIRoom.AutoSkip = Room.Settings.AutoSkip;
             APIRoom.MaxParticipants = Room.Settings.MaxParticipants;
+            APIRoom.Shared = Room.Settings.Shared;
 
             SettingsChanged?.Invoke(settings);
             RoomUpdated?.Invoke();

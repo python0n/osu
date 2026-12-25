@@ -35,6 +35,12 @@ namespace osu.Game.Online.Multiplayer
         [Key(7)]
         public byte? MaxParticipants { get; set; }
 
+        /// <summary>
+        /// Whether players of osu!(stable) can join. Such a room is run by TSG in the way stable knows, only TSG has this.
+        /// </summary>
+        [Key(8)]
+        public bool Shared { get; set; }
+
         [IgnoreMember]
         public bool AutoStartEnabled => AutoStartDuration != TimeSpan.Zero;
 
@@ -51,6 +57,7 @@ namespace osu.Game.Online.Multiplayer
             AutoStartDuration = room.AutoStartDuration;
             AutoSkip = room.AutoSkip;
             MaxParticipants = room.MaxParticipants;
+            Shared = room.Shared;
         }
 
         public bool Equals(MultiplayerRoomSettings? other)
@@ -65,7 +72,8 @@ namespace osu.Game.Online.Multiplayer
                    && QueueMode == other.QueueMode
                    && AutoStartDuration == other.AutoStartDuration
                    && AutoSkip == other.AutoSkip
-                   && MaxParticipants == other.MaxParticipants;
+                   && MaxParticipants == other.MaxParticipants
+                   && Shared == other.Shared;
         }
 
         public override string ToString() => $"Name:{Name}"
@@ -75,6 +83,7 @@ namespace osu.Game.Online.Multiplayer
                                              + $" Queue:{QueueMode}"
                                              + $" Start:{AutoStartDuration}"
                                              + $" AutoSkip:{AutoSkip}"
-                                             + $" MaxParticipants:{MaxParticipants?.ToString() ?? "no limit"}";
+                                             + $" MaxParticipants:{MaxParticipants?.ToString() ?? "no limit"}"
+                                             + $" Shared:{Shared}";
     }
 }

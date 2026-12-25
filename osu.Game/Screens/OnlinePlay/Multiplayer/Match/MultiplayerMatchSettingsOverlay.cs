@@ -88,6 +88,11 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
             private Drawable playlistContainer = null!;
             private DrawableRoomPlaylist drawablePlaylist = null!;
             private RoundedButton selectBeatmapButton = null!;
+            private FormCheckBox sharedCheckbox = null!;
+            private Section sharedSection = null!;
+            private Section queueModeSection = null!;
+            private Section autoStartSection = null!;
+            private Section otherSection = null!;
 
             public MatchSettings(Room room)
             {
@@ -187,7 +192,7 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                                                                         },
                                                                     },
                                                                 },
-                                                                new Section("Queue mode")
+                                                                queueModeSection = new Section("Queue mode")
                                                                 {
                                                                     Child = new Container
                                                                     {
@@ -199,7 +204,7 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                                                                         }
                                                                     }
                                                                 },
-                                                                new Section("Auto start")
+                                                                autoStartSection = new Section("Auto start")
                                                                 {
                                                                     Child = new Container
                                                                     {
@@ -220,6 +225,14 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                                                             Padding = new MarginPadding { Left = FIELD_PADDING / 2 },
                                                             Children = new[]
                                                             {
+                                                                sharedSection = new Section("Stable")
+                                                                {
+                                                                    Child = sharedCheckbox = new FormCheckBox
+                                                                    {
+                                                                        Caption = "Shared with stable",
+                                                                        HintText = "Players of osu!(stable) see this room and can join it. It has up to 16 players, one map at a time and only mods which stable has.",
+                                                                    },
+                                                                },
                                                                 new Section("Player count")
                                                                 {
                                                                     Children = new Drawable[]
@@ -257,7 +270,7 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                                                                         LengthLimit = 40,
                                                                     },
                                                                 },
-                                                                new Section("Other")
+                                                                otherSection = new Section("Other")
                                                                 {
                                                                     Child = AutoSkipCheckbox = new OsuCheckbox
                                                                     {
@@ -373,6 +386,7 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                 updateRoomQueueMode();
                 updateRoomPassword();
                 updateRoomAutoSkip();
+                sharedCheckbox.Current.Value = room.Shared;
                 updateRoomMaxParticipants();
                 updateRoomAutoStartDuration();
                 updateRoomPlaylist();
@@ -459,13 +473,22 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
 
                 ApplyButton.Enabled.Value = room.Playlist.Count > 0 && NameField.Text.Length > 0 && !operationInProgress.Value;
                 playlistContainer.Alpha = room.RoomID == null ? 1 : 0;
+
+                // a room stays what it was created as, and stable does not have these
+                sharedSection.Alpha = room.RoomID == null ? 1 : 0;
+                queueModeSection.Alpha = autoStartSection.Alpha = otherSection.Alpha = isShared ? 0 : 1;
             }
+
+            private bool isShared => room.RoomID == null ? sharedCheckbox.Current.Value : room.Shared;
 
             private void apply()
             {
                 if (!ApplyButton.Enabled.Value)
                     return;
 
+                QueueMode queueMode = isShared ? QueueMode.HostOnly : QueueModeDropdown.Current.Value;
+                TimeSpan autoStartDuration = isShared ? TimeSpan.Zero : TimeSpan.FromSeconds((int)startModeDropdown.Current.Value);
+                bool autoSkip = !isShared && AutoSkipCheckbox.Current.Value;
                 byte? maxParticipants = maximumParticipantsCheckbox.Current.Value ? maximumParticipantsSliderBar.Current.Value : null;
 
                 ErrorText.FadeOut(50);
@@ -481,9 +504,9 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                               name: NameField.Text,
                               password: PasswordTextBox.Text,
                               matchType: TypePicker.Current.Value,
-                              queueMode: QueueModeDropdown.Current.Value,
-                              autoStartDuration: TimeSpan.FromSeconds((int)startModeDropdown.Current.Value),
-                              autoSkip: AutoSkipCheckbox.Current.Value,
+                              queueMode: queueMode,
+                              autoStartDuration: autoStartDuration,
+                              autoSkip: autoSkip,
                               maxParticipants: maxParticipants)
                           .ContinueWith(t => Schedule(() =>
                           {
@@ -498,9 +521,10 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                     room.Name = NameField.Text;
                     room.Password = PasswordTextBox.Text;
                     room.Type = TypePicker.Current.Value;
-                    room.QueueMode = QueueModeDropdown.Current.Value;
-                    room.AutoStartDuration = TimeSpan.FromSeconds((int)startModeDropdown.Current.Value);
-                    room.AutoSkip = AutoSkipCheckbox.Current.Value;
+                    room.QueueMode = queueMode;
+                    room.AutoStartDuration = autoStartDuration;
+                    room.AutoSkip = autoSkip;
+                    room.Shared = isShared;
                     room.Playlist = drawablePlaylist.Items.ToArray();
                     room.MaxParticipants = maxParticipants;
 

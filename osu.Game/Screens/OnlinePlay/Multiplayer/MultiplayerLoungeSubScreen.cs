@@ -100,6 +100,7 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer
         {
             Name = $"{api.LocalUser}'s awesome room",
             Type = MatchType.HeadToHead,
+            Shared = true, // most of the players are on stable
         };
 
         protected override OnlinePlaySubScreen CreateRoomSubScreen(Room room) => new MultiplayerMatchSubScreen(room);

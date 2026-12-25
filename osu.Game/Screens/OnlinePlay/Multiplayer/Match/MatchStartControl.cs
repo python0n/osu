@@ -200,7 +200,8 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
             int newCountReady = client.Room.Users.Count(u => u.Role == MultiplayerRoomUserRole.Player && u.State == MultiplayerUserState.Ready);
             int newCountTotal = client.Room.Users.Count(u => u.Role == MultiplayerRoomUserRole.Player && u.State != MultiplayerUserState.Spectating);
 
-            if ((!client.IsHost && !client.IsReferee) || client.Room.Settings.AutoStartEnabled || client.Room.State != MultiplayerRoomState.Open)
+            if ((!client.IsHost && !client.IsReferee) || client.Room.Settings.AutoStartEnabled || client.Room.Settings.Shared
+                || client.Room.State != MultiplayerRoomState.Open)
                 countdownButton.Hide();
             else
             {
