@@ -1,0 +1,92 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+using System.Collections.Generic;
+using System.Net.Http;
+using Newtonsoft.Json;
+using osu.Framework.IO.Network;
+using osu.Game.Online.API.Requests.Responses;
+
+namespace osu.Game.Online.API.Requests
+{
+    /// <summary>
+    /// TSG: the profile of the training center. With <c>ask</c> the website works it out again,
+    /// and it is <see cref="APITrainingProfile.Ready"/> in an answer to a later request.
+    /// </summary>
+    public class GetTrainingProfileRequest : APIRequest<APITrainingProfile>
+    {
+        public readonly bool Ask;
+
+        public GetTrainingProfileRequest(bool ask)
+        {
+            Ask = ask;
+        }
+
+        protected override string Target => Ask ? @"tsg/training?ask=true" : @"tsg/training";
+    }
+
+    /// <summary>
+    /// TSG: which replays from the computer of the player the server has already.
+    /// </summary>
+    public class GetTrainingPlaysRequest : APIRequest<GetTrainingPlaysRequest.KnownPlays>
+    {
+        protected override string Target => @"tsg/training/plays";
+
+        public class KnownPlays
+        {
+            /// <summary>The first 16 characters of their hashes.</summary>
+            [JsonProperty(@"replays")]
+            public HashSet<string> Replays = new HashSet<string>();
+        }
+    }
+
+    /// <summary>
+    /// TSG: numbers from replays on the computer of the player, at most 200 at once.
+    /// </summary>
+    public class PostTrainingPlaysRequest : APIRequest<PostTrainingPlaysRequest.Answer>
+    {
+        public readonly IReadOnlyList<APITrainingPlay> Plays;
+
+        public PostTrainingPlaysRequest(IReadOnlyList<APITrainingPlay> plays)
+        {
+            Plays = plays;
+        }
+
+        protected override WebRequest CreateWebRequest()
+        {
+            var req = base.CreateWebRequest();
+            req.Method = HttpMethod.Post;
+            req.ContentType = @"application/json";
+            req.Timeout = 30000;
+            req.AddRaw(JsonConvert.SerializeObject(new { plays = Plays }));
+            return req;
+        }
+
+        protected override string Target => @"tsg/training/plays";
+
+        public class Answer
+        {
+            [JsonProperty(@"saved")]
+            public int Saved;
+
+            /// <summary>Played on TSG, so the website had them already.</summary>
+            [JsonProperty(@"on_server")]
+            public int OnServer;
+        }
+    }
+
+    /// <summary>
+    /// TSG: removes everything sent with <see cref="PostTrainingPlaysRequest"/>.
+    /// </summary>
+    public class DeleteTrainingPlaysRequest : APIRequest
+    {
+        protected override WebRequest CreateWebRequest()
+        {
+            var req = base.CreateWebRequest();
+            req.Method = HttpMethod.Delete;
+            return req;
+        }
+
+        protected override string Target => @"tsg/training/plays";
+    }
+}

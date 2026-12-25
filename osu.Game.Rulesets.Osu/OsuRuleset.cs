@@ -36,6 +36,7 @@ using osu.Game.Rulesets.Osu.Skinning.Argon;
 using osu.Game.Rulesets.Osu.Skinning.Default;
 using osu.Game.Rulesets.Osu.Skinning.Legacy;
 using osu.Game.Rulesets.Osu.Statistics;
+using osu.Game.Rulesets.Osu.Training;
 using osu.Game.Rulesets.Osu.UI;
 using osu.Game.Rulesets.Replays.Types;
 using osu.Game.Rulesets.Scoring;
@@ -45,6 +46,7 @@ using osu.Game.Scoring;
 using osu.Game.Screens.Edit.Setup;
 using osu.Game.Screens.Ranking.Statistics;
 using osu.Game.Skinning;
+using osu.Game.Training;
 using osu.Game.Utils;
 using osuTK;
 
@@ -314,6 +316,8 @@ namespace osu.Game.Rulesets.Osu
         public override StableScoreCounter CreateStableScoreCounter(IBeatmap source, IBeatmap playable, IReadOnlyList<Mod> mods) => new OsuStableScoreCounter(this, source, mods);
 
         public override IConvertibleReplayFrame CreateConvertibleReplayFrame() => new OsuReplayFrame();
+
+        public override ITrainingMeasurer CreateTrainingMeasurer() => new OsuTrainingMeasurer();
 
         public override IRulesetConfigManager CreateConfig(SettingsStore? settings) => new OsuRulesetConfigManager(settings, RulesetInfo);
 

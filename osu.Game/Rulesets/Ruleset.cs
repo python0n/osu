@@ -33,6 +33,7 @@ using osu.Game.Scoring;
 using osu.Game.Screens.Edit.Setup;
 using osu.Game.Screens.Ranking.Statistics;
 using osu.Game.Skinning;
+using osu.Game.Training;
 using osu.Game.Users;
 using osuTK;
 
@@ -368,6 +369,11 @@ namespace osu.Game.Rulesets
         /// </summary>
         /// <returns>An empty frame for the current ruleset, or null if unsupported.</returns>
         public virtual IConvertibleReplayFrame? CreateConvertibleReplayFrame() => null;
+
+        /// <summary>
+        /// For the training center. Null when the ruleset has none.
+        /// </summary>
+        public virtual ITrainingMeasurer? CreateTrainingMeasurer() => null;
 
         /// <summary>
         /// Creates the statistics for a <see cref="ScoreInfo"/> to be displayed in the results screen.

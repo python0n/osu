@@ -1,0 +1,100 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+using System.Collections.Generic;
+using Newtonsoft.Json;
+
+namespace osu.Game.Online.API.Requests.Responses
+{
+    /// <summary>
+    /// TSG: what the website worked out for the training center.
+    /// </summary>
+    public class APITrainingProfile
+    {
+        /// <summary>Whether it already includes everything sent before it was asked for.</summary>
+        [JsonProperty(@"ready")]
+        public bool Ready;
+
+        /// <summary>Plays counted from the computer of the player.</summary>
+        [JsonProperty(@"imported")]
+        public int Imported;
+
+        [JsonProperty(@"profile")]
+        public TrainingNumbers? Profile;
+
+        public class TrainingNumbers
+        {
+            [JsonProperty(@"plays")]
+            public int Plays;
+
+            [JsonProperty(@"recentPlays")]
+            public int RecentPlays;
+
+            /// <summary>Empty when there are too few plays to say anything.</summary>
+            [JsonProperty(@"numbers")]
+            public List<Number> Numbers = new List<Number>();
+
+            [JsonProperty(@"tips")]
+            public List<Tip> Tips = new List<Tip>();
+        }
+
+        public class Number
+        {
+            [JsonProperty(@"key")]
+            public string Key = string.Empty;
+
+            [JsonProperty(@"value")]
+            public double Value;
+
+            /// <summary>What the middle player of the server has.</summary>
+            [JsonProperty(@"server")]
+            public double? Server;
+        }
+
+        public class Tip
+        {
+            [JsonProperty(@"key")]
+            public string Key = string.Empty;
+
+            [JsonProperty(@"value")]
+            public double Value;
+
+            [JsonProperty(@"goal")]
+            public double Goal;
+
+            [JsonProperty(@"once")]
+            public double Once;
+
+            [JsonProperty(@"more")]
+            public double More;
+        }
+    }
+
+    /// <summary>
+    /// TSG: one play counted by <see cref="osu.Game.Training.TrainingImporter"/>.
+    /// </summary>
+    public class APITrainingPlay
+    {
+        [JsonProperty(@"replay")]
+        public string Replay = string.Empty;
+
+        [JsonProperty(@"map_md5")]
+        public string BeatmapHash = string.Empty;
+
+        [JsonProperty(@"played_at")]
+        public long PlayedAt;
+
+        [JsonProperty(@"score")]
+        public int Score;
+
+        [JsonProperty(@"max_combo")]
+        public int MaxCombo;
+
+        [JsonProperty(@"misses")]
+        public int Misses;
+
+        /// <summary>Null for a play that can not be used, so that it is not counted again next time.</summary>
+        [JsonProperty(@"data")]
+        public string? Data;
+    }
+}

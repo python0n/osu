@@ -27,6 +27,7 @@ using osu.Game.Localisation;
 using osu.Game.Online.API;
 using osu.Game.Online.Rooms;
 using osu.Game.Overlays;
+using osu.Game.Screens.Training;
 using osuTK;
 using osuTK.Graphics;
 using osuTK.Input;
@@ -47,6 +48,7 @@ namespace osu.Game.Screens.Menu
         public Action? OnSolo;
         public Action? OnSettings;
         public Action? OnMultiplayer;
+        public Action? OnTraining;
         public Action? OnQuickPlay;
         public Action? OnRankedPlay;
         public Action? OnPlaylists;
@@ -154,6 +156,7 @@ namespace osu.Game.Screens.Menu
                 Padding = new MarginPadding { Left = WEDGE_WIDTH },
             });
             buttonsPlay.Add(new MainMenuButton(ButtonSystemStrings.Multi, @"button-default-select", OsuIcon.Online, new Color4(94, 63, 186, 255), onMultiplayer, Key.M));
+            buttonsPlay.Add(new MainMenuButton(@"training center", @"button-default-select", TrainingScreen.ICON, new Color4(54, 108, 178, 255), onTraining, Key.T));
             // TSG has no playlists, daily challenge, quick play or ranked play.
             buttonsPlay.ForEach(b => b.VisibleState = ButtonSystemState.Play);
 
@@ -216,6 +219,17 @@ namespace osu.Game.Screens.Menu
             }
 
             OnMultiplayer?.Invoke();
+        }
+
+        private void onTraining(MainMenuButton mainMenuButton, UIEvent uiEvent)
+        {
+            if (api.State.Value != APIState.Online)
+            {
+                loginOverlay?.Show();
+                return;
+            }
+
+            OnTraining?.Invoke();
         }
 
         private void onQuickPlay(MainMenuButton mainMenuButton, UIEvent uiEvent)
