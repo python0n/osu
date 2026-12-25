@@ -157,6 +157,35 @@ namespace osu.Game.Rulesets.Scoring.Legacy
             return total > 0 ? points / total : 1;
         }
 
+        /// <summary>
+        /// Where the grades of stable begin on a scale of accuracy, for a play with the given results.
+        /// In osu! and osu!taiko they depend on how many hits were 300s and on misses, so in every play they are somewhere else:
+        /// this is the accuracy it would have with just enough 300s for the grade, and the same mix of all the other hits.
+        /// </summary>
+        public static (double c, double b, double a, double s) AccuracyCutoffs(int rulesetId, IReadOnlyDictionary<HitResult, int> results)
+        {
+            switch (rulesetId)
+            {
+                case 2:
+                    return (0.85, 0.9, 0.94, 0.98);
+
+                case 3:
+                    return (0.7, 0.8, 0.9, 0.95);
+            }
+
+            (double points, double total, double good) = count(rulesetId, results);
+            // how much a hit other than a 300 was worth on average
+            double others = total > good ? (points - good) / (total - good) : 1 / 3.0;
+
+            // a play with a miss can't get an S, so its A goes on until the usual beginning of S
+            return results.GetValueOrDefault(HitResult.Miss) == 0
+                ? (accuracyWith(0.6), accuracyWith(0.7), accuracyWith(0.8), accuracyWith(0.9))
+                : (accuracyWith(0.6), accuracyWith(0.8), accuracyWith(0.9), Math.Max(0.97, accuracyWith(0.9) + 0.01));
+
+            // exactly at the beginning of a grade is still the lower one
+            double accuracyWith(double greats) => greats + (1 - greats) * others + 0.000001;
+        }
+
         /// <summary>The grade of a failed play does not change any more.</summary>
         public void Fail() => Rank.Value = ScoreRank.F;
 

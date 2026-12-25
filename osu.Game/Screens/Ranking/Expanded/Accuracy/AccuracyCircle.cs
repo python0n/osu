@@ -16,6 +16,7 @@ using osu.Game.Audio;
 using osu.Game.Graphics;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.Scoring.Legacy;
 using osu.Game.Scoring;
 using osu.Game.Skinning;
 using osuTK;
@@ -133,6 +134,11 @@ namespace osu.Game.Screens.Ranking.Expanded.Accuracy
             accuracyB = scoreProcessor.AccuracyCutoffFromRank(ScoreRank.B);
             accuracyC = scoreProcessor.AccuracyCutoffFromRank(ScoreRank.C);
             accuracyD = scoreProcessor.AccuracyCutoffFromRank(ScoreRank.D);
+
+            // TSG: grades are those of stable. When they are somewhere else than in lazer, so are they on the circle,
+            // otherwise it would point at a different grade than the one inside of it.
+            if (score.Rank != ScoreRank.F && !pointsAtRank())
+                (accuracyC, accuracyB, accuracyA, accuracyS) = StableScoreCounter.AccuracyCutoffs(score.Ruleset.OnlineID, score.Statistics);
 
             isFailedSDueToMisses = score.Accuracy >= accuracyS && score.Rank == ScoreRank.A;
         }
@@ -404,6 +410,32 @@ namespace osu.Game.Screens.Ranking.Expanded.Accuracy
                 rank = mod.AdjustRank(rank, score.Accuracy);
 
             return rank;
+        }
+
+        private bool pointsAtRank()
+        {
+            switch (score.Rank)
+            {
+                case ScoreRank.D:
+                    return score.Accuracy < accuracyC;
+
+                case ScoreRank.C:
+                    return score.Accuracy >= accuracyC && score.Accuracy < accuracyB;
+
+                case ScoreRank.B:
+                    return score.Accuracy >= accuracyB && score.Accuracy < accuracyA;
+
+                case ScoreRank.A:
+                    // above the beginning of S when it was lost to misses, there is an animation for that
+                    return score.Accuracy >= accuracyA;
+
+                case ScoreRank.S:
+                case ScoreRank.SH:
+                    return score.Accuracy >= accuracyS;
+
+                default:
+                    return true;
+            }
         }
 
         private double inverseEasing(Easing easing, double targetValue)

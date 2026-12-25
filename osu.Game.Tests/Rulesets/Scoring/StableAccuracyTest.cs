@@ -57,6 +57,37 @@ namespace osu.Game.Tests.Rulesets.Scoring
             Assert.That(counter.MaximumAccuracy.Value, Is.EqualTo(accuracy).Within(0.00001));
         }
 
+        /// <summary>The circle on the results screen has to point at the grade which is written inside of it.</summary>
+        [Test]
+        public void TestAccuracyIsWithinItsGrade([Values(0, 1)] int rulesetId)
+        {
+            var random = new Random(1);
+
+            for (int i = 0; i < 20000; i++)
+            {
+                double quality = random.NextDouble();
+                int great = random.Next(1, 2000), ok = random.Next((int)(great * quality) + 2), meh = rulesetId == 0 ? random.Next(ok / 4 + 1) : 0;
+                int miss = random.Next(2) == 0 ? 0 : random.Next(ok / 2 + 2);
+                var results = new Dictionary<HitResult, int> { [HitResult.Great] = great, [HitResult.Ok] = ok, [HitResult.Meh] = meh, [HitResult.Miss] = miss };
+
+                var counter = create(rulesetId);
+                counter.UpdateAccuracy(results, new Dictionary<HitResult, int> { [HitResult.Great] = great + ok + meh + miss });
+
+                if (counter.Rank.Value == ScoreRank.X)
+                    continue;
+
+                (double c, double b, double a, double s) = StableScoreCounter.AccuracyCutoffs(rulesetId, results);
+                double accuracy = counter.Accuracy.Value;
+                var pointed = accuracy >= s ? ScoreRank.S : accuracy >= a ? ScoreRank.A : accuracy >= b ? ScoreRank.B : accuracy >= c ? ScoreRank.C : ScoreRank.D;
+
+                Assert.That(c < b && b < a && a < s && s < 0.985, $"{great}/{ok}/{meh}/{miss}: {c} {b} {a} {s}");
+
+                // an S lost to misses or 50s has its own animation
+                if (pointed != ScoreRank.S || counter.Rank.Value != ScoreRank.A)
+                    Assert.That(pointed, Is.EqualTo(counter.Rank.Value), $"{great}/{ok}/{meh}/{miss}, {accuracy}");
+            }
+        }
+
         [Test]
         public void TestCatchAndMania()
         {

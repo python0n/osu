@@ -76,6 +76,19 @@ namespace osu.Game.Tests.Visual.Ranking
             addCircleStep(createScore(1, new CatchRuleset()));
         }
 
+        /// <summary>
+        /// TSG: a C of stable, in lazer this accuracy would be a B.
+        /// </summary>
+        [Test]
+        public void TestStableRank()
+        {
+            var score = createScore(0.8377, new OsuRuleset(), 22);
+            score.Accuracy = 0.8377;
+            score.Rank = ScoreRank.C;
+            score.Statistics = new Dictionary<HitResult, int> { [HitResult.Great] = 673, [HitResult.Ok] = 148, [HitResult.Meh] = 24, [HitResult.Miss] = 22 };
+            addCircleStep(score);
+        }
+
         private void addCircleStep(ScoreInfo score) => AddStep($"add panel ({score.DisplayAccuracy}, {score.Statistics.GetValueOrDefault(HitResult.Miss)} miss)", () =>
         {
             Children = new Drawable[]
