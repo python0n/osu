@@ -89,6 +89,8 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
             private DrawableRoomPlaylist drawablePlaylist = null!;
             private RoundedButton selectBeatmapButton = null!;
             private FormCheckBox sharedCheckbox = null!;
+            private OsuTextFlowContainer sharedProblem = null!;
+            private bool wantsShared;
             private Section sharedSection = null!;
             private Section queueModeSection = null!;
             private Section autoStartSection = null!;
@@ -227,10 +229,21 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                                                             {
                                                                 sharedSection = new Section("Stable")
                                                                 {
-                                                                    Child = sharedCheckbox = new FormCheckBox
+                                                                    Children = new Drawable[]
                                                                     {
-                                                                        Caption = "Shared with stable",
-                                                                        HintText = "Players of osu!(stable) see this room and can join it. It has up to 16 players, one map at a time and only mods which stable has.",
+                                                                        sharedCheckbox = new FormCheckBox
+                                                                        {
+                                                                            Caption = "Shared with stable",
+                                                                            HintText = "Players of osu!(stable) see this room and can join it. Turns off by itself when you choose something that only lazer has.",
+                                                                        },
+                                                                        sharedProblem = new OsuTextFlowContainer(t => t.Font = OsuFont.GetFont(size: 14))
+                                                                        {
+                                                                            RelativeSizeAxes = Axes.X,
+                                                                            AutoSizeAxes = Axes.Y,
+                                                                            Margin = new MarginPadding { Top = 5 },
+                                                                            Colour = colours.Yellow,
+                                                                            Alpha = 0,
+                                                                        },
                                                                     },
                                                                 },
                                                                 new Section("Player count")
@@ -395,6 +408,11 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                 {
                     maximumParticipantsSliderBar.Alpha = enabled.NewValue ? 1 : 0;
                 }, true);
+
+                QueueModeDropdown.Current.BindValueChanged(_ => updateShared());
+                startModeDropdown.Current.BindValueChanged(_ => updateShared());
+                AutoSkipCheckbox.Current.BindValueChanged(_ => updateShared());
+                updateShared();
             }
 
             private void onRoomPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -431,6 +449,7 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
 
                     case nameof(Room.Playlist):
                         updateRoomPlaylist();
+                        updateShared();
                         break;
                 }
             }
@@ -476,10 +495,37 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
 
                 // a room stays what it was created as, and stable does not have these
                 sharedSection.Alpha = room.RoomID == null ? 1 : 0;
-                queueModeSection.Alpha = autoStartSection.Alpha = otherSection.Alpha = isShared ? 0 : 1;
+                queueModeSection.Alpha = autoStartSection.Alpha = otherSection.Alpha = room.RoomID != null && room.Shared ? 0 : 1;
             }
 
             private bool isShared => room.RoomID == null ? sharedCheckbox.Current.Value : room.Shared;
+
+            /// <summary>
+            /// Something only lazer has turns sharing off, and taking it back returns to what the player wanted.
+            /// </summary>
+            private void updateShared()
+            {
+                if (room.RoomID != null)
+                    return;
+
+                string? problem = SharedRoomRules.FindProblem(room.Playlist, QueueModeDropdown.Current.Value,
+                    TimeSpan.FromSeconds((int)startModeDropdown.Current.Value), AutoSkipCheckbox.Current.Value);
+
+                if (problem != null && !sharedCheckbox.Current.Disabled)
+                {
+                    wantsShared = sharedCheckbox.Current.Value;
+                    sharedCheckbox.Current.Value = false;
+                    sharedCheckbox.Current.Disabled = true;
+                }
+                else if (problem == null && sharedCheckbox.Current.Disabled)
+                {
+                    sharedCheckbox.Current.Disabled = false;
+                    sharedCheckbox.Current.Value = wantsShared;
+                }
+
+                sharedProblem.Text = problem ?? string.Empty;
+                sharedProblem.Alpha = problem == null ? 0 : 1;
+            }
 
             private void apply()
             {

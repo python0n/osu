@@ -237,6 +237,10 @@ namespace osu.Game.Tests.Visual.Multiplayer
 
             AddUntilStep("wait for room open", () => this.ChildrenOfType<MultiplayerMatchSubScreen>().FirstOrDefault()?.IsLoaded == true);
             AddUntilStep("wait for join", () => MultiplayerClient.RoomJoined);
+
+            // TSG: with nothing changed by the player it is a room which stable can join
+            AddAssert("shared with stable", () => MultiplayerClient.ServerRoom!.Settings.Shared);
+            AddAssert("no freestyle", () => !MultiplayerClient.ServerRoom!.Playlist.Single().Freestyle);
         }
 
         [Test]

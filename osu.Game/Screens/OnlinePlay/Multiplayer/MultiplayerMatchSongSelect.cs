@@ -80,6 +80,7 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer
         {
             this.room = room;
             this.itemToEdit = itemToEdit;
+            freestyle.Value = !room.Shared; // stable does not have it
             initialItem = itemToEdit ?? room.Playlist.LastOrDefault();
 
             Padding = new MarginPadding { Horizontal = HORIZONTAL_OVERFLOW_PADDING };
@@ -313,20 +314,31 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer
                 }
             ]);
 
+            if (onlyStable)
+                buttons.RemoveAll(b => b is FooterButtonFreestyle);
+
             return buttons;
         }
+
+        /// <summary>
+        /// Whether stable is already in the room. Before it is created anything can be chosen, it will just not be shared then.
+        /// </summary>
+        private bool onlyStable => room.RoomID != null && room.Shared;
+
+        private bool fitsRoom(Mod mod) => !onlyStable || SharedRoomRules.HasMod(Ruleset.Value.OnlineID, mod.Acronym);
 
         /// <summary>
         /// Checks whether a given <see cref="Mod"/> is valid to be selected as a required mod.
         /// </summary>
         /// <param name="mod">The <see cref="Mod"/> to check.</param>
-        private bool isValidRequiredMod(Mod mod) => ModUtils.IsValidModForMatch(mod, true, room.Type, freestyle.Value);
+        private bool isValidRequiredMod(Mod mod) => ModUtils.IsValidModForMatch(mod, true, room.Type, freestyle.Value) && fitsRoom(mod);
 
         /// <summary>
         /// Checks whether a given <see cref="Mod"/> is valid to be selected as an allowed mod.
         /// </summary>
         /// <param name="mod">The <see cref="Mod"/> to check.</param>
         private bool isValidAllowedMod(Mod mod) => ModUtils.IsValidModForMatch(mod, false, room.Type, freestyle.Value)
+                                                   && fitsRoom(mod)
                                                    // Mod must not be contained in the required mods.
                                                    && Mods.Value.All(m => m.Acronym != mod.Acronym)
                                                    // Mod must be compatible with all the required mods.
