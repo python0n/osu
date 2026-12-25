@@ -961,13 +961,39 @@ namespace osu.Game.Screens.Select
             throw new InvalidOperationException();
         }
 
+        private static readonly HashSet<BeatmapInfo> empty_visible_beatmaps = [];
+
         private void updateVisibleBeatmaps(GroupedBeatmapSet groupedBeatmapSet, PanelBeatmapSet setPanel)
         {
-            HashSet<BeatmapInfo> visibleBeatmaps = [];
             if (grouping.SetItems.TryGetValue(groupedBeatmapSet, out var visibleItems))
-                visibleBeatmaps = visibleItems.Where(i => i.Model is GroupedBeatmap).Select(i => ((GroupedBeatmap)i.Model).Beatmap).ToHashSet();
+            {
+                int visibleCount = 0;
 
-            setPanel.VisibleBeatmaps.Value = visibleBeatmaps;
+                foreach (var item in visibleItems)
+                {
+                    if (item.Model is GroupedBeatmap)
+                        visibleCount++;
+                }
+
+                if (visibleCount == groupedBeatmapSet.BeatmapSet.Beatmaps.Count)
+                {
+                    setPanel.VisibleBeatmaps.Value = null;
+                    return;
+                }
+
+                var visibleBeatmaps = new HashSet<BeatmapInfo>(visibleCount);
+
+                foreach (var item in visibleItems)
+                {
+                    if (item.Model is GroupedBeatmap groupedBeatmap)
+                        visibleBeatmaps.Add(groupedBeatmap.Beatmap);
+                }
+
+                setPanel.VisibleBeatmaps.Value = visibleBeatmaps;
+                return;
+            }
+
+            setPanel.VisibleBeatmaps.Value = empty_visible_beatmaps;
         }
 
         #endregion

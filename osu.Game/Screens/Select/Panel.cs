@@ -290,19 +290,26 @@ namespace osu.Game.Screens.Select
             // This assumes a minimum depth of -2 (groups).
             selectionLayer.DepthLayer = -Item!.DepthLayer;
 
-            updateAccentColour();
+            updateAccentColour(updateState: false);
 
             updateXOffset(animated: false);
             updateSelectedState(animated: false);
 
-            this.FadeIn(DURATION, Easing.OutQuint);
+            if (carousel?.IsAbsoluteScrolling == true)
+            {
+                ClearTransforms(targetMember: nameof(Alpha));
+                Alpha = 1;
+            }
+            else
+                this.FadeIn(DURATION, Easing.OutQuint);
         }
 
         protected override void FreeAfterUse()
         {
             base.FreeAfterUse();
 
-            Hide();
+            ClearTransforms(targetMember: nameof(Alpha));
+            Alpha = 0;
 
             // Important to set this to null to handle reuse scenarios correctly, see `Item` implementation.
             item = null;
@@ -319,13 +326,14 @@ namespace osu.Game.Screens.Select
             return true;
         }
 
-        private void updateAccentColour()
+        private void updateAccentColour(bool updateState = true)
         {
             var backgroundColour = accentColour ?? Color4.White;
 
             selectionLayer.Colour = ColourInfo.GradientHorizontal(backgroundColour.Opacity(0), backgroundColour.Opacity(0.5f));
 
-            updateSelectedState(animated: false);
+            if (updateState)
+                updateSelectedState(animated: false);
         }
 
         private void updateSelectedState(bool animated = true)
@@ -333,33 +341,42 @@ namespace osu.Game.Screens.Select
             bool selectedOrExpanded = Expanded.Value || Selected.Value;
 
             var edgeEffectColour = accentColour ?? Color4Extensions.FromHex(@"4EBFFF");
+            var targetEdgeEffectColour = selectedOrExpanded ? edgeEffectColour.Opacity(0.8f) : Color4.Black.Opacity(0.2f);
 
-            if (selectedOrExpanded)
-            {
-                TopLevelContent.EdgeEffect = new EdgeEffectParameters
+            var edgeEffect = selectedOrExpanded
+                ? new EdgeEffectParameters
                 {
                     Type = EdgeEffectType.Shadow,
                     Radius = 2f,
                     Hollow = true,
-                };
-            }
-            else
-            {
-                TopLevelContent.EdgeEffect = new EdgeEffectParameters
+                }
+                : new EdgeEffectParameters
                 {
                     Type = EdgeEffectType.Shadow,
                     Radius = 4f,
                     Hollow = true,
                     Offset = new Vector2(0f, 1f),
                 };
+
+            if (animated)
+            {
+                TopLevelContent.EdgeEffect = edgeEffect;
+                TopLevelContent.FadeEdgeEffectTo(targetEdgeEffectColour, DURATION, Easing.OutQuint);
+
+                if (selectedOrExpanded)
+                    selectionLayer.FadeIn(100, Easing.OutQuint);
+                else
+                    selectionLayer.FadeOut(200, Easing.OutQuint);
             }
-
-            TopLevelContent.FadeEdgeEffectTo(selectedOrExpanded ? edgeEffectColour.Opacity(0.8f) : Color4.Black.Opacity(0.2f), animated ? DURATION : 0, Easing.OutQuint);
-
-            if (selectedOrExpanded)
-                selectionLayer.FadeIn(100, Easing.OutQuint);
             else
-                selectionLayer.FadeOut(200, Easing.OutQuint);
+            {
+                edgeEffect.Colour = targetEdgeEffectColour;
+                TopLevelContent.ClearTransforms(targetMember: nameof(TopLevelContent.EdgeEffect));
+                TopLevelContent.EdgeEffect = edgeEffect;
+
+                selectionLayer.ClearTransforms(targetMember: nameof(Alpha));
+                selectionLayer.Alpha = selectedOrExpanded ? 1 : 0;
+            }
         }
 
         private void updateXOffset(bool animated = true)
@@ -377,7 +394,13 @@ namespace osu.Game.Screens.Select
             if (!KeyboardSelected.Value)
                 x += active_x_offset;
 
-            TopLevelContent.MoveToX(x, animated ? DURATION : 0, Easing.OutQuint);
+            if (animated)
+                TopLevelContent.MoveToX(x, DURATION, Easing.OutQuint);
+            else
+            {
+                TopLevelContent.ClearTransforms(targetMember: nameof(X));
+                TopLevelContent.X = x;
+            }
         }
 
         protected override bool OnHover(HoverEvent e)
@@ -395,7 +418,10 @@ namespace osu.Game.Screens.Select
         protected override void Update()
         {
             base.Update();
-            contentPaddingContainer.Padding = contentPaddingContainer.Padding with { Left = iconContainer.DrawWidth };
+
+            float left = iconContainer.DrawWidth;
+            if (contentPaddingContainer.Padding.Left != left)
+                contentPaddingContainer.Padding = contentPaddingContainer.Padding with { Left = left };
         }
 
         public abstract MenuItem[]? ContextMenuItems { get; }

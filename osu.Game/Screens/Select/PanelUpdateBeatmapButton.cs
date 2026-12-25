@@ -129,8 +129,13 @@ namespace osu.Game.Screens.Select
 
         private void beatmapChanged()
         {
-            Alpha = beatmapSet?.AllBeatmapsUpToDate == false ? 1 : 0;
-            icon.Spin(4000, RotationDirection.Clockwise);
+            bool show = beatmapSet?.AllBeatmapsUpToDate == false;
+            Alpha = show ? 1 : 0;
+
+            if (show)
+                icon.Spin(4000, RotationDirection.Clockwise);
+            else
+                icon.ClearTransforms();
         }
 
         protected override bool OnHover(HoverEvent e)

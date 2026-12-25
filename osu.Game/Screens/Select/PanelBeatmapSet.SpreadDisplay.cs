@@ -2,7 +2,6 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System.Collections.Generic;
-using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Extensions.LocalisationExtensions;
@@ -54,11 +53,22 @@ namespace osu.Game.Screens.Select
             private FillFlowContainer flow = null!;
             private SpriteIcon icon = null!;
 
+            private readonly List<BeatmapInfo> matchingBeatmaps = new List<BeatmapInfo>();
+            private readonly Dictionary<int, Drawable> rulesetIconCache = new Dictionary<int, Drawable>();
+            private readonly List<Circle> circlePool = new List<Circle>();
+            private readonly List<OsuSpriteText> overflowTextPool = new List<OsuSpriteText>();
+
             public SpreadDisplay()
             {
                 AutoSizeAxes = Axes.X;
                 Height = 14;
                 Content.CornerRadius = 5;
+
+                Action = () =>
+                {
+                    if (BeatmapSet.Value != null && flow.Count > 0)
+                        songSelect?.ScopeToBeatmapSet(BeatmapSet.Value);
+                };
             }
 
             [BackgroundDependencyLoader]
@@ -103,9 +113,9 @@ namespace osu.Game.Screens.Select
             {
                 base.LoadComplete();
 
-                BeatmapSet.BindValueChanged(_ => updateBeatmapSet());
-                VisibleBeatmaps.BindValueChanged(_ => updateBeatmapSet());
-                showConvertedBeatmaps.BindValueChanged(_ => updateBeatmapSet(), true);
+                BeatmapSet.BindValueChanged(e => updateBeatmapSet(animated: e.OldValue != null));
+                VisibleBeatmaps.BindValueChanged(_ => updateBeatmapSet(animated: true));
+                showConvertedBeatmaps.BindValueChanged(_ => updateBeatmapSet(animated: true), true);
                 Expanded.BindValueChanged(_ => updateEnabled());
                 scopedBeatmapSet.BindValueChanged(_ => updateEnabled(), true);
                 scopedBeatmapSet.BindDisabledChanged(_ => updateEnabled(), true);
@@ -113,61 +123,89 @@ namespace osu.Game.Screens.Select
                 FinishTransforms(true);
             }
 
-            private void updateBeatmapSet()
+            private void updateBeatmapSet(bool animated)
             {
                 if (BeatmapSet.Value == null)
                 {
-                    this.FadeOut(transition_duration, Easing.OutQuint);
+                    ClearTransforms(targetMember: nameof(Alpha));
+                    Alpha = 0;
                     return;
                 }
 
-                flow.Clear();
+                flow.Clear(false);
 
                 const int max_difficulties_before_collapsing = 12;
 
-                var beatmaps = BeatmapSet.Value.Beatmaps
-                                         .Where(b => b.AllowGameplayWithRuleset(ruleset.Value, showConvertedBeatmaps.Value))
-                                         .ToList();
-                this.FadeTo(beatmaps.Count > 0 ? 1 : 0, transition_duration, Easing.OutQuint);
+                matchingBeatmaps.Clear();
+                var allBeatmaps = BeatmapSet.Value.Beatmaps;
+                var currentRuleset = ruleset.Value;
+                bool showConverted = showConvertedBeatmaps.Value;
 
-                if (beatmaps.Count == 0)
+                for (int i = 0; i < allBeatmaps.Count; i++)
+                {
+                    var beatmap = allBeatmaps[i];
+                    if (beatmap.AllowGameplayWithRuleset(currentRuleset, showConverted))
+                        matchingBeatmaps.Add(beatmap);
+                }
+
+                float targetAlpha = matchingBeatmaps.Count > 0 ? 1 : 0;
+
+                if (animated)
+                {
+                    if (Alpha != targetAlpha)
+                        this.FadeTo(targetAlpha, transition_duration, Easing.OutQuint);
+                }
+                else
+                {
+                    ClearTransforms(targetMember: nameof(Alpha));
+                    Alpha = targetAlpha;
+                }
+
+                if (matchingBeatmaps.Count == 0)
                     return;
 
-                bool showVisible = VisibleBeatmaps.Value == null || VisibleBeatmaps.Value?.Count <= max_difficulties_before_collapsing;
-                bool showHidden = beatmaps.Count <= max_difficulties_before_collapsing;
+                var visibleBeatmaps = VisibleBeatmaps.Value;
+                bool showVisible = (visibleBeatmaps?.Count ?? matchingBeatmaps.Count) <= max_difficulties_before_collapsing;
+                bool showHidden = matchingBeatmaps.Count <= max_difficulties_before_collapsing;
 
-                var beatmapsByRuleset = beatmaps.GroupBy(beatmap => beatmap.Ruleset.OnlineID).OrderBy(group => group.Key);
-
-                foreach (var rulesetGrouping in beatmapsByRuleset)
+                matchingBeatmaps.Sort(static (a, b) =>
                 {
-                    int rulesetId = rulesetGrouping.Key;
-                    var rulesetIcon = rulesets.GetRuleset(rulesetId)?.CreateInstance().CreateIcon() ?? new SpriteIcon { Icon = FontAwesome.Regular.QuestionCircle };
-                    flow.Add(rulesetIcon.With(i =>
-                    {
-                        i.Size = new Vector2(14);
-                        i.Anchor = i.Origin = Anchor.CentreLeft;
-                        i.Margin = new MarginPadding { Left = flow.Count > 0 ? 9 : 0 };
-                    }));
+                    int rulesetComparison = a.Ruleset.OnlineID.CompareTo(b.Ruleset.OnlineID);
+                    return rulesetComparison != 0 ? rulesetComparison : a.StarRating.CompareTo(b.StarRating);
+                });
+
+                int circleIndex = 0;
+                int textIndex = 0;
+                int groupStart = 0;
+
+                while (groupStart < matchingBeatmaps.Count)
+                {
+                    int rulesetId = matchingBeatmaps[groupStart].Ruleset.OnlineID;
+                    int groupEnd = groupStart + 1;
+
+                    while (groupEnd < matchingBeatmaps.Count && matchingBeatmaps[groupEnd].Ruleset.OnlineID == rulesetId)
+                        groupEnd++;
+
+                    var rulesetIcon = getRulesetIcon(rulesetId);
+                    rulesetIcon.Margin = new MarginPadding { Left = flow.Count > 0 ? 9 : 0 };
+                    flow.Add(rulesetIcon);
 
                     int overflowVisible = 0;
                     int overflowHidden = 0;
                     bool? lastBeatmapVisible = null;
 
-                    foreach (var beatmap in rulesetGrouping.OrderBy(beatmap => beatmap.StarRating))
+                    for (int i = groupStart; i < groupEnd; i++)
                     {
-                        bool visible = VisibleBeatmaps.Value?.Contains(beatmap) != false;
+                        var beatmap = matchingBeatmaps[i];
+                        bool visible = visibleBeatmaps?.Contains(beatmap) != false;
 
                         if ((visible && showVisible) || (!visible && showHidden))
                         {
-                            var circle = new Circle
-                            {
-                                Size = visible ? new Vector2(7, 12) : new Vector2(5, 10),
-                                Alpha = visible ? 1 : 0.5f,
-                                Anchor = Anchor.CentreLeft,
-                                Origin = Anchor.CentreLeft,
-                                Colour = colours.ForStarDifficulty(beatmap.StarRating),
-                                Margin = new MarginPadding { Left = lastBeatmapVisible != null && lastBeatmapVisible != visible ? 1 : 0 }
-                            };
+                            var circle = rentCircle(ref circleIndex);
+                            circle.Size = visible ? new Vector2(7, 12) : new Vector2(5, 10);
+                            circle.Alpha = visible ? 1 : 0.5f;
+                            circle.Colour = colours.ForStarDifficulty(beatmap.StarRating);
+                            circle.Margin = new MarginPadding { Left = lastBeatmapVisible != null && lastBeatmapVisible != visible ? 1 : 0 };
                             flow.Add(circle);
 
                             lastBeatmapVisible = visible;
@@ -183,30 +221,97 @@ namespace osu.Game.Screens.Select
 
                     if (overflowVisible > 0)
                     {
-                        flow.Add(new OsuSpriteText
-                        {
-                            Anchor = Anchor.CentreLeft,
-                            Origin = Anchor.CentreLeft,
-                            Font = OsuFont.Style.Caption2,
-                            Text = overflowVisible.ToLocalisableString(),
-                        });
+                        var text = rentOverflowText(ref textIndex);
+                        text.Text = overflowVisible.ToLocalisableString();
+                        text.Alpha = 1;
+                        flow.Add(text);
                     }
 
                     if (overflowHidden > 0)
                     {
-                        flow.Add(new OsuSpriteText
-                        {
-                            Anchor = Anchor.CentreLeft,
-                            Origin = Anchor.CentreLeft,
-                            Font = OsuFont.Style.Caption2,
-                            Text = LocalisableString.Interpolate($@"+{overflowHidden}"),
-                            Alpha = 0.7f,
-                        });
+                        var text = rentOverflowText(ref textIndex);
+                        text.Text = LocalisableString.Interpolate($@"+{overflowHidden}");
+                        text.Alpha = 0.7f;
+                        flow.Add(text);
                     }
+
+                    groupStart = groupEnd;
                 }
 
-                Action = () => songSelect?.ScopeToBeatmapSet(BeatmapSet.Value);
                 updateEnabled();
+            }
+
+            private Drawable getRulesetIcon(int rulesetId)
+            {
+                if (!rulesetIconCache.TryGetValue(rulesetId, out var rulesetIcon))
+                {
+                    rulesetIcon = rulesets.GetRuleset(rulesetId)?.CreateInstance().CreateIcon() ?? new SpriteIcon { Icon = FontAwesome.Regular.QuestionCircle };
+                    rulesetIcon.Size = new Vector2(14);
+                    rulesetIcon.Anchor = rulesetIcon.Origin = Anchor.CentreLeft;
+                    rulesetIconCache[rulesetId] = rulesetIcon;
+                }
+
+                return rulesetIcon;
+            }
+
+            private Circle rentCircle(ref int circleIndex)
+            {
+                if (circleIndex < circlePool.Count)
+                    return circlePool[circleIndex++];
+
+                var circle = new Circle
+                {
+                    Anchor = Anchor.CentreLeft,
+                    Origin = Anchor.CentreLeft,
+                };
+                circlePool.Add(circle);
+                circleIndex++;
+                return circle;
+            }
+
+            private OsuSpriteText rentOverflowText(ref int textIndex)
+            {
+                if (textIndex < overflowTextPool.Count)
+                    return overflowTextPool[textIndex++];
+
+                var text = new OsuSpriteText
+                {
+                    Anchor = Anchor.CentreLeft,
+                    Origin = Anchor.CentreLeft,
+                    Font = OsuFont.Style.Caption2,
+                };
+                overflowTextPool.Add(text);
+                textIndex++;
+                return text;
+            }
+
+            protected override void Dispose(bool isDisposing)
+            {
+                base.Dispose(isDisposing);
+
+                foreach (var cachedIcon in rulesetIconCache.Values)
+                {
+                    if (cachedIcon.Parent == null)
+                        cachedIcon.Dispose();
+                }
+
+                rulesetIconCache.Clear();
+
+                for (int i = 0; i < circlePool.Count; i++)
+                {
+                    if (circlePool[i].Parent == null)
+                        circlePool[i].Dispose();
+                }
+
+                circlePool.Clear();
+
+                for (int i = 0; i < overflowTextPool.Count; i++)
+                {
+                    if (overflowTextPool[i].Parent == null)
+                        overflowTextPool[i].Dispose();
+                }
+
+                overflowTextPool.Clear();
             }
 
             private void updateEnabled()

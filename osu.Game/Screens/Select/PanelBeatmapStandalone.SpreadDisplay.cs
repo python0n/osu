@@ -2,7 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
@@ -50,6 +50,9 @@ namespace osu.Game.Screens.Select
 
             private OsuSpriteText countText = null!;
             private SpriteIcon icon = null!;
+
+            private readonly List<double> otherStarDifficulties = new List<double>();
+            private readonly List<Circle> circlePool = new List<Circle>();
 
             public SpreadDisplay()
             {
@@ -155,15 +158,24 @@ namespace osu.Game.Screens.Select
                     return;
                 }
 
-                preceding.Clear();
-                succeeding.Clear();
+                preceding.Clear(false);
+                succeeding.Clear(false);
 
-                var otherStarDifficulties = Beatmap.Value.BeatmapSet!.Beatmaps
-                                                   .Except([Beatmap.Value])
-                                                   .Where(b => b.AllowGameplayWithRuleset(ruleset.Value, showConvertedBeatmaps.Value))
-                                                   .OrderBy(b => b.StarRating)
-                                                   .Select(b => b.StarRating)
-                                                   .ToList();
+                otherStarDifficulties.Clear();
+                var currentBeatmap = Beatmap.Value;
+                var allBeatmaps = currentBeatmap.BeatmapSet!.Beatmaps;
+                var currentRuleset = ruleset.Value;
+                bool showConverted = showConvertedBeatmaps.Value;
+
+                for (int i = 0; i < allBeatmaps.Count; i++)
+                {
+                    var b = allBeatmaps[i];
+                    if (!b.Equals(currentBeatmap) && b.AllowGameplayWithRuleset(currentRuleset, showConverted))
+                        otherStarDifficulties.Add(b.StarRating);
+                }
+
+                otherStarDifficulties.Sort();
+
                 this.FadeTo(otherStarDifficulties.Count > 0 ? 1 : 0, transition_duration, Easing.OutQuint);
 
                 if (otherStarDifficulties.Count == 0)
@@ -189,18 +201,33 @@ namespace osu.Game.Screens.Select
                     endIndex = Math.Clamp(startIndex + max_difficulties_total, 0, otherStarDifficulties.Count - 1);
                 }
 
+                int circleIndex = 0;
+
                 for (int i = startIndex; i <= endIndex; i++)
                 {
                     double otherStarDifficulty = otherStarDifficulties[i];
                     var target = otherStarDifficulty < StarDifficulty.Value.Stars ? preceding : succeeding;
 
-                    var circle = new Circle
+                    Circle circle;
+
+                    if (circleIndex < circlePool.Count)
                     {
-                        Size = new Vector2(5, 10),
-                        Anchor = Anchor.CentreLeft,
-                        Origin = Anchor.CentreLeft,
-                        Colour = colours.ForStarDifficulty(otherStarDifficulty)
-                    };
+                        circle = circlePool[circleIndex++];
+                    }
+                    else
+                    {
+                        circle = new Circle
+                        {
+                            Size = new Vector2(5, 10),
+                            Anchor = Anchor.CentreLeft,
+                            Origin = Anchor.CentreLeft,
+                        };
+                        circlePool.Add(circle);
+                        circleIndex++;
+                    }
+
+                    circle.Alpha = 1;
+                    circle.Colour = colours.ForStarDifficulty(otherStarDifficulty);
                     target.Add(circle);
                     target.SetLayoutPosition(circle, (float)otherStarDifficulty);
                 }
@@ -226,6 +253,19 @@ namespace osu.Game.Screens.Select
                         dot.Alpha = (1 + 4 * (float)(succeeding.Count - i) / succeeding.Count) / 5;
                     }
                 }
+            }
+
+            protected override void Dispose(bool isDisposing)
+            {
+                base.Dispose(isDisposing);
+
+                for (int i = 0; i < circlePool.Count; i++)
+                {
+                    if (circlePool[i].Parent == null)
+                        circlePool[i].Dispose();
+                }
+
+                circlePool.Clear();
             }
 
             protected override bool OnMouseDown(MouseDownEvent e)

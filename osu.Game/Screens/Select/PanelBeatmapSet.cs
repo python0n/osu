@@ -15,7 +15,6 @@ using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Graphics.UserInterface;
 using osu.Framework.Localisation;
-using osu.Framework.Threading;
 using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.Drawables;
 using osu.Game.Collections;
@@ -42,7 +41,8 @@ namespace osu.Game.Screens.Select
 
         private Box chevronBackground = null!;
         private PanelSetBackground setBackground = null!;
-        private ScheduledDelegate? scheduledBackgroundRetrieval;
+        private BeatmapSetInfo? pendingBackgroundBeatmapSet;
+        private double pendingBackgroundTime;
 
         private OsuSpriteText titleText = null!;
         private OsuSpriteText artistText = null!;
@@ -198,24 +198,55 @@ namespace osu.Game.Screens.Select
 
             var beatmapSet = groupedBeatmapSet.BeatmapSet;
 
-            scheduledBackgroundRetrieval?.Cancel();
-
             // Choice of background image matches BSS implementation (always uses the lowest `beatmap_id` from the set).
-            scheduledBackgroundRetrieval = Scheduler.AddDelayed(s => setBackground.Beatmap = beatmaps.GetWorkingBeatmap(s.Beatmaps.MinBy(b => b.OnlineID)), beatmapSet, 50);
+            pendingBackgroundBeatmapSet = beatmapSet;
+            pendingBackgroundTime = Time.Current + 50;
 
-            titleText.Text = new RomanisableString(beatmapSet.Metadata.TitleUnicode, beatmapSet.Metadata.Title);
-            artistText.Text = new RomanisableString(beatmapSet.Metadata.ArtistUnicode, beatmapSet.Metadata.Artist);
+            titleText.Text = createRomanisableText(beatmapSet.Metadata.TitleUnicode, beatmapSet.Metadata.Title);
+            artistText.Text = createRomanisableText(beatmapSet.Metadata.ArtistUnicode, beatmapSet.Metadata.Artist);
             updateButton.BeatmapSet = beatmapSet;
             statusPill.Status = beatmapSet.Status;
             spreadDisplay.BeatmapSet.Value = beatmapSet;
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+
+            if (pendingBackgroundBeatmapSet != null && Time.Current >= pendingBackgroundTime)
+            {
+                setBackground.Beatmap = beatmaps.GetWorkingBeatmap(getLowestOnlineIdBeatmap(pendingBackgroundBeatmapSet));
+                pendingBackgroundBeatmapSet = null;
+            }
+        }
+
+        private static LocalisableString createRomanisableText(string? unicode, string? romanised)
+            => string.IsNullOrEmpty(unicode) || string.Equals(unicode, romanised, StringComparison.Ordinal)
+                ? (romanised ?? string.Empty)
+                : new RomanisableString(unicode, romanised);
+
+        private static BeatmapInfo? getLowestOnlineIdBeatmap(BeatmapSetInfo beatmapSet)
+        {
+            var setBeatmaps = beatmapSet.Beatmaps;
+            if (setBeatmaps.Count == 0)
+                return null;
+
+            BeatmapInfo lowest = setBeatmaps[0];
+
+            for (int i = 1; i < setBeatmaps.Count; i++)
+            {
+                if (setBeatmaps[i].OnlineID < lowest.OnlineID)
+                    lowest = setBeatmaps[i];
+            }
+
+            return lowest;
         }
 
         protected override void OnItemCleared()
         {
             base.OnItemCleared();
 
-            scheduledBackgroundRetrieval?.Cancel();
-            scheduledBackgroundRetrieval = null;
+            pendingBackgroundBeatmapSet = null;
             setBackground.CancelPendingLoad();
         }
 
@@ -223,8 +254,7 @@ namespace osu.Game.Screens.Select
         {
             base.FreeAfterUse();
 
-            scheduledBackgroundRetrieval?.Cancel();
-            scheduledBackgroundRetrieval = null;
+            pendingBackgroundBeatmapSet = null;
             setBackground.Beatmap = null;
             updateButton.BeatmapSet = null;
             spreadDisplay.BeatmapSet.Value = null;

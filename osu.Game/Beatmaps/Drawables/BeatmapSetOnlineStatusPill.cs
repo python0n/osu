@@ -1,6 +1,7 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System.Collections.Concurrent;
 using osu.Framework.Allocation;
 using osu.Framework.Extensions;
 using osu.Framework.Extensions.LocalisationExtensions;
@@ -59,6 +60,8 @@ namespace osu.Game.Beatmaps.Drawables
         private readonly OsuSpriteText statusText;
         private readonly Box background;
 
+        private static readonly ConcurrentDictionary<BeatmapOnlineStatus, LocalisableString> status_text_cache = new ConcurrentDictionary<BeatmapOnlineStatus, LocalisableString>();
+
         private const double animation_duration = 400;
 
         [Resolved]
@@ -107,7 +110,14 @@ namespace osu.Game.Beatmaps.Drawables
 
             if (Status == BeatmapOnlineStatus.None && !ShowUnknownStatus)
             {
-                this.FadeOut(duration, Easing.OutQuint);
+                if (duration == 0)
+                {
+                    ClearTransforms();
+                    Alpha = 0;
+                }
+                else
+                    this.FadeOut(duration, Easing.OutQuint);
+
                 return;
             }
 
@@ -120,12 +130,17 @@ namespace osu.Game.Beatmaps.Drawables
                 AutoSizeEasing = Easing.OutQuint;
             }
 
-            this.FadeIn(duration, Easing.OutQuint);
-
             // Handle the case where transition from hidden to non-hidden may cause
             // a fade from a colour that doesn't make sense (due to not being able to see the previous colour).
-            if (Alpha == 0)
-                duration = 0;
+            double colourDuration = Alpha == 0 ? 0 : duration;
+
+            if (duration == 0)
+            {
+                ClearTransforms();
+                Alpha = 1;
+            }
+            else
+                this.FadeIn(duration, Easing.OutQuint);
 
             Color4 statusTextColour;
 
@@ -134,10 +149,22 @@ namespace osu.Game.Beatmaps.Drawables
             else
                 statusTextColour = status == BeatmapOnlineStatus.Graveyard ? colours.GreySeaFoamLight : Color4.Black;
 
-            statusText.FadeColour(statusTextColour, duration, Easing.OutQuint);
-            background.FadeColour(OsuColour.ForBeatmapSetOnlineStatus(Status) ?? colourProvider?.Light1 ?? colours.GreySeaFoamLighter, duration, Easing.OutQuint);
+            Color4 backgroundColour = OsuColour.ForBeatmapSetOnlineStatus(Status) ?? colourProvider?.Light1 ?? colours.GreySeaFoamLighter;
 
-            statusText.Text = Status.GetLocalisableDescription().ToUpper();
+            if (colourDuration == 0)
+            {
+                statusText.ClearTransforms();
+                statusText.Colour = statusTextColour;
+                background.ClearTransforms();
+                background.Colour = backgroundColour;
+            }
+            else
+            {
+                statusText.FadeColour(statusTextColour, colourDuration, Easing.OutQuint);
+                background.FadeColour(backgroundColour, colourDuration, Easing.OutQuint);
+            }
+
+            statusText.Text = status_text_cache.GetOrAdd(Status, static s => s.GetLocalisableDescription().ToUpper());
         }
 
         public LocalisableString TooltipText
