@@ -65,21 +65,36 @@ namespace osu.Game.Rulesets.Scoring.Legacy
             rulesetId = ruleset.RulesetInfo.OnlineID;
             silver = mods.WithoutUncountedCheats().Any(m => m is ModHidden or ModFlashlight || m.Acronym == "FI");
             DifficultyStars = peppyStars(source, ruleset.RulesetInfo.OnlineID);
-            ModMultiplier = ((ILegacyRuleset)ruleset).CreateLegacyScoreSimulator()
-                                                     .GetLegacyScoreMultiplier(mods, LegacyBeatmapConversionDifficultyInfo.FromBeatmap(source))
-                            * customSpeedFactor(ruleset, mods, LegacyBeatmapConversionDifficultyInfo.FromBeatmap(source));
+            ModMultiplier = multiplierOf((ILegacyRuleset)ruleset, mods, LegacyBeatmapConversionDifficultyInfo.FromBeatmap(source));
         }
+
+        /// <summary>
+        /// The score multiplier to show for a set of mods: the one which the server uses, or the one of lazer for mods which are not counted like in stable.
+        /// </summary>
+        /// <param name="ruleset">The ruleset being played.</param>
+        /// <param name="mods">Selected mods, or those of a finished play.</param>
+        /// <param name="beatmap">The map, in its original ruleset.</param>
+        public static double ShownMultiplier(Ruleset ruleset, IReadOnlyList<Mod> mods, IBeatmapInfo beatmap)
+        {
+            if (ruleset is ILegacyRuleset legacyRuleset && Supports(mods))
+                return multiplierOf(legacyRuleset, mods, LegacyBeatmapConversionDifficultyInfo.FromBeatmapInfo(beatmap));
+
+            return ruleset.CreateScoreMultiplierCalculator(new ScoreMultiplierContext(beatmap.Difficulty)).CalculateFor(mods);
+        }
+
+        private static double multiplierOf(ILegacyRuleset ruleset, IReadOnlyList<Mod> mods, LegacyBeatmapConversionDifficultyInfo difficulty)
+            => ruleset.CreateLegacyScoreSimulator().GetLegacyScoreMultiplier(mods, difficulty) * customSpeedFactor(ruleset, mods, difficulty);
 
         /// <summary>
         /// Stable knows DT only at 1.5x and HT only at 0.75x. At another speed the bonus or penalty is as big
         /// as the change of speed: DT at 1.25x gives half of the bonus. The same as in rules/LegacyScore.cs in tsg-lazer.
         /// </summary>
-        private static double customSpeedFactor(Ruleset ruleset, IReadOnlyList<Mod> mods, LegacyBeatmapConversionDifficultyInfo difficulty)
+        private static double customSpeedFactor(ILegacyRuleset ruleset, IReadOnlyList<Mod> mods, LegacyBeatmapConversionDifficultyInfo difficulty)
         {
             if (mods.OfType<ModRateAdjust>().FirstOrDefault() is not ModRateAdjust mod || mod.SpeedChange.IsDefault)
                 return 1;
 
-            double full = ((ILegacyRuleset)ruleset).CreateLegacyScoreSimulator().GetLegacyScoreMultiplier(new Mod[] { mod }, difficulty);
+            double full = ruleset.CreateLegacyScoreSimulator().GetLegacyScoreMultiplier(new Mod[] { mod }, difficulty);
             double wanted = 1 + (full - 1) * (mod.SpeedChange.Value - 1) / (mod.SpeedChange.Default - 1);
             return Math.Max(0.1, wanted) / full;
         }

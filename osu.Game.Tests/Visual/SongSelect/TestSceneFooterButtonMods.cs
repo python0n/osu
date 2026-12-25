@@ -71,19 +71,19 @@ namespace osu.Game.Tests.Visual.SongSelect
             AddStep("Set ruleset", () => footerButtonMods.Ruleset.Value = ruleset.RulesetInfo);
 
             AddStep(@"Add Hidden", () => changeMods(hiddenMod));
-            assertModsMultiplier(1.04);
+            assertModsMultiplier(1.06);
 
             var hardRockMod = new Mod[] { new OsuModHardRock() };
             AddStep(@"Add HardRock", () => changeMods(hardRockMod));
-            assertModsMultiplier(1.09);
+            assertModsMultiplier(1.06);
 
             var doubleTimeMod = new Mod[] { new OsuModDoubleTime() };
             AddStep(@"Add DoubleTime", () => changeMods(doubleTimeMod));
-            assertModsMultiplier(1.23);
+            assertModsMultiplier(1.12);
 
             var multipleIncrementMods = new Mod[] { new OsuModDoubleTime(), new OsuModHidden(), new OsuModHardRock() };
             AddStep(@"Add multiple Mods", () => changeMods(multipleIncrementMods));
-            assertModsMultiplier(1.23 * 1.04 * 1.09);
+            assertModsMultiplier(1.12 * 1.06 * 1.06);
         }
 
         [Test]
@@ -95,7 +95,7 @@ namespace osu.Game.Tests.Visual.SongSelect
             AddStep("Set ruleset", () => footerButtonMods.Ruleset.Value = ruleset.RulesetInfo);
 
             AddStep(@"Add Easy", () => changeMods(easyMod));
-            assertModsMultiplier(0.8);
+            assertModsMultiplier(0.5);
 
             var noFailMod = new Mod[] { new OsuModNoFail() };
             AddStep(@"Add NoFail", () => changeMods(noFailMod));
@@ -103,7 +103,7 @@ namespace osu.Game.Tests.Visual.SongSelect
 
             var multipleDecrementMods = new Mod[] { new OsuModEasy(), new OsuModNoFail() };
             AddStep(@"Add Multiple Mods", () => changeMods(multipleDecrementMods));
-            assertModsMultiplier(0.8 * 0.5);
+            assertModsMultiplier(0.5 * 0.5);
         }
 
         [Test]

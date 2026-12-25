@@ -10,7 +10,7 @@ namespace osu.Game.Rulesets.Mania.Mods
 {
     public class ManiaModHardRock : ModHardRock, IApplicableToHitObject
     {
-        public override bool Ranked => false;
+        public override bool Ranked => true; // TSG: like in stable
 
         public const double HIT_WINDOW_DIFFICULTY_MULTIPLIER = 1.4;
 

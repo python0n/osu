@@ -12,7 +12,7 @@ using osu.Game.Configuration;
 using osu.Game.Graphics.UserInterface;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
-using osu.Game.Rulesets.Scoring;
+using osu.Game.Rulesets.Scoring.Legacy;
 using osuTK;
 
 namespace osu.Game.Overlays.Mods
@@ -126,10 +126,7 @@ namespace osu.Game.Overlays.Mods
 
             if (rankingInformationDisplay != null && workingBeatmap != null)
             {
-                var scoreMultiplierCalculator = Ruleset.Value?.CreateInstance().CreateScoreMultiplierCalculator(new ScoreMultiplierContext(workingBeatmap.BeatmapInfo.Difficulty));
-                double multiplier = scoreMultiplierCalculator?.CalculateFor(ActiveMods.Value) ?? 1;
-
-                rankingInformationDisplay.ModMultiplier.Value = multiplier;
+                rankingInformationDisplay.ModMultiplier.Value = Ruleset.Value == null ? 1 : StableScoreCounter.ShownMultiplier(Ruleset.Value.CreateInstance(), ActiveMods.Value, workingBeatmap.BeatmapInfo);
                 rankingInformationDisplay.Ranked.Value = ActiveMods.Value.All(m => m.Ranked);
             }
 
