@@ -53,6 +53,11 @@ namespace osu.Game.Beatmaps
         /// </summary>
         private readonly Lock bindableUpdateLock = new Lock();
 
+        private const int timed_attributes_cache_capacity = 4;
+
+        private readonly Lock timedAttributesCacheLock = new Lock();
+        private readonly List<(TimedDifficultyCacheLookup Key, List<TimedDifficultyAttributes> Value)> timedAttributesCache = new List<(TimedDifficultyCacheLookup, List<TimedDifficultyAttributes>)>();
+
         private CancellationTokenSource trackedUpdateCancellationSource = new CancellationTokenSource();
 
         [Resolved]
@@ -106,6 +111,9 @@ namespace osu.Game.Beatmaps
         public void Invalidate(IBeatmapInfo oldBeatmap, IBeatmapInfo newBeatmap)
         {
             base.Invalidate(lookup => lookup.BeatmapInfo.Equals(oldBeatmap));
+
+            lock (timedAttributesCacheLock)
+                timedAttributesCache.RemoveAll(entry => entry.Key.Lookup.BeatmapInfo.Equals(oldBeatmap));
 
             lock (bindableUpdateLock)
             {
@@ -197,10 +205,75 @@ namespace osu.Game.Beatmaps
 
         public Task<List<TimedDifficultyAttributes>> GetTimedDifficultyAttributesAsync(IWorkingBeatmap beatmap, Ruleset ruleset, Mod[] mods, CancellationToken cancellationToken = default)
         {
-            return Task.Factory.StartNew(() => ruleset.CreateDifficultyCalculator(beatmap).CalculateTimed(mods, cancellationToken),
+            if (cancellationToken.IsCancellationRequested)
+                return Task.FromCanceled<List<TimedDifficultyAttributes>>(cancellationToken);
+
+            if (beatmap.BeatmapInfo is not BeatmapInfo beatmapInfo || beatmapInfo.ID == Guid.Empty || hasUnseededMod(mods))
+            {
+                return Task.Factory.StartNew(() => ruleset.CreateDifficultyCalculator(beatmap).CalculateTimed(mods, cancellationToken),
+                    cancellationToken,
+                    TaskCreationOptions.HideScheduler | TaskCreationOptions.RunContinuationsAsynchronously,
+                    updateScheduler);
+            }
+
+            var key = new TimedDifficultyCacheLookup(new DifficultyCacheLookup(beatmapInfo, ruleset.RulesetInfo, mods), beatmapInfo.Hash);
+
+            lock (timedAttributesCacheLock)
+            {
+                for (int i = 0; i < timedAttributesCache.Count; i++)
+                {
+                    if (!timedAttributesCache[i].Key.Equals(key))
+                        continue;
+
+                    var entry = timedAttributesCache[i];
+                    if (i != timedAttributesCache.Count - 1)
+                    {
+                        timedAttributesCache.RemoveAt(i);
+                        timedAttributesCache.Add(entry);
+                    }
+
+                    return Task.FromResult(entry.Value);
+                }
+            }
+
+            return Task.Factory.StartNew(() =>
+                {
+                    var result = ruleset.CreateDifficultyCalculator(beatmap).CalculateTimed(mods, cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    lock (timedAttributesCacheLock)
+                    {
+                        for (int i = 0; i < timedAttributesCache.Count; i++)
+                        {
+                            if (timedAttributesCache[i].Key.Equals(key))
+                            {
+                                timedAttributesCache.RemoveAt(i);
+                                break;
+                            }
+                        }
+
+                        if (timedAttributesCache.Count >= timed_attributes_cache_capacity)
+                            timedAttributesCache.RemoveAt(0);
+
+                        timedAttributesCache.Add((key, result));
+                    }
+
+                    return result;
+                },
                 cancellationToken,
                 TaskCreationOptions.HideScheduler | TaskCreationOptions.RunContinuationsAsynchronously,
                 updateScheduler);
+        }
+
+        private static bool hasUnseededMod(Mod[] mods)
+        {
+            for (int i = 0; i < mods.Length; i++)
+            {
+                if (mods[i] is IHasSeed { Seed.Value: null })
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -366,6 +439,26 @@ namespace osu.Game.Beatmaps
 
             cancelTrackedBindableUpdate();
             updateScheduler.Dispose();
+
+            lock (timedAttributesCacheLock)
+                timedAttributesCache.Clear();
+        }
+
+        private readonly struct TimedDifficultyCacheLookup : IEquatable<TimedDifficultyCacheLookup>
+        {
+            public readonly DifficultyCacheLookup Lookup;
+            public readonly string BeatmapHash;
+
+            public TimedDifficultyCacheLookup(DifficultyCacheLookup lookup, string beatmapHash)
+            {
+                Lookup = lookup;
+                BeatmapHash = beatmapHash;
+            }
+
+            public bool Equals(TimedDifficultyCacheLookup other)
+                => Lookup.Equals(other.Lookup) && string.Equals(BeatmapHash, other.BeatmapHash, StringComparison.Ordinal);
+
+            public override int GetHashCode() => HashCode.Combine(Lookup, BeatmapHash);
         }
 
         public readonly struct DifficultyCacheLookup : IEquatable<DifficultyCacheLookup>
