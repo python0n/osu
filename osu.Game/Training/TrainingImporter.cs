@@ -118,7 +118,7 @@ namespace osu.Game.Training
 
                         for (int i = 0; i < threads; i++)
                         {
-                            new Thread(() =>
+                            var thread = new Thread(() =>
                             {
                                 try
                                 {
@@ -140,7 +140,13 @@ namespace osu.Game.Training
                                 {
                                     if (Interlocked.Decrement(ref working) == 0) counted.CompleteAdding();
                                 }
-                            }) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = @"training import" }.Start();
+                            })
+                            {
+                                IsBackground = true,
+                                Priority = ThreadPriority.Lowest,
+                                Name = @"training import",
+                            };
+                            thread.Start();
                         }
 
                         var batch = new List<APITrainingPlay>();

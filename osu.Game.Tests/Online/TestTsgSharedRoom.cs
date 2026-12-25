@@ -69,7 +69,9 @@ namespace osu.Game.Tests.Online
 
             var item = new MultiplayerPlaylistItem
             {
-                BeatmapID = int.Parse(map[0]), BeatmapChecksum = map[1], AllowedMods = new[] { new APIMod { Acronym = "HD" } },
+                BeatmapID = int.Parse(map[0]),
+                BeatmapChecksum = map[1],
+                AllowedMods = new[] { new APIMod { Acronym = "HD" } },
             };
             var room = await hub.InvokeAsync<MultiplayerRoom>(nameof(IMultiplayerLoungeServer.CreateRoom), new MultiplayerRoom(0)
             {
