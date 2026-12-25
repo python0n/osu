@@ -91,11 +91,25 @@ namespace osu.Game.Online.Spectator
         public int[]? Pauses { get; set; }
 
         /// <summary>
+        /// TSG: the total score as it is counted in stable, so that somebody who begins watching in the middle of a play sees the right one.
+        /// </summary>
+        [Key(10)]
+        public long? StableScore { get; set; }
+
+        /// <summary>
+        /// TSG: whether the play is from stable. Such a header has no parts of sliders in <see cref="Statistics"/> and nothing for the score processor.
+        /// </summary>
+        [IgnoreMember]
+        [JsonIgnore]
+        public bool FromStable => StableScore != null && ScoreProcessorStatistics.MaximumBaseScore == 0;
+
+        /// <summary>
         /// Construct header summary information from a point-in-time reference to a score which is actively being played.
         /// </summary>
         /// <param name="score">The score for reference.</param>
         /// <param name="statistics">The score processor statistics for the current point in time.</param>
-        public FrameHeader(ScoreInfo score, ScoreProcessorStatistics statistics)
+        /// <param name="stableScore">The total score as it is counted in stable.</param>
+        public FrameHeader(ScoreInfo score, ScoreProcessorStatistics statistics, long? stableScore = null)
         {
             TotalScore = score.TotalScore;
             Accuracy = score.Accuracy;
@@ -106,6 +120,7 @@ namespace osu.Game.Online.Spectator
             Mods = score.APIMods.ToArray();
             TotalScoreWithoutMods = score.TotalScoreWithoutMods;
             Pauses = score.Pauses.ToArray();
+            StableScore = stableScore;
 
             ScoreProcessorStatistics = statistics;
         }
@@ -122,7 +137,8 @@ namespace osu.Game.Online.Spectator
             DateTimeOffset receivedTime,
             APIMod[] mods,
             long? totalScoreWithoutMods,
-            int[]? pauses)
+            int[]? pauses,
+            long? stableScore = null)
         {
             TotalScore = totalScore;
             Accuracy = accuracy;
@@ -134,6 +150,7 @@ namespace osu.Game.Online.Spectator
             Mods = mods;
             TotalScoreWithoutMods = totalScoreWithoutMods;
             Pauses = pauses;
+            StableScore = stableScore;
         }
     }
 }

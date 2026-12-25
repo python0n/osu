@@ -535,6 +535,25 @@ namespace osu.Game.Rulesets.Scoring
 
         public override void ResetFromReplayFrame(ReplayFrame frame)
         {
+            if (frame.Header?.StableScore is long stableScore)
+            {
+                StableScore?.SetTo(stableScore, frame.Header.Combo);
+
+                if (frame.Header.FromStable)
+                {
+                    // only the numbers on the screen, how much of the map was played is known from the frames.
+                    Combo.Value = frame.Header.Combo;
+                    HighestCombo.Value = frame.Header.MaxCombo;
+
+                    foreach ((HitResult result, int count) in frame.Header.Statistics)
+                        ScoreResultCounts[result] = count;
+
+                    updateScore();
+                    OnResetFromReplayFrame?.Invoke();
+                    return;
+                }
+            }
+
             base.ResetFromReplayFrame(frame);
 
             if (frame.Header == null)

@@ -109,6 +109,14 @@ namespace osu.Game.Rulesets.Scoring.Legacy
             update();
         }
 
+        /// <summary>For a play which is being watched: what its player has at the moment.</summary>
+        public void SetTo(long score, int combo)
+        {
+            history.Clear();
+            (Score, Combo) = (score, combo);
+            update();
+        }
+
         /// <summary>
         /// Counts accuracy and grade. The same as in rules/Conversion.cs in tsg-lazer.
         /// </summary>

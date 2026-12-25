@@ -139,6 +139,11 @@ namespace osu.Game.Rulesets.Scoring
         }
 
         /// <summary>
+        /// TSG: ends the play although some objects were never judged, because they had passed before somebody began to watch.
+        /// </summary>
+        public void SkipRemaining() => JudgedHits = MaxHits;
+
+        /// <summary>
         /// Simulates an autoplay of the <see cref="IBeatmap"/> to determine scoring values.
         /// </summary>
         /// <remarks>This provided temporarily. DO NOT USE.</remarks>
