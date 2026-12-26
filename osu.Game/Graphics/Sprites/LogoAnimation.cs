@@ -23,7 +23,7 @@ namespace osu.Game.Graphics.Sprites
         [BackgroundDependencyLoader]
         private void load(ShaderManager shaders)
         {
-            TextureShader = shaders.Load(@"LogoAnimation", @"LogoAnimation");
+            TextureShader = shaders.Load(@"LogoAnimation", @"TsgLogoAnimation");
         }
 
         private float animationProgress;

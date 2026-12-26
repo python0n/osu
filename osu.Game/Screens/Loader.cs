@@ -99,11 +99,25 @@ namespace osu.Game.Screens
             if (spinner.State.Value == Visibility.Visible)
             {
                 spinner.Hide();
-                Scheduler.AddDelayed(() => this.Push(loadableScreen), LoadingSpinner.TRANSITION_DURATION);
+                Scheduler.AddDelayed(showLoadableScreen, LoadingSpinner.TRANSITION_DURATION);
             }
             else
+                showLoadableScreen();
+        }
+
+        private void showLoadableScreen()
+        {
+            bool delayed = false;
+            BeforeLoadableScreen(ref delayed);
+
+            if (!delayed)
                 this.Push(loadableScreen);
         }
+
+        /// <summary>
+        /// For builds which want to do something first. They have to push <see cref="loadableScreen"/> themselves when it is delayed.
+        /// </summary>
+        partial void BeforeLoadableScreen(ref bool delayed);
 
         [BackgroundDependencyLoader]
         private void load(OsuConfigManager config)
@@ -136,7 +150,7 @@ namespace osu.Game.Screens
                 loadTargets.Add(manager.Load(VertexShaderDescriptor.TEXTURE_2, @"HueSelectorBackground"));
                 loadTargets.Add(manager.Load(VertexShaderDescriptor.TEXTURE_2, "Path"));
                 loadTargets.Add(manager.Load("PathPrepass", "PathPrepass"));
-                loadTargets.Add(manager.Load(@"LogoAnimation", @"LogoAnimation"));
+                loadTargets.Add(manager.Load(@"LogoAnimation", @"TsgLogoAnimation"));
 
                 // Ruleset local shader usage (should probably move somewhere else).
                 loadTargets.Add(manager.Load(VertexShaderDescriptor.TEXTURE_2, @"SpinnerGlow"));
