@@ -11,10 +11,6 @@ namespace osu.Game.Online.API.Requests.Responses
     /// </summary>
     public class APITrainingPlan
     {
-        /// <summary>The maps are chosen around this difficulty.</summary>
-        [JsonProperty(@"stars")]
-        public double Stars;
-
         [JsonProperty(@"tasks")]
         public List<Task> Tasks = new List<Task>();
 
@@ -37,6 +33,14 @@ namespace osu.Game.Online.API.Requests.Responses
 
             [JsonProperty(@"ticked")]
             public bool Ticked;
+
+            /// <summary>The maps are chosen around this difficulty.</summary>
+            [JsonProperty(@"stars")]
+            public double Stars;
+
+            /// <summary>And with streams around this speed, null when it does not matter.</summary>
+            [JsonProperty(@"bpm_maps")]
+            public int? BPM;
 
             [JsonProperty(@"maps")]
             public List<Map> Maps = new List<Map>();

@@ -11,6 +11,7 @@ using osu.Framework.Localisation;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Localisation;
 using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Overlays;
@@ -25,6 +26,9 @@ namespace osu.Game.Screens.Training
     {
         public Action<APITrainingPlan.Map>? PlayMap;
         public Action<bool>? Ticked;
+
+        /// <summary>Asks for other maps of this exercise: how much harder, how many lists further.</summary>
+        public Action<int, int>? Change;
 
         /// <summary>Null for a tip which is not an exercise, and until the plan comes.</summary>
         public readonly APITrainingPlan.Task? Task;
@@ -142,6 +146,7 @@ namespace osu.Game.Screens.Training
             else
                 maps.Child = TrainingSection.CreateText(TsgText.Of(@"There are no fitting maps right now. Try easier or harder ones."), 14);
             flow.Add(maps);
+            flow.Add(createButtons(colours));
 
             TrainingTick tick;
             AddInternal(tick = new TrainingTick { Removable = Task.Amount < Task.Goal });
@@ -153,6 +158,40 @@ namespace osu.Game.Screens.Training
                 tick.Done.Toggle();
                 Task.Ticked = tick.Done.Value;
                 Ticked?.Invoke(tick.Done.Value);
+            };
+        }
+
+        private Drawable createButtons(OverlayColourProvider colours)
+        {
+            bool speed = Task!.BPM != null;
+
+            return new FillFlowContainer
+            {
+                RelativeSizeAxes = Axes.X,
+                AutoSizeAxes = Axes.Y,
+                Spacing = new Vector2(8),
+                Margin = new MarginPadding { Top = 4 },
+                Children = new Drawable[]
+                {
+                    button(speed ? @"Slower" : @"Easier", -1, 0),
+                    button(speed ? @"Faster" : @"Harder", 1, 0),
+                    button(@"Other maps", 0, 1),
+                    new OsuSpriteText
+                    {
+                        Text = Task.BPM is int bpm ? TsgText.Of(@"Around {0} BPM and {1:0.0} stars", bpm, Task.Stars) : TsgText.Of(@"Maps around {0:0.0} stars", Task.Stars),
+                        Font = OsuFont.Default.With(size: 14),
+                        Colour = colours.Content2,
+                        Margin = new MarginPadding { Top = 8, Left = 6 },
+                    },
+                }
+            };
+
+            RoundedButton button(string text, int harder, int next) => new RoundedButton
+            {
+                Width = 120,
+                Height = 30,
+                Text = TsgText.Of(text),
+                Action = () => Change?.Invoke(harder, next),
             };
         }
     }

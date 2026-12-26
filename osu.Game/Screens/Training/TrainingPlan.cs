@@ -11,7 +11,6 @@ using osu.Framework.Graphics.Shapes;
 using osu.Framework.Graphics.Sprites;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
-using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Localisation;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests;
@@ -37,12 +36,9 @@ namespace osu.Game.Screens.Training
         private Container finished = null!;
         private Box flash = null!;
         private FillFlowContainer exercises = null!;
-        private OsuSpriteText stars = null!;
-        private Drawable buttons = null!;
 
         private IReadOnlyList<APITrainingProfile.Tip> tips = Array.Empty<APITrainingProfile.Tip>();
-        private int harder;
-        private int seed;
+        private readonly Dictionary<string, (int Harder, int Seed)> changes = new Dictionary<string, (int, int)>();
         private int question;
 
         public TrainingPlan()
@@ -91,34 +87,16 @@ namespace osu.Game.Screens.Training
                     }
                 },
                 exercises = TrainingSection.CreateFlow(18),
-                buttons = new FillFlowContainer
-                {
-                    RelativeSizeAxes = Axes.X,
-                    AutoSizeAxes = Axes.Y,
-                    Spacing = new Vector2(10),
-                    Alpha = 0,
-                    Children = new Drawable[]
-                    {
-                        createButton(@"Easier", () => harder = Math.Max(-10, harder - 1)),
-                        createButton(@"Harder", () => harder = Math.Min(10, harder + 1)),
-                        createButton(@"Other maps", () => seed = (seed + 1) % 1_000_000),
-                        stars = new OsuSpriteText { Font = OsuFont.Default.With(size: 15), Colour = colours.Content2, Margin = new MarginPadding { Top = 12, Left = 6 } },
-                    }
-                },
             };
             InternalChild = flow;
         }
 
-        private Drawable createButton(string text, Action change) => new RoundedButton
+        private void change(string key, int moreHarder, int nextMaps)
         {
-            Width = 150,
-            Text = TsgText.Of(text),
-            Action = () =>
-            {
-                change();
-                Refresh();
-            },
-        };
+            var (harder, seed) = changes.GetValueOrDefault(key);
+            changes[key] = (Math.Clamp(harder + moreHarder, -10, 10), (seed + nextMaps) % 1_000_000);
+            Refresh();
+        }
 
         public void Show(IReadOnlyList<APITrainingProfile.Tip> newTips)
         {
@@ -135,7 +113,7 @@ namespace osu.Game.Screens.Training
             if (tips.Count == 0) return;
 
             int current = ++question;
-            var request = new GetTrainingPlanRequest(harder, seed);
+            var request = new GetTrainingPlanRequest(new Dictionary<string, (int, int)>(changes));
             request.Success += plan =>
             {
                 if (current == question) show(plan);
@@ -158,13 +136,12 @@ namespace osu.Game.Screens.Training
                 {
                     PlayMap = map => PlayMap?.Invoke(map),
                     Ticked = done => tick(key, done),
+                    Change = (harder, next) => change(key, harder, next),
                 };
                 if (exercise.Known) shown.Add(exercise);
             }
 
             exercises.Children = shown;
-            buttons.FadeTo(plan?.Tasks.Count > 0 ? 1 : 0, 200);
-            if (plan != null) stars.Text = TsgText.Of(@"Maps around {0:0.0} stars", plan.Stars);
             updateFinished();
         }
 

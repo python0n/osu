@@ -30,6 +30,7 @@ namespace osu.Game.Tests.Visual.Training
 
         private readonly List<string> ticks = new List<string>();
         private readonly List<GetTrainingPracticeRequest> practice = new List<GetTrainingPracticeRequest>();
+        private readonly List<GetTrainingPlanRequest> plans = new List<GetTrainingPlanRequest>();
         private int requests;
 
         [BackgroundDependencyLoader]
@@ -105,13 +106,12 @@ namespace osu.Game.Tests.Visual.Training
                 },
             }, new APITrainingPlan
             {
-                Stars = 5.5,
                 Tasks = new List<APITrainingPlan.Task>
                 {
                     new APITrainingPlan.Task { Key = @"reach", Unit = @"minutes", Goal = 10, Amount = 12 },
                     new APITrainingPlan.Task
                     {
-                        Key = @"small", Unit = @"minutes", Goal = 15, Amount = 3,
+                        Key = @"small", Unit = @"minutes", Goal = 15, Amount = 3, Stars = 4.5,
                         Maps = new List<APITrainingPlan.Map> { new APITrainingPlan.Map { ID = 1, SetID = 1, Artist = @"artist", Title = @"title", DifficultyName = @"hard", Stars = 4.5 } },
                     },
                 },
@@ -120,6 +120,12 @@ namespace osu.Game.Tests.Visual.Training
             AddAssert("three tips", () => Stack.ChildrenOfType<TrainingExercise>().Count(), () => Is.EqualTo(3));
             AddAssert("played enough of the first", () => Stack.ChildrenOfType<TrainingTick>().Select(t => t.Done.Value), () => Is.EqualTo(new[] { true, false }));
             AddUntilStep("map shown", () => shown(@"artist - title [hard]"));
+            AddAssert("around its own stars", () => shown(@"Maps around 4.5 stars"));
+            AddStep("other maps of small circles", () => press(@"small", @"Other maps"));
+            AddAssert("only these change", () => plans.Last().Changes, () => Is.EquivalentTo(new Dictionary<string, (int, int)> { [@"small"] = (0, 1) }));
+            AddStep("harder jumps", () => press(@"reach", @"Harder"));
+            AddStep("other small circles again", () => press(@"small", @"Other maps"));
+            AddAssert("each on its own", () => plans.Last().Changes, () => Is.EquivalentTo(new Dictionary<string, (int, int)> { [@"small"] = (0, 2), [@"reach"] = (1, 0) }));
             AddUntilStep("periods shown", () => shown(@"07.2024 - 10.2024"));
             AddAssert("plan not done", () => !shown(@"The plan is done. Now go and play what you like."));
             AddStep("tick all", () => Stack.ChildrenOfType<TrainingTick>().ForEach(t => t.TriggerClick()));
@@ -127,6 +133,9 @@ namespace osu.Game.Tests.Visual.Training
             AddUntilStep("plan done", () => shown(@"The plan is done. Now go and play what you like."));
             AddStep("take it back", () => Stack.ChildrenOfType<TrainingTick>().Last().TriggerClick());
             AddUntilStep("not done again", () => !shown(@"The plan is done. Now go and play what you like."));
+
+            void press(string task, string text) => Stack.ChildrenOfType<TrainingExercise>().Single(e => e.Task?.Key == task)
+                                                         .ChildrenOfType<RoundedButton>().Single(b => b.Text.ToString() == text).TriggerClick();
         }
 
         [Test]
@@ -201,10 +210,12 @@ namespace osu.Game.Tests.Visual.Training
                 requests = 0;
                 ticks.Clear();
                 practice.Clear();
+                plans.Clear();
                 ((DummyAPIAccess)API).HandleRequest = r =>
                 {
                     if (r is GetTrainingPlanRequest planRequest)
                     {
+                        plans.Add(planRequest);
                         planRequest.TriggerSuccess(plan ?? new APITrainingPlan());
                         return true;
                     }

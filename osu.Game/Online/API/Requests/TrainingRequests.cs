@@ -31,18 +31,18 @@ namespace osu.Game.Online.API.Requests
     /// </summary>
     public class GetTrainingPlanRequest : APIRequest<APITrainingPlan>
     {
-        private readonly int harder;
-        private readonly int seed;
+        public readonly IReadOnlyDictionary<string, (int Harder, int Seed)> Changes;
 
-        /// <param name="harder">From -10 to 10: how much harder than usual the maps should be.</param>
-        /// <param name="seed">Another number gives other maps.</param>
-        public GetTrainingPlanRequest(int harder, int seed)
+        /// <param name="changes">
+        /// Exercises with other maps than the usual ones: from -10 to 10 how much harder they should be,
+        /// and a number which gives the next maps of the day.
+        /// </param>
+        public GetTrainingPlanRequest(IReadOnlyDictionary<string, (int Harder, int Seed)> changes)
         {
-            this.harder = harder;
-            this.seed = seed;
+            Changes = changes;
         }
 
-        protected override string Target => $@"tsg/training/plan?harder={harder}&seed={seed}";
+        protected override string Target => $@"tsg/training/plan?{string.Join('&', Changes.Select(c => $@"change={c.Key}:{c.Value.Harder}:{c.Value.Seed}"))}";
     }
 
     /// <summary>
