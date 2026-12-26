@@ -20,6 +20,7 @@ using osu.Game.Scoring;
 using osu.Game.Screens.Select;
 using osu.Game.Screens.Select.Filter;
 using osu.Game.Tests.Resources;
+using WebCommonStrings = osu.Game.Resources.Localisation.Web.CommonStrings;
 
 namespace osu.Game.Tests.Visual.SongSelect
 {
@@ -66,6 +67,21 @@ namespace osu.Game.Tests.Visual.SongSelect
             assertGroupPresent("My Collection #2", () => new[] { beatmapSets[1] });
             assertGroupPresent("Not in collection", () => new[] { beatmapSets[2] });
             assertGroupsCount(3);
+        }
+
+        [Test]
+        public void TestMapCanBeDeletedFromSingleDifficulty()
+        {
+            ImportBeatmapForRuleset(0);
+
+            LoadSongSelect();
+            GroupBy(GroupMode.Difficulty);
+            WaitForFiltering();
+
+            AddUntilStep("difficulties shown", () => this.ChildrenOfType<PanelBeatmapStandalone>().Any(p => p.IsPresent && p.Item != null));
+            AddStep("choose delete", () => this.ChildrenOfType<PanelBeatmapStandalone>().First(p => p.IsPresent && p.Item != null)
+                                               .ContextMenuItems!.Single(i => i.Text.Value.ToString() == WebCommonStrings.ButtonsDelete.ToString()).Action.Value());
+            AddUntilStep("asked first", () => this.ChildrenOfType<BeatmapDeleteDialog>().Any());
         }
 
         [Test]

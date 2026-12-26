@@ -20,6 +20,7 @@ using osu.Game.Graphics;
 using osu.Game.Graphics.Carousel;
 using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Graphics.UserInterface;
 using osu.Game.Online.API;
 using osu.Game.Overlays;
 using osu.Game.Resources.Localisation.Web;
@@ -342,6 +343,10 @@ namespace osu.Game.Screens.Select
                 // there is no panel of the whole map to click when difficulties are shown separately.
                 if (songSelect is SoloSongSelect && beatmap.BeatmapSet != null)
                     items.AddRange(MapStatusMenuItem.ForSet(beatmap.BeatmapSet, api, realm, notifications));
+
+                // the same goes for deleting, which removes all difficulties of the map.
+                if (songSelect != null && beatmap.BeatmapSet != null)
+                    items.Add(new OsuMenuItem(CommonStrings.ButtonsDelete, MenuItemType.Destructive, () => songSelect.Delete(beatmap.BeatmapSet)));
 
                 return items.ToArray();
             }

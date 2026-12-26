@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Linq;
 using osu.Framework.Logging;
 using osu.Game.Database;
 using osu.Game.Online.API;
@@ -66,6 +67,37 @@ namespace osu.Game.Beatmaps
 
             Logger.Log($"Found the lost online ID of {beatmap}: {online.OnlineID}", LoggingTarget.Database);
             return online;
+        }
+
+        /// <summary>
+        /// Finds the current version of a difficulty whose file is too old for the server to know.
+        /// Only looks inside of the same map, and only at a difficulty with the same name by the same mapper.
+        /// </summary>
+        public static APIBeatmap? FindNewerVersion(BeatmapInfo beatmap, APIBeatmapSet onlineSet)
+        {
+            if (!IsMissing(beatmap) || beatmap.BeatmapSet is not BeatmapSetInfo set || set.OnlineID != onlineSet.OnlineID)
+                return null;
+
+            if (!string.Equals(beatmap.Metadata.Author.Username, onlineSet.AuthorString, StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            var candidates = onlineSet.Beatmaps.Where(b => b.OnlineID > 0
+                                                           && b.RulesetID == beatmap.Ruleset.OnlineID
+                                                           && b.DifficultyName == beatmap.DifficultyName
+                                                           && set.Beatmaps.All(other => other.OnlineID != b.OnlineID)).ToArray();
+
+            return candidates.Length == 1 ? candidates[0] : null;
+        }
+
+        /// <summary>
+        /// Links an old file with its current version on the server, which makes the game offer an update.
+        /// The status stays unknown until then, because it is the status of a different file.
+        /// </summary>
+        public static void ApplyNewerVersion(BeatmapInfo beatmap, APIBeatmap online)
+        {
+            beatmap.OnlineID = online.OnlineID;
+            beatmap.OnlineMD5Hash = online.MD5Hash;
+            beatmap.LastOnlineUpdate = online.LastUpdated;
         }
 
         public static void Apply(BeatmapInfo beatmap, APIBeatmap online)
