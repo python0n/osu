@@ -87,6 +87,7 @@ namespace osu.Game.Overlays.Settings.Sections
                     Text = LocalisableString.Interpolate($@"{SkinSettingsStrings.SkinLayoutEditor}..."),
                     Action = () => skinEditor?.ToggleVisibility(),
                 },
+                new SendVideoLookButton(),
                 new SettingsItemV2(new FormCheckBox
                 {
                     Caption = $"Change skin every {PlayerLoader.RETRIES_PER_SKIN} retries",

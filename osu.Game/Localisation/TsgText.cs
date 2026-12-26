@@ -22,6 +22,16 @@ namespace osu.Game.Localisation
 
         private static readonly Dictionary<string, string> polish = new Dictionary<string, string>
         {
+            [@"Use this look in replay videos"] = @"Użyj tego wyglądu w filmach z replayów",
+            [@"Sends your skin and settings such as dim, volume and cursor to TSG. Videos of replays recorded on the website and by the Discord bot will look like your game."]
+                = @"Wysyła na TSG Twój skin i ustawienia, na przykład przyciemnienie, głośność i kursor. Filmy z replayów nagrywane na stronie i przez bota na Discordzie będą wyglądać jak Twoja gra.",
+            [@"Log in first."] = @"Najpierw się zaloguj.",
+            [@"This skin is too big for videos."] = @"Ten skin jest za duży do filmów.",
+            [@"New videos of replays will look like your game. You can change more on the website, in Videos."] = @"Nowe filmy z replayów będą wyglądać jak Twoja gra. Resztę zmienisz na stronie, w zakładce Filmy.",
+            [@"Your settings are saved, but videos can't use built-in skins of lazer, so they will have the default one."]
+                = @"Ustawienia są zapisane, ale filmy nie mogą użyć skinów wbudowanych w lazera, więc będą miały domyślny.",
+            [@"It did not work, try again in a moment."] = @"Nie udało się, spróbuj za chwilę.",
+
             [@"Training center"] = @"Training center",
             [@"what your replays say and what to do about it"] = @"co mówią Twoje powtórki i co z tym zrobić",
 
