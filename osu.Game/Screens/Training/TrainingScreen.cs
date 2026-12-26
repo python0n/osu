@@ -1,6 +1,7 @@
 // Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using osu.Framework.Allocation;
@@ -20,6 +21,7 @@ using osu.Game.Online.API;
 using osu.Game.Online.API.Requests;
 using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Overlays;
+using osu.Game.Rulesets.Mods;
 using osu.Game.Screens.Menu;
 using osu.Game.Screens.Select;
 using osuTK;
@@ -57,6 +59,8 @@ namespace osu.Game.Screens.Training
         private OsuTextFlowContainer numbersText = null!;
         private FillFlowContainer numbers = null!;
         private OsuTextFlowContainer amount = null!;
+        private TrainingSection practiceSection = null!;
+        private TrainingPractice practice = null!;
         private TrainingSection periodsSection = null!;
         private Container periods = null!;
         private OsuTextFlowContainer steady = null!;
@@ -100,7 +104,12 @@ namespace osu.Game.Screens.Training
                                     planSection = new TrainingSection(TsgText.Of(@"Plan for today"))
                                     {
                                         Alpha = 0,
-                                        Child = plan = new TrainingPlan { PlayMap = play },
+                                        Child = plan = new TrainingPlan { PlayMap = map => play(map, Array.Empty<string>()) },
+                                    },
+                                    practiceSection = new TrainingSection(TsgText.Of(@"Practise what you want"))
+                                    {
+                                        Alpha = 0,
+                                        Child = practice = new TrainingPractice { PlayMap = play, Answered = showPractice },
                                     },
                                     new TrainingSection(TsgText.Of(@"Your numbers"))
                                     {
@@ -185,6 +194,7 @@ namespace osu.Game.Screens.Training
         {
             base.LoadComplete();
             askForProfile(true);
+            practice.Refresh();
         }
 
         #region Transitions
@@ -229,6 +239,7 @@ namespace osu.Game.Screens.Training
             // the last play may still be on its way
             plan.Refresh();
             Scheduler.AddDelayed(plan.Refresh, 4000);
+            Scheduler.AddDelayed(practice.Refresh, 4000);
         }
 
         public override bool OnExiting(ScreenExitEvent e)
@@ -249,7 +260,13 @@ namespace osu.Game.Screens.Training
 
         #endregion
 
-        private void play(APITrainingPlan.Map map)
+        private void showPractice()
+        {
+            // hidden for as long as the server does not know it
+            if (practiceSection.Alpha == 0) practiceSection.FadeIn(300);
+        }
+
+        private void play(APITrainingPlan.Map map, IReadOnlyList<string> mods)
         {
             if (!this.IsCurrentScreen()) return;
 
@@ -262,7 +279,8 @@ namespace osu.Game.Screens.Training
 
             Ruleset.Value = info.Ruleset;
             Beatmap.Value = beatmaps.GetWorkingBeatmap(info);
-            Mods.SetDefault();
+            var ruleset = info.Ruleset.CreateInstance();
+            Mods.Value = mods.Select(m => ruleset.CreateModFromAcronym(m)).OfType<Mod>().ToArray();
             this.Push(new SoloSongSelect());
         }
 

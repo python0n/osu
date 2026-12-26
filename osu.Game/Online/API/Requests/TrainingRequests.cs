@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using Newtonsoft.Json;
 using osu.Framework.IO.Network;
@@ -42,6 +43,31 @@ namespace osu.Game.Online.API.Requests
         }
 
         protected override string Target => $@"tsg/training/plan?harder={harder}&seed={seed}";
+    }
+
+    /// <summary>
+    /// TSG: levels of the player in every skill with these mods, and maps for the chosen skill.
+    /// </summary>
+    public class GetTrainingPracticeRequest : APIRequest<APITrainingPractice>
+    {
+        public readonly string? Skill;
+        public readonly IReadOnlyList<string> Mods;
+        public readonly int Harder;
+        private readonly int seed;
+
+        /// <param name="skill">Null for the levels alone.</param>
+        /// <param name="mods">Acronyms from EZ, HD, HR and DT.</param>
+        /// <param name="harder">From -20 to 20: how much harder, or faster, than usual the maps should be.</param>
+        /// <param name="seed">Another number gives other maps.</param>
+        public GetTrainingPracticeRequest(string? skill, IEnumerable<string> mods, int harder, int seed)
+        {
+            Skill = skill;
+            Mods = mods.ToList();
+            Harder = harder;
+            this.seed = seed;
+        }
+
+        protected override string Target => $@"tsg/training/practice?harder={Harder}&seed={seed}{(Skill == null ? string.Empty : $@"&skill={Skill}")}{string.Concat(Mods.Select(m => $@"&mods={m}"))}";
     }
 
     /// <summary>

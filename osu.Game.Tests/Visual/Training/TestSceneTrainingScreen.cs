@@ -12,11 +12,13 @@ using osu.Framework.Graphics.Sprites;
 using osu.Framework.Testing;
 using osu.Game.Database;
 using osu.Game.Graphics.UserInterface;
+using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Localisation;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests;
 using osu.Game.Online.API.Requests.Responses;
+using osu.Game.Rulesets.UI;
 using osu.Game.Screens.Training;
 
 namespace osu.Game.Tests.Visual.Training
@@ -27,6 +29,7 @@ namespace osu.Game.Tests.Visual.Training
         private readonly LegacyImportManager legacyImportManager = new LegacyImportManager();
 
         private readonly List<string> ticks = new List<string>();
+        private readonly List<GetTrainingPracticeRequest> practice = new List<GetTrainingPracticeRequest>();
         private int requests;
 
         [BackgroundDependencyLoader]
@@ -127,6 +130,32 @@ namespace osu.Game.Tests.Visual.Training
         }
 
         [Test]
+        public void TestPractice()
+        {
+            answer(new APITrainingProfile { Ready = true });
+            AddUntilStep("skills shown", () => Stack.ChildrenOfType<TrainingSkill>().Count(), () => Is.EqualTo(2));
+            AddAssert("asked for levels only", () => practice.Single().Skill, () => Is.Null);
+            AddAssert("weakest marked", () => shown(@"behind"));
+            AddStep("choose speed", () => skill(@"speed").TriggerClick());
+            AddUntilStep("maps shown", () => shown(@"artist - title [hard]") && shown(@"Around 190 BPM and 5.0 stars"));
+            AddStep("faster", () => press(@"Faster"));
+            AddAssert("asked for faster ones", () => (practice.Last().Skill, practice.Last().Harder), () => Is.EqualTo((@"speed", 1)));
+            AddStep("Hard Rock", () => mod(@"HR").TriggerClick());
+            AddStep("Double Time", () => mod(@"DT").TriggerClick());
+            AddAssert("both, from the usual difficulty", () => $@"{string.Join(',', practice.Last().Mods)} {practice.Last().Harder}", () => Is.EqualTo(@"HR,DT 0"));
+            AddStep("Easy", () => mod(@"EZ").TriggerClick());
+            AddAssert("instead of Hard Rock", () => practice.Last().Mods, () => Is.EqualTo(new[] { @"DT", @"EZ" }));
+            AddStep("choose jumps", () => skill(@"jumps").TriggerClick());
+            AddUntilStep("harder, not faster", () => shown(@"Harder") && !shown(@"Faster"));
+            AddStep("choose nothing", () => skill(@"jumps").TriggerClick());
+            AddUntilStep("no maps", () => !shown(@"artist - title [hard]"));
+
+            TrainingSkill skill(string key) => Stack.ChildrenOfType<TrainingSkill>().Single(s => s.Key == key);
+            OsuClickableContainer mod(string acronym) => Stack.ChildrenOfType<ModSwitchSmall>().Single(s => s.ChildrenOfType<SpriteText>().Any(t => t.Text.ToString() == acronym)).FindClosestParent<OsuClickableContainer>()!;
+            void press(string text) => Stack.ChildrenOfType<RoundedButton>().Single(b => b.Text.ToString() == text).TriggerClick();
+        }
+
+        [Test]
         public void TestPolishTexts()
         {
             var store = new ResourceManagerLocalisationStore(@"pl");
@@ -171,11 +200,38 @@ namespace osu.Game.Tests.Visual.Training
             {
                 requests = 0;
                 ticks.Clear();
+                practice.Clear();
                 ((DummyAPIAccess)API).HandleRequest = r =>
                 {
                     if (r is GetTrainingPlanRequest planRequest)
                     {
                         planRequest.TriggerSuccess(plan ?? new APITrainingPlan());
+                        return true;
+                    }
+
+                    if (r is GetTrainingPracticeRequest wanted)
+                    {
+                        practice.Add(wanted);
+                        wanted.TriggerSuccess(new APITrainingPractice
+                        {
+                            Level = 5.4,
+                            Weakest = @"jumps",
+                            Skills = new List<APITrainingPractice.Skill>
+                            {
+                                new APITrainingPractice.Skill { Key = @"jumps", Level = 5, Plays = 30 },
+                                new APITrainingPractice.Skill { Key = @"speed", Minutes = 4 },
+                                new APITrainingPractice.Skill { Key = @"from a newer server" },
+                            },
+                            Chosen = wanted.Skill == null
+                                ? null
+                                : new APITrainingPractice.ChosenSkill
+                                {
+                                    Skill = wanted.Skill,
+                                    Stars = 5,
+                                    BPM = wanted.Skill == @"speed" ? 190 : null,
+                                    Maps = new List<APITrainingPlan.Map> { new APITrainingPlan.Map { ID = 1, SetID = 1, Artist = @"artist", Title = @"title", DifficultyName = @"hard", Stars = 5 } },
+                                },
+                        });
                         return true;
                     }
 
