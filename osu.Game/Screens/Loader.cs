@@ -108,7 +108,7 @@ namespace osu.Game.Screens
         private void showLoadableScreen()
         {
             bool delayed = false;
-            BeforeLoadableScreen(ref delayed);
+            beforeLoadableScreen(ref delayed);
 
             if (!delayed)
                 this.Push(loadableScreen);
@@ -117,7 +117,7 @@ namespace osu.Game.Screens
         /// <summary>
         /// For builds which want to do something first. They have to push <see cref="loadableScreen"/> themselves when it is delayed.
         /// </summary>
-        partial void BeforeLoadableScreen(ref bool delayed);
+        partial void beforeLoadableScreen(ref bool delayed);
 
         [BackgroundDependencyLoader]
         private void load(OsuConfigManager config)
