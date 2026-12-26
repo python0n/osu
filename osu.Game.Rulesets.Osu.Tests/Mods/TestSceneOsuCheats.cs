@@ -71,6 +71,48 @@ namespace osu.Game.Rulesets.Osu.Tests.Mods
             AddStep("move", () => InputManager.MoveMouseTo(playfield.GamefieldToScreenSpace(new Vector2(160, 250))));
         }
 
+        // a fast slider of 200 pixels: the ball runs away from a cursor which goes only a part of the way.
+        [TestCase(0.5f, 200, true)]
+        [TestCase(0f, 200, false)]
+        [TestCase(1f, 60, false)]
+        public void TestFastSlider(float power, float end, bool kept)
+        {
+            CreateModTest(new ModTestData
+            {
+                Autoplay = false,
+                CreateBeatmap = () => new Beatmap
+                {
+                    HitObjects = new List<HitObject>
+                    {
+                        new Slider { StartTime = 2500, Position = new Vector2(100, 192), SliderVelocityMultiplier = 3, Path = new SliderPath(PathType.LINEAR, new[] { Vector2.Zero, new Vector2(200, 0) }) }
+                    }
+                },
+                Mods = new Mod[] { new OsuModRelax(), new OsuModAimAssist { Power = { Value = 0 }, SliderPower = { Value = power } } },
+                PassCondition = () => Player.ScoreProcessor.HasCompleted.Value && Player.ScoreProcessor.Statistics.GetValueOrDefault(HitResult.SliderTailHit) == (kept ? 1 : 0),
+            });
+            AddStep("on the start", () => InputManager.MoveMouseTo(playfield.GamefieldToScreenSpace(new Vector2(100, 192))));
+            AddUntilStep("start hit", () => Player.ScoreProcessor.HighestCombo.Value > 0);
+            AddStep("go a part of the way", () => InputManager.MoveMouseTo(playfield.GamefieldToScreenSpace(new Vector2(end, 192))));
+        }
+
+        [Test]
+        public void TestSliderHelpIsOnlyWhatIsMissing()
+        {
+            Vector2 keep(float distance, bool tracking, float power) => OsuModAimAssist.KeepOnSlider(new Vector2(distance, 0), Vector2.Zero, 30, tracking, power);
+
+            // close enough, no need to touch the cursor.
+            Assert.That(keep(40, true, 0.5f), Is.EqualTo(Vector2.Zero));
+            // would break at 72.
+            Assert.That(85 + keep(85, true, 0.5f).X, Is.LessThan(60));
+            // not following at all.
+            Assert.That(keep(160, true, 0.5f), Is.EqualTo(Vector2.Zero));
+            Assert.That(keep(85, true, 0), Is.EqualTo(Vector2.Zero));
+            // lost it, has to be in the ball again.
+            Assert.That(50 + keep(50, false, 0.5f).X, Is.LessThan(30));
+            Assert.That(45 + OsuModAimAssist.ReachSliderHead(new Vector2(45, 0), Vector2.Zero, 30, 0.5f).X, Is.LessThan(30));
+            Assert.That(OsuModAimAssist.ReachSliderHead(new Vector2(100, 0), Vector2.Zero, 30, 0.5f), Is.EqualTo(Vector2.Zero));
+        }
+
         // 100 ms apart, then a break of a second, then one more.
         [TestCase(RelaxPlaystyle.Mixed, RelaxKey.K1, "LRLRLRLRL")]
         [TestCase(RelaxPlaystyle.Alternate, RelaxKey.K1, "LRLRLRLRL")]

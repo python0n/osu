@@ -14,6 +14,7 @@ using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Objects;
+using osu.Game.Rulesets.Objects.Types;
 using osu.Game.Rulesets.Osu.Objects;
 using osu.Game.Rulesets.Osu.Objects.Drawables;
 using osu.Game.Rulesets.UI;
@@ -47,7 +48,7 @@ namespace osu.Game.Rulesets.Osu.Mods
         [SettingSource("Power", "How strong the help is. For Aim Correction: how far from a circle a click still counts.", 1)]
         public BindableFloat Power { get; } = new BindableFloat(0.5f) { MinValue = 0, MaxValue = 1, Precision = 0.01f };
 
-        [SettingSource("Slider assist power", "How strongly the cursor is kept on the slider ball. Not for Aim Correction.", 2)]
+        [SettingSource("Slider assist power", "How much is added when the cursor would leave a slider or miss its start. You still have to follow it. Not for Aim Correction.", 2)]
         public BindableFloat SliderPower { get; } = new BindableFloat(0.5f) { MinValue = 0, MaxValue = 1, Precision = 0.01f };
 
         [SettingSource("V1: acceleration", "How early the pull gets to its full strength on the way to a circle.", 3)]
@@ -88,6 +89,9 @@ namespace osu.Game.Rulesets.Osu.Mods
 
         /// <summary>The longest time before a circle when the pull starts.</summary>
         private const double longest_ramp = 400;
+
+        /// <summary>The shortest one, for sliders which start right after another one, in real time.</summary>
+        private const double shortest_ramp = 60;
 
         private OsuInputManager inputManager = null!;
         private bool movesCursor;
@@ -159,6 +163,7 @@ namespace osu.Game.Rulesets.Osu.Mods
         private Vector2 getWantedOffset(Playfield playfield, Vector2 raw)
         {
             double time = playfield.Clock.CurrentTime;
+            double rate = playfield.Clock.Rate;
 
             DrawableOsuHitObject? target = null;
             double previousEnd = double.NegativeInfinity;
@@ -168,8 +173,11 @@ namespace osu.Game.Rulesets.Osu.Mods
             {
                 switch (drawable)
                 {
-                    case DrawableSlider slider when slider.HeadCircle.Judged && time < slider.HitObject.EndTime && !slider.AllJudged:
-                        return pull(raw, slider.Position + slider.Ball.DrawPosition, SliderPower.Value, sliderFov(slider));
+                    // until its end counts, which is a bit before the ball gets there. Then it's time for the next object.
+                    case DrawableSlider slider when slider.HeadCircle.Judged && time < slider.HitObject.EndTime && !slider.TailCircle.Judged:
+                        // where the ball is when the help gets there.
+                        double progress = Math.Clamp((time + smoothing * rate - slider.HitObject.StartTime) / slider.HitObject.Duration, 0, 1);
+                        return KeepOnSlider(raw, slider.Position + slider.HitObject.CurvePositionAt(progress), (float)slider.HitObject.Radius, slider.Tracking.Value, SliderPower.Value);
 
                     case DrawableHitCircle { Judged: false }:
                     case DrawableSlider { HeadCircle.Judged: false }:
@@ -184,26 +192,65 @@ namespace osu.Game.Rulesets.Osu.Mods
                 if (target != null)
                     break;
 
-                previousEnd = drawable.HitObject.GetEndTime();
+                previousEnd = drawable.HitObject is Slider previousSlider
+                    ? Math.Max(previousSlider.StartTime + previousSlider.Duration / 2, previousSlider.EndTime + SliderEventGenerator.TAIL_LENIENCY)
+                    : drawable.HitObject.GetEndTime();
                 previousPosition = drawable.HitObject.StackedEndPosition;
             }
 
             if (target == null)
                 return Vector2.Zero;
 
-            double untilHit = target.HitObject.StartTime - time;
-            double rampLength = Math.Clamp(target.HitObject.StartTime - previousEnd, 1, longest_ramp);
+            double untilHit = target.HitObject.StartTime - time - smoothing * rate;
+            double rampLength = Math.Clamp(target.HitObject.StartTime - previousEnd, shortest_ramp * rate, longest_ramp);
             float ramp = (float)Math.Clamp(1 - untilHit / rampLength, 0, 1);
 
             float jump = previousPosition is Vector2 previous ? Vector2.Distance(previous, target.HitObject.StackedPosition) : average_jump;
-            return pull(raw, target.Position, Power.Value, circleFov(target.HitObject, jump)) * ramp;
+            Vector2 wanted = pull(raw, target.Position, Power.Value, circleFov(target.HitObject, jump));
+
+            if (target is DrawableSlider)
+            {
+                Vector2 toHead = ReachSliderHead(raw, target.Position, (float)target.HitObject.Radius, SliderPower.Value);
+
+                if (toHead.LengthSquared > wanted.LengthSquared)
+                    wanted = toHead;
+            }
+
+            return wanted * ramp;
+        }
+
+        /// <summary>
+        /// What has to be added to a position so that a slider does not break. Nothing for a player who keeps near the ball or is far away from it.
+        /// </summary>
+        public static Vector2 KeepOnSlider(Vector2 from, Vector2 ball, float radius, bool tracking, float power)
+        {
+            // the cursor has to be in the ball to start following it, and in the much larger circle around it later.
+            float inside = radius * (tracking ? 2 - 0.8f * power : 0.8f);
+            return power == 0 ? Vector2.Zero : bringCloser(from, ball, inside, radius * (0.3f + 2.2f * power));
+        }
+
+        /// <summary>
+        /// What has to be added to a position close to the start of a slider so that a click hits it.
+        /// </summary>
+        public static Vector2 ReachSliderHead(Vector2 from, Vector2 head, float radius, float power) => bringCloser(from, head, radius * 0.8f, radius * 2 * power);
+
+        /// <summary>
+        /// Only as much as is missing to get inside of a circle. When that is more than the longest help, the help fades away instead.
+        /// </summary>
+        private static Vector2 bringCloser(Vector2 from, Vector2 to, float inside, float longest)
+        {
+            float distance = Vector2.Distance(from, to);
+            float missing = distance - inside;
+
+            if (missing <= 0 || longest <= 0)
+                return Vector2.Zero;
+
+            return (to - from) / distance * (missing <= longest ? missing : Math.Max(0, 2 * longest - missing));
         }
 
         private float circleFov(OsuHitObject hitObject, float jump) => AssistType.Value == AimAssistType.V1
             ? Math.Clamp(Fov.Value * jump / average_jump, Math.Min(MinFov.Value, MaxFov.Value), Math.Max(MinFov.Value, MaxFov.Value))
             : (float)hitObject.Radius * (1.5f + 3.5f * Power.Value);
-
-        private float sliderFov(DrawableSlider slider) => (float)slider.HitObject.Radius * (1.5f + 3.5f * SliderPower.Value);
 
         private Vector2 pull(Vector2 from, Vector2 to, float power, float fov)
         {
