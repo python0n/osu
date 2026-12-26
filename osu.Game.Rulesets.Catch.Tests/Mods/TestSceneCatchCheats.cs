@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using osu.Game.Beatmaps;
+using osu.Game.Beatmaps.ControlPoints;
 using osu.Game.Rulesets.Catch.Mods;
 using osu.Game.Rulesets.Catch.Objects;
 using osu.Game.Rulesets.Catch.Replays;
@@ -87,9 +88,7 @@ namespace osu.Game.Rulesets.Catch.Tests.Mods
             () => count(HitResult.Great) == (caught ? 1 : 0));
 
         // does not move at all. The plate reaches 43 pixels to each side.
-        [TestCase(CatchAssistType.Magnet, 1f, 380, true)]
-        [TestCase(CatchAssistType.Magnet, 0.3f, 380, false)]
-        [TestCase(CatchAssistType.Magnet, 0.3f, 315, true)]
+        [TestCase(CatchAssistType.Magnet, 1f, 330, false)]
         [TestCase(CatchAssistType.WidePlate, 1f, 330, true)]
         [TestCase(CatchAssistType.WidePlate, 0.3f, 330, false)]
         [TestCase(CatchAssistType.WidePlate, 1f, 380, false)]
@@ -98,6 +97,53 @@ namespace osu.Game.Rulesets.Catch.Tests.Mods
             [fruit(0, x)],
             [],
             () => count(HitResult.Great) == (caught ? 1 : 0) && (!caught || frames.Any(f => Math.Abs(f.Position - x) < 43)));
+
+        // goes the right way for 100 ms, which is only 50 pixels.
+        [TestCase(1f, 380, true)]
+        [TestCase(0f, 380, false)]
+        [TestCase(1f, 132, false)]
+        public void TestMagnetOnTheWay(float power, float x, bool caught) => createTest(
+            new CatchModCatchAssist { AssistType = { Value = CatchAssistType.Magnet }, Power = { Value = power } },
+            [fruit(0, x)],
+            [(-400, CatchAction.MoveRight, 100)],
+            () => count(HitResult.Great) == (caught ? 1 : 0));
+
+        // 100 fruit on two sides, which can be caught only from the middle, and a key touched in the meantime.
+        [TestCase(CatchAssistType.Magnet, 0.5f, true)]
+        [TestCase(CatchAssistType.Brake, 0.5f, true)]
+        [TestCase(CatchAssistType.Magnet, 0f, false)]
+        public void TestWallOfFruit(CatchAssistType type, float power, bool caught) => createTest(
+            new CatchModCatchAssist { AssistType = { Value = type }, Power = { Value = power } },
+            Enumerable.Range(0, 100).Select(i => (CatchHitObject)fruit(i * 8, i % 2 == 0 ? 215 : 297)).ToArray(),
+            [(300, CatchAction.MoveRight, 40)],
+            () => count(HitResult.Great) == 100 == caught);
+
+        // leaves the wall on purpose.
+        [Test]
+        public void TestLeavingTheWall() => createTest(
+            new CatchModCatchAssist { AssistType = { Value = CatchAssistType.Magnet }, Power = { Value = 1f } },
+            Enumerable.Range(0, 100).Select(i => (CatchHitObject)fruit(i * 8, i % 2 == 0 ? 215 : 297)).ToArray(),
+            [(200, CatchAction.MoveRight, 500)],
+            () => count(HitResult.Great) < 100);
+
+        [Test]
+        public void TestPlacesToStandIn()
+        {
+            CatchHitObject[] objects = [fruit(0, 200), fruit(10, 280), fruit(20, 200), fruit(600, 500), new Banana { StartTime = start + 100, X = 20 }];
+            foreach (var h in objects)
+                h.ApplyDefaults(new ControlPointInfo(), new BeatmapDifficulty { ApproachRate = 10 });
+            var route = new CatchRoute(objects);
+
+            // long before the fruit are on the screen.
+            var stands = route.GetStands(256, start - 900, 2000, 45, 1).ToArray();
+            Assert.That(stands, Has.Length.EqualTo(2));
+            Assert.That(stands[0].From(240) == 0 && stands[0].From(230) != 0 && stands[0].ForMany);
+            Assert.That(stands[1].From(500) == 0 && !stands[1].ForMany);
+
+            // nothing on the way to the right until the last one, and it is far.
+            Assert.That(route.GetNeededSpeed(240, 1, start - 100, 2000, 45, 1), Is.EqualTo((500 - 240 - 45) / 700.0).Within(0.001));
+            Assert.That(route.GetNeededSpeed(240, -1, start - 100, 2000, 45, 1), Is.Zero);
+        }
 
         [Test]
         public void TestApproachRateChanger() => CreateModTest(new ModTestData

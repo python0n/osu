@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Game.Graphics;
@@ -33,8 +32,12 @@ namespace osu.Game.Rulesets.Catch.Mods
         /// <summary>The part of the plate which is counted on, so that fruit does not land right on its edge.</summary>
         private const float safe_plate = 0.7f;
 
+        /// <summary>How long before its time a fruit starts to matter, in real time.</summary>
+        private const double longest_ahead = 1000;
+
         private CatchInputManager inputManager = null!;
         private CatchPlayfield playfield = null!;
+        private CatchRoute route = null!;
         private bool active;
 
         /// <summary>How many keys the player holds for every action.</summary>
@@ -46,6 +49,7 @@ namespace osu.Game.Rulesets.Catch.Mods
         {
             inputManager = ((DrawableCatchRuleset)drawableRuleset).KeyBindingInputManager;
             playfield = (CatchPlayfield)drawableRuleset.Playfield;
+            route = new CatchRoute(drawableRuleset.Objects);
         }
 
         public void ApplyToPlayer(Player player)
@@ -94,23 +98,18 @@ namespace osu.Game.Rulesets.Catch.Mods
         private bool walkingIsTooSlow()
         {
             int direction = playfield.CatcherArea.CurrentDirection;
+
+            if (direction == 0)
+                return false;
+
             var catcher = playfield.Catcher;
-
-            if (direction == 0 || playfield.GetTargets().FirstOrDefault() is not PalpableCatchHitObject target)
-                return false;
-
-            // still to go until the target would land on the plate.
-            float distance = (target.EffectiveX - catcher.X) * direction - catcher.CatchWidth / 2 * safe_plate;
-
-            if (distance <= 0)
-                return false;
 
             // twice as fast with a dash, and a hyperdash multiplies both.
             double walkingSpeed = catcher.Speed * (catcher.Dashing ? Catcher.BASE_WALK_SPEED / Catcher.BASE_DASH_SPEED : 1);
-            double walked = walkingSpeed * Math.Max(0, target.StartTime - playfield.Time.Current);
+            double needed = route.GetNeededSpeed(catcher.X, direction, playfield.Time.Current, longest_ahead * playfield.Clock.Rate, catcher.CatchWidth / 2 * safe_plate, walkingSpeed * 2);
 
             // once dashing, until there is enough time again. Otherwise the key would be pressed and released all the time.
-            return distance > walked * (dashing ? 0.6 : 0.95);
+            return needed > walkingSpeed * (dashing ? 0.6 : 0.95);
         }
     }
 }
