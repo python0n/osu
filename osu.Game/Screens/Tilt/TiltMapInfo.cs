@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Linq;
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Extensions.Color4Extensions;
@@ -12,6 +13,7 @@ using osu.Framework.Localisation;
 using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.Drawables;
 using osu.Game.Configuration;
+using osu.Game.Database;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Localisation;
@@ -43,6 +45,12 @@ namespace osu.Game.Screens.Tilt
 
         [Resolved]
         private BeatmapModelDownloader downloader { get; set; } = null!;
+
+        [Resolved]
+        private BeatmapManager beatmaps { get; set; } = null!;
+
+        [Resolved]
+        private RealmAccess realm { get; set; } = null!;
 
         private readonly Bindable<bool> noVideo = new Bindable<bool>();
 
@@ -131,16 +139,39 @@ namespace osu.Game.Screens.Tilt
 
         private bool asked;
         private bool told;
+        private int checksWithoutDownload;
+
+        /// <summary>
+        /// The difficulty on this computer, exactly the version the server knows.
+        /// </summary>
+        public BeatmapInfo? Local { get; private set; }
+
+        /// <summary>
+        /// The map is not here in the right version, and it could not be downloaded.
+        /// </summary>
+        public Action<LocalisableString>? Missing;
 
         protected override void LoadComplete()
         {
             base.LoadComplete();
 
-            tracker.State.BindValueChanged(state => Scheduler.AddOnce(update), true);
+            tracker.State.BindValueChanged(_ => Scheduler.AddOnce(update), true);
             tracker.Progress.BindValueChanged(p =>
             {
                 if (tracker.State.Value == DownloadState.Downloading) progress.ResizeWidthTo((float)p.NewValue, 200, Easing.OutQuint);
             });
+
+            // the state alone does not say when a download brought something else than expected, or nothing at all
+            Scheduler.AddDelayed(() =>
+            {
+                if (told) return;
+
+                checksWithoutDownload = asked && downloader.GetExistingDownload(set) == null ? checksWithoutDownload + 1 : 0;
+                update();
+
+                if (!told && checksWithoutDownload >= 5)
+                    giveUp(TsgText.Of(@"This map could not be downloaded in the version the duel is played on."));
+            }, 500, true);
         }
 
         public LocalisableString Status
@@ -150,38 +181,67 @@ namespace osu.Game.Screens.Tilt
 
         private void update()
         {
-            switch (tracker.State.Value)
+            if (told) return;
+
+            Local = find();
+
+            if (Local != null)
             {
-                case DownloadState.NotDownloaded:
-                    if (!asked)
-                    {
-                        asked = true;
-                        downloader.Download(set, noVideo.Value);
-                    }
-
-                    Status = TsgText.Of(@"Downloading the map...");
-                    break;
-
-                case DownloadState.Downloading:
-                case DownloadState.Importing:
-                    asked = true;
-                    Status = TsgText.Of(@"Downloading the map...");
-                    break;
-
-                case DownloadState.LocallyAvailable:
-                    progress.ResizeWidthTo(1, 200, Easing.OutQuint).FadeOut(400);
-
-                    if (!told)
-                    {
-                        told = true;
-                        Status = string.Empty;
-                        Ready?.Invoke();
-                    }
-
-                    break;
+                told = true;
+                progress.ResizeWidthTo(1, 200, Easing.OutQuint).FadeOut(400);
+                Status = string.Empty;
+                Ready?.Invoke();
+                return;
             }
+
+            Status = TsgText.Of(@"Downloading the map...");
+
+            // before the first answer of the database the state is not known
+            if (asked || (tracker.State.Value != DownloadState.NotDownloaded && tracker.State.Value != DownloadState.LocallyAvailable)) return;
+
+            asked = true;
+
+            int setId = Playing.Beatmap.SetID;
+            var older = realm.Run(r => r.All<BeatmapSetInfo>().FirstOrDefault(s => s.OnlineID == setId && !s.DeletePending)?.Detach());
+
+            if (older == null)
+                downloader.Download(set, noVideo.Value);
+            else if (older.Beatmaps.Any(b => b.Status == BeatmapOnlineStatus.LocallyModified))
+                giveUp(TsgText.Of(@"You have edited this map, so the game leaves your version alone."));
+            else
+                downloader.DownloadAsUpdate(older, noVideo.Value);
         }
 
-        public bool IsReady => told;
+        private void giveUp(LocalisableString why)
+        {
+            told = true;
+            Status = string.Empty;
+            Missing?.Invoke(why);
+        }
+
+        private BeatmapInfo? find()
+        {
+            int id = Playing.Beatmap.ID;
+            string hash = Playing.Beatmap.Checksum;
+
+            if (hash.Length == 0) return beatmaps.QueryBeatmap(b => b.OnlineID == id);
+
+            var found = beatmaps.QueryBeatmap(b => b.MD5Hash == hash);
+
+            if (found == null || found.OnlineID == id) return found;
+
+            // maps lose their number when nobody could say what they are at the time of the import, and without it no score is sent
+            Guid local = found.ID;
+            realm.Write(r =>
+            {
+                if (r.Find<BeatmapInfo>(local) is not BeatmapInfo map) return;
+
+                map.OnlineID = id;
+                map.OnlineMD5Hash = hash;
+            });
+            ((IWorkingBeatmapCache)beatmaps).Invalidate(found);
+
+            return beatmaps.QueryBeatmap(b => b.MD5Hash == hash);
+        }
     }
 }

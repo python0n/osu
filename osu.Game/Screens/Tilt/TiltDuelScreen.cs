@@ -754,26 +754,45 @@ namespace osu.Game.Screens.Tilt
         private ScheduledDelegate? starting;
         private int startedAt = -1;
 
+        // why the map can't be played, stays on the screen until the player decides
+        private LocalisableString? problem;
+
         private void showMap(APIDuel duel)
         {
             if (duel.Phase != @"play" || duel.NowPlaying == null)
             {
                 starting?.Cancel();
                 mapInfo = null;
+                problem = null;
                 stage.Clear();
                 return;
             }
 
-            // the same map again: only the table was refreshed
-            if (mapInfo != null && mapInfo.Playing.Beatmap.ID == duel.NowPlaying.Beatmap.ID && startedAt != duel.LogCount) return;
-
-            if (startedAt == duel.LogCount && duel.MyTurn)
+            // the same map again: only the table was refreshed, and with it the buttons
+            if (mapInfo != null && mapInfo.Playing.Beatmap.ID == duel.NowPlaying.Beatmap.ID && startedAt != duel.LogCount)
             {
-                waitForScore();
+                if (problem is LocalisableString same) offerToGiveUp(same);
                 return;
             }
 
-            stage.Child = mapInfo = new TiltMapInfo(duel.NowPlaying) { Ready = () => mapReady(duel) };
+            if (startedAt == duel.LogCount && duel.MyTurn)
+            {
+                if (problem is LocalisableString same) offerToGiveUp(same);
+                else waitForScore();
+                return;
+            }
+
+            starting?.Cancel();
+            problem = null;
+            stage.Child = mapInfo = new TiltMapInfo(duel.NowPlaying)
+            {
+                Ready = () => mapReady(duel),
+                Missing = why =>
+                {
+                    if (duel.MyTurn) offerToGiveUp(why);
+                    else if (mapInfo != null) mapInfo.Status = why;
+                },
+            };
             mapInfo.ScaleTo(0.7f).FadeInFromZero(200).ScaleTo(1, 450, Easing.OutBack);
         }
 
@@ -806,12 +825,7 @@ namespace osu.Game.Screens.Tilt
         {
             if (!this.IsCurrentScreen() || duel.NowPlaying == null) return;
 
-            if (beatmaps.QueryBeatmap(b => b.OnlineID == duel.NowPlaying.Beatmap.ID) is not BeatmapInfo info)
-            {
-                // here in another version, or without this difficulty
-                offerToGiveUp(TsgText.Of(@"This difficulty is not on your computer, although the rest of the map is."));
-                return;
-            }
+            if (mapInfo?.Local is not BeatmapInfo info) return;
 
             startedAt = duel.LogCount;
 
@@ -833,6 +847,8 @@ namespace osu.Game.Screens.Tilt
 
         private void offerToGiveUp(LocalisableString why)
         {
+            starting?.Cancel();
+            problem = why;
             status.Text = why;
             buttons.Clear();
             buttons.Add(new RoundedButton
@@ -843,6 +859,8 @@ namespace osu.Game.Screens.Tilt
                 Action = () =>
                 {
                     startedAt = -1;
+                    problem = null;
+                    mapInfo = null;
                     buttons.Clear();
                     status.Text = string.Empty;
                     showMap(shown);

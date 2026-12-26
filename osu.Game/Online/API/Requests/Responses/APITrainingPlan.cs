@@ -53,6 +53,10 @@ namespace osu.Game.Online.API.Requests.Responses
             [JsonProperty(@"set_id")]
             public int SetID;
 
+            /// <summary>Only for maps of duels.</summary>
+            [JsonProperty(@"md5")]
+            public string Checksum = string.Empty;
+
             [JsonProperty(@"artist")]
             public string Artist = string.Empty;
 

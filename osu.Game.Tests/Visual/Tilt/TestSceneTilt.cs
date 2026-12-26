@@ -41,12 +41,14 @@ namespace osu.Game.Tests.Visual.Tilt
         private long revision = 1;
         private long id;
         private bool joined;
+        private int downloads;
 
         [BackgroundDependencyLoader]
         private void load(GameHost host, AudioManager audio)
         {
             Dependencies.Cache(new RealmRulesetStore(Realm));
             Dependencies.Cache(beatmaps = new BeatmapManager(LocalStorage, Realm, null, audio, Resources, host, Beatmap.Default));
+            Dependencies.Cache(new BeatmapModelDownloader(beatmaps, API));
             Dependencies.Cache(client = new TiltClient());
             Dependencies.Cache(Realm);
 
@@ -64,6 +66,7 @@ namespace osu.Game.Tests.Visual.Tilt
                 moves.Clear();
                 duel = null;
                 joined = false;
+                downloads = 0;
                 client.Leave();
                 ((DummyAPIAccess)API).HandleRequest = answer;
             });
@@ -104,6 +107,11 @@ namespace osu.Game.Tests.Visual.Tilt
                 case DuelMoveRequest move:
                     moves.Add(move);
                     move.TriggerSuccess(state());
+                    return true;
+
+                case DownloadBeatmapSetRequest download:
+                    downloads++;
+                    download.TriggerFailure(new System.OperationCanceledException());
                     return true;
 
                 case LeaveDuelRequest leave:
@@ -221,6 +229,55 @@ namespace osu.Game.Tests.Visual.Tilt
             AddStep("give up", () => screen.ChildrenOfType<RoundedButton>().Last().TriggerClick());
             AddAssert("sent", () => moves.Last().Action, () => Is.EqualTo(@"give_up"));
         }
+
+        [Test]
+        public void TestMapWithoutItsNumber()
+        {
+            BeatmapInfo map = null!;
+
+            AddStep("import a map", () => map = import());
+            AddStep("forget the number", () => Realm.Write(r => r.Find<BeatmapInfo>(map.ID)!.ResetOnlineInfo()));
+            sit();
+            playMap(() => map, () => map.MD5Hash);
+            AddUntilStep("play started", () => Stack.CurrentScreen is TiltPlayer { IsLoaded: true });
+            AddAssert("score can be sent", () => ((TiltPlayer)Stack.CurrentScreen).Beatmap.Value.BeatmapInfo.OnlineID, () => Is.EqualTo(map.OnlineID));
+            AddStep("leave", () => Stack.CurrentScreen.Exit());
+        }
+
+        [Test]
+        public void TestMapInAnotherVersion()
+        {
+            BeatmapInfo map = null!;
+
+            AddStep("import a map", () => map = import());
+            sit();
+            playMap(() => map, () => @"00000000000000000000000000000000");
+            AddUntilStep("tried to download", () => downloads, () => Is.EqualTo(1));
+            AddUntilStep("asked what now", () => shown(@"Give this map up"));
+            change(_ => { });
+            AddWaitStep("wait", 5);
+            AddAssert("still asked", () => shown(@"Give this map up") && shown(@"Play it again"));
+            AddStep("again", () => screen.ChildrenOfType<RoundedButton>().First().TriggerClick());
+            AddUntilStep("tried once more", () => downloads, () => Is.EqualTo(2));
+            AddStep("right version comes", () => duel!.NowPlaying!.Beatmap.Checksum = map.MD5Hash);
+            AddUntilStep("play started", () => Stack.CurrentScreen is TiltPlayer { IsLoaded: true });
+            AddStep("leave", () => Stack.CurrentScreen.Exit());
+        }
+
+        private BeatmapInfo import() =>
+            beatmaps.Import(new ImportTask(TestResources.GetTestBeatmapForImport())).GetResultSafely()!.Value.Beatmaps.First(b => b.Ruleset.OnlineID == 0).Detach();
+
+        private void playMap(System.Func<BeatmapInfo> map, System.Func<string> checksum) => change(d =>
+        {
+            d.Phase = @"play";
+            d.Table[0].State = @"revealed";
+            d.NowPlaying = new APIDuel.Playing
+            {
+                Power = 1,
+                Added = 1,
+                Beatmap = new APITrainingPlan.Map { ID = map().OnlineID, SetID = map().BeatmapSet!.OnlineID, Checksum = checksum(), Artist = @"a", Title = @"t" },
+            };
+        });
 
         [Test]
         public void TestLeavingAsksFirst()
