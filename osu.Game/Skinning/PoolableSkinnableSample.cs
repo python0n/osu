@@ -30,6 +30,14 @@ namespace osu.Game.Skinning
         private readonly AudioContainer<DrawableSample> sampleContainer;
         private ISampleInfo sampleInfo;
         private SampleChannel activeChannel;
+        private ISample rawSample;
+
+        /// <summary>
+        /// TSG: tells the recorder of videos what is played and when it stops, as it puts sounds together by itself.
+        /// </summary>
+        public static Action<PoolableSkinnableSample, ISample> OnPlayed;
+
+        public static Action<PoolableSkinnableSample> OnStopped;
 
         /// <summary>
         /// Creates a new <see cref="PoolableSkinnableSample"/> with no applied <see cref="ISampleInfo"/>.
@@ -104,6 +112,7 @@ namespace osu.Game.Skinning
             if (sample == null)
                 return;
 
+            rawSample = sample;
             sampleContainer.Add(Sample = new DrawableSample(sample));
 
             // Start playback internally for the new sample if the previous one was playing beforehand.
@@ -124,6 +133,7 @@ namespace osu.Game.Skinning
             activeChannel = Sample.GetChannel();
             activeChannel.Looping = Looping;
             activeChannel.Play();
+            OnPlayed?.Invoke(this, rawSample);
 
             Played = true;
         }
@@ -133,6 +143,7 @@ namespace osu.Game.Skinning
         /// </summary>
         public void Stop()
         {
+            if (activeChannel != null) OnStopped?.Invoke(this);
             activeChannel?.Stop();
             activeChannel = null;
         }

@@ -1,4 +1,4 @@
-﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
 #nullable disable
@@ -109,9 +109,12 @@ namespace osu.Game.Beatmaps
 
         public virtual bool TrackLoaded => track != null;
 
+        /// <summary>TSG: the recorder of videos needs a track which follows its own clock.</summary>
+        public static Func<WorkingBeatmap, Track> TrackForRecording;
+
         public Track LoadTrack()
         {
-            track = GetBeatmapTrack() ?? GetVirtualTrack(1000);
+            track = (TrackForRecording?.Invoke(this) ?? GetBeatmapTrack()) ?? GetVirtualTrack(1000);
 
             // the track may have changed, recycle the current waveform.
             waveform?.Dispose();
