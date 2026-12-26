@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using osu.Framework.Testing;
 using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.ControlPoints;
 using osu.Game.Rulesets.Catch.Mods;
@@ -147,6 +148,36 @@ namespace osu.Game.Rulesets.Catch.Tests.Mods
             // the fruit on both sides come first.
             Assert.That(route.GetNeededSpeed(240, 1, start - 100, 2000, 45, 45, 1), Is.Zero);
         }
+
+        [Test]
+        public void TestGuide()
+        {
+            // a wall caught from one place, a fruit on the way to the next one, and back again after a break.
+            CatchHitObject[] objects = [fruit(0, 215), fruit(20, 297), fruit(40, 215), fruit(300, 400), fruit(330, 480), fruit(2000, 100)];
+            foreach (var h in objects)
+                h.ApplyDefaults(new ControlPointInfo(), new BeatmapDifficulty { ApproachRate = 5 });
+            var route = new CatchRoute(objects);
+            var whole = route.GetWholeRoute(45);
+
+            var steps = route.GetSteps(whole, 256, start - 100, 5000, 45, 1).ToArray();
+            Assert.That(steps.Select(s => Math.Sign(s.Distance)), Is.EqualTo(new[] { 1, -1 }));
+            Assert.That(steps[0].Start, Is.GreaterThanOrEqualTo(start + 40));
+            Assert.That(steps[0].Place.From(440), Is.Zero);
+            Assert.That(steps[1].End, Is.EqualTo(start + 2000));
+
+            // nothing farther than asked for.
+            Assert.That(route.GetSteps(whole, 256, start - 100, 100, 45, 1), Is.Empty);
+
+            // somewhere else than expected.
+            Assert.That(route.GetSteps(whole, 500, start - 100, 5000, 45, 1).First().Distance, Is.LessThan(0));
+        }
+
+        [Test]
+        public void TestGuideMovesNothing() => createTest(
+            new CatchModCatchGuide(),
+            [fruit(0, 400)],
+            [],
+            () => count(HitResult.Great) == 0 && Player.ChildrenOfType<CatchModCatchGuide.GuideDisplay>().Any());
 
         [Test]
         public void TestApproachRateChanger() => CreateModTest(new ModTestData

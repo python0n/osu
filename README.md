@@ -32,7 +32,7 @@ modes. Every mode has its own set:
 
 - **Aim Assist** in a few kinds, **Relax Cheat** (the game taps), **Timewarp** (0.5x to 2.0x), **AR Changer**,
   **Hidden Remover** and **Flashlight Remover** in osu!.
-- osu!taiko has Relax Cheat and **Scroll Speed Changer**, osu!catch **Auto Dash**, **Catch Assist** and AR Changer,
+- osu!taiko has Relax Cheat and **Scroll Speed Changer**, osu!catch **Auto Dash**, **Catch Assist**, **Catch Guide** (arrows) and AR Changer,
   osu!mania Relax Cheat. Timewarp and both removers are in all of them.
 
 The cheats help, they don't play. Aim Assist adds only what is missing to hit a circle or to stay on a slider, and Catch

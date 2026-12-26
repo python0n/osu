@@ -181,6 +181,7 @@ namespace osu.Game.Rulesets.Catch
                     {
                         new CatchModAutoDash(),
                         new CatchModCatchAssist(),
+                        new CatchModCatchGuide(),
                         new CatchModTimewarp(),
                         new CatchModHiddenRemover(),
                         new CatchModFlashlightRemover(),

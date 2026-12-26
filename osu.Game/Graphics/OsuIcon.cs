@@ -221,6 +221,7 @@ namespace osu.Game.Graphics
         public static IconUsage ModTsgScrollSpeed => get(OsuIconMapping.ModTsgScrollSpeed);
         public static IconUsage ModTsgAutoDash => get(OsuIconMapping.ModTsgAutoDash);
         public static IconUsage ModTsgCatchAssist => get(OsuIconMapping.ModTsgCatchAssist);
+        public static IconUsage ModTsgCatchGuide => get(OsuIconMapping.ModTsgCatchGuide);
 
         // button in the toolbar, from osu.Game/Resources
         public static IconUsage TsgWebsite => get(OsuIconMapping.TsgWebsite);
@@ -794,6 +795,9 @@ namespace osu.Game.Graphics
 
             [Description(@"Mods/mod-tsg-catch-assist")]
             ModTsgCatchAssist,
+
+            [Description(@"Mods/mod-tsg-catch-guide")]
+            ModTsgCatchGuide,
 
             [Description(@"tsg-website")]
             TsgWebsite,
