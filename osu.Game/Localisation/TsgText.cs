@@ -402,6 +402,8 @@ namespace osu.Game.Localisation
             [@"Play with tsgsama"] = @"Zagraj z tsgsamą",
             [@"Stop looking"] = @"Przestań szukać",
             [@"Looking for somebody. When nobody comes, tsgsama will in a moment."] = @"Szukam kogoś. Jak nikogo nie będzie, zaraz przyjdzie tsgsama.",
+            [@"Looking for somebody. When nobody comes, tsgsama will after her duel. Stay on this screen."] = @"Szukam kogoś. Jak nikogo nie będzie, tsgsama przyjdzie po swoim pojedynku. Zostań na tym ekranie.",
+            [@"tsgsama is playing with somebody else. Look for an opponent and she will come when she is done."] = @"tsgsama gra teraz z kimś innym. Poszukaj przeciwnika, a przyjdzie do ciebie, gdy skończy.",
             [@"Looking for somebody. Stay on this screen."] = @"Szukam kogoś do gry. Zostań na tym ekranie.",
             [@"Your level: maps around {0:0.0} stars, from your clean passes. With tsgsama: {1} wins, {2} losses."] = @"Twój poziom: mapy około {0:0.0} gwiazdek, policzone z Twoich czystych zdanych. Z tsgsamą: wygrane {1}, przegrane {2}.",
             [@"You are on the last level, her limit is {0}."] = @"Jesteś na ostatnim poziomie, jej limit to {0}.",

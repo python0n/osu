@@ -12,6 +12,7 @@ using osu.Framework.Screens;
 using osu.Framework.Testing;
 using osu.Game.Beatmaps;
 using osu.Game.Database;
+using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Localisation;
@@ -42,6 +43,8 @@ namespace osu.Game.Tests.Visual.Tilt
         private long id;
         private bool joined;
         private int downloads;
+        private string program = @"free";
+        private bool waiting;
 
         [BackgroundDependencyLoader]
         private void load(GameHost host, AudioManager audio)
@@ -67,6 +70,8 @@ namespace osu.Game.Tests.Visual.Tilt
                 duel = null;
                 joined = false;
                 downloads = 0;
+                program = @"free";
+                waiting = false;
                 client.Leave();
                 ((DummyAPIAccess)API).HandleRequest = answer;
             });
@@ -93,7 +98,7 @@ namespace osu.Game.Tests.Visual.Tilt
                     return true;
 
                 case GetDuelRequest ask:
-                    if (duel == null) ask.TriggerSuccess(new APIDuelState { Program = @"free" });
+                    if (duel == null) ask.TriggerSuccess(new APIDuelState { Program = program, Status = waiting ? @"waiting" : @"none", Revision = revision });
                     // the server keeps the others waiting
                     else if (ask.Known < revision) ask.TriggerSuccess(state());
                     return true;
@@ -157,6 +162,9 @@ namespace osu.Game.Tests.Visual.Tilt
             AddUntilStep("at the table", () => screen.IsCurrentScreen() && screen.IsLoaded);
         }
 
+        /// <summary>For texts which are split into words to fit in a few lines.</summary>
+        private bool told(string text) => Stack.ChildrenOfType<OsuTextFlowContainer>().Any(f => string.Concat(f.ChildrenOfType<OsuSpriteText>().Select(s => s.Text.ToString())).Replace(@" ", string.Empty) == text.Replace(@" ", string.Empty));
+
         private bool shown(string text) => Stack.ChildrenOfType<OsuSpriteText>().Any(t => t.IsPresent && t.Text.ToString() == TsgText.Of(text).ToString());
 
         [Test]
@@ -168,6 +176,21 @@ namespace osu.Game.Tests.Visual.Tilt
             AddAssert("known ghost only", () => lobby.ChildrenOfType<TiltGhost>().Count(), () => Is.EqualTo(TiltInfo.GHOSTS.Length + 1));
             AddStep("play with tsgsama", () => lobby.ChildrenOfType<RoundedButton>().ElementAt(1).TriggerClick());
             AddUntilStep("table opened", () => joined && Stack.CurrentScreen is TiltDuelScreen);
+        }
+
+        [Test]
+        public void TestProgramIsBusy()
+        {
+            AddStep("she plays with somebody", () => program = @"busy");
+            AddStep("open", () => LoadScreen(new TiltScreen()));
+            AddUntilStep("says what to do", () => told(@"tsgsama is playing with somebody else. Look for an opponent and she will come when she is done."));
+            AddStep("look for somebody", () =>
+            {
+                waiting = true;
+                revision++;
+                client.Refresh();
+            });
+            AddUntilStep("says that she will come", () => told(@"Looking for somebody. When nobody comes, tsgsama will after her duel. Stay on this screen."));
         }
 
         [Test]

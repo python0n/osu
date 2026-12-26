@@ -261,13 +261,16 @@ namespace osu.Game.Screens.Tilt
             withProgram.Enabled.Value = now.Program == @"free";
 
             searching.Text = now.Waiting
-                ? now.Program == @"free"
-                    ? TsgText.Of(@"Looking for somebody. When nobody comes, tsgsama will in a moment.")
-                    : TsgText.Of(@"Looking for somebody. Stay on this screen.")
+                ? now.Program switch
+                {
+                    @"free" => TsgText.Of(@"Looking for somebody. When nobody comes, tsgsama will in a moment."),
+                    @"busy" => TsgText.Of(@"Looking for somebody. When nobody comes, tsgsama will after her duel. Stay on this screen."),
+                    _ => TsgText.Of(@"Looking for somebody. Stay on this screen."),
+                }
                 : now.Program switch
                 {
                     @"free" => string.Empty,
-                    @"busy" => TsgText.Of(@"tsgsama is playing with somebody else right now."),
+                    @"busy" => TsgText.Of(@"tsgsama is playing with somebody else. Look for an opponent and she will come when she is done."),
                     _ => TsgText.Of(@"tsgsama is not here right now."),
                 };
 
