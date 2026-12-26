@@ -1,0 +1,264 @@
+// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
+// See the LICENCE file in the repository root for full licence text.
+
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using osu.Framework.Allocation;
+using osu.Framework.Audio;
+using osu.Framework.Extensions;
+using osu.Framework.Platform;
+using osu.Framework.Screens;
+using osu.Framework.Testing;
+using osu.Game.Beatmaps;
+using osu.Game.Database;
+using osu.Game.Graphics.Sprites;
+using osu.Game.Graphics.UserInterfaceV2;
+using osu.Game.Localisation;
+using osu.Game.Online.API;
+using osu.Game.Online.API.Requests;
+using osu.Game.Online.API.Requests.Responses;
+using osu.Game.Overlays;
+using osu.Game.Rulesets;
+using osu.Game.Rulesets.Osu.Mods;
+using osu.Game.Rulesets.Scoring;
+using osu.Game.Screens.Tilt;
+using osu.Game.Tests.Resources;
+
+namespace osu.Game.Tests.Visual.Tilt
+{
+    public partial class TestSceneTilt : ScreenTestScene
+    {
+        [Cached(typeof(IDialogOverlay))]
+        private readonly DialogOverlay dialogs = new DialogOverlay();
+
+        private readonly List<DuelMoveRequest> moves = new List<DuelMoveRequest>();
+
+        private BeatmapManager beatmaps = null!;
+        private TiltClient client = null!;
+        private TiltDuelScreen screen = null!;
+        private APIDuel? duel;
+        private long revision = 1;
+        private long id;
+        private bool joined;
+
+        [BackgroundDependencyLoader]
+        private void load(GameHost host, AudioManager audio)
+        {
+            Dependencies.Cache(new RealmRulesetStore(Realm));
+            Dependencies.Cache(beatmaps = new BeatmapManager(LocalStorage, Realm, null, audio, Resources, host, Beatmap.Default));
+            Dependencies.Cache(client = new TiltClient());
+            Dependencies.Cache(Realm);
+
+            base.Content.Add(client);
+            Add(dialogs);
+        }
+
+        [SetUpSteps]
+        public override void SetUpSteps()
+        {
+            base.SetUpSteps();
+
+            AddStep("set up", () =>
+            {
+                moves.Clear();
+                duel = null;
+                joined = false;
+                client.Leave();
+                ((DummyAPIAccess)API).HandleRequest = answer;
+            });
+        }
+
+        [TearDownSteps]
+        public override void TearDownSteps()
+        {
+            // nobody is there to answer the question whether to leave
+            AddStep("forget the duel", () =>
+            {
+                duel = null;
+                client.Leave();
+            });
+            base.TearDownSteps();
+        }
+
+        private bool answer(APIRequest request)
+        {
+            switch (request)
+            {
+                case GetDuelPlayerRequest player:
+                    player.TriggerSuccess(new APIDuelPlayer { Level = 5, Limits = new List<int> { 32, 40 }, Story = new APIDuel.Story { Wins = 1, Ghosts = new Dictionary<string, int> { [@"farm"] = 1, [@"newer than the game"] = 1 } } });
+                    return true;
+
+                case GetDuelRequest ask:
+                    if (duel == null) ask.TriggerSuccess(new APIDuelState { Program = @"free" });
+                    // the server keeps the others waiting
+                    else if (ask.Known < revision) ask.TriggerSuccess(state());
+                    return true;
+
+                case JoinDuelRequest join:
+                    joined = true;
+                    duel = started();
+                    join.TriggerSuccess(state());
+                    return true;
+
+                case DuelMoveRequest move:
+                    moves.Add(move);
+                    move.TriggerSuccess(state());
+                    return true;
+
+                case LeaveDuelRequest leave:
+                    leave.TriggerSuccess();
+                    return true;
+            }
+
+            return false;
+        }
+
+        private APIDuelState state() => new APIDuelState { Status = @"duel", Program = @"busy", Revision = revision, Duel = duel };
+
+        private APIDuel started() => new APIDuel
+        {
+            ID = ++id,
+            Round = 1,
+            Phase = @"offer",
+            Seconds = 30,
+            Players = new List<APIDuel.Player>
+            {
+                new APIDuel.Player { ID = 3, Name = @"me", Limit = 40, Tokens = 2 },
+                new APIDuel.Player { ID = 4, Name = @"tsgsama", Limit = 32, Tokens = 2, IsProgram = true },
+            },
+            Table = Enumerable.Range(1, 3).Select(i => new APIDuel.Slot { State = @"open", Power = i }).ToList(),
+        };
+
+        private void change(System.Action<APIDuel> what) => AddStep("the server changes something", () =>
+        {
+            what(duel!);
+            revision++;
+            client.Refresh();
+        });
+
+        private void sit()
+        {
+            AddStep("sit down", () =>
+            {
+                duel = started();
+                revision++;
+                client.Refresh();
+                LoadScreen(screen = new TiltDuelScreen(duel));
+            });
+            AddUntilStep("at the table", () => screen.IsCurrentScreen() && screen.IsLoaded);
+        }
+
+        private bool shown(string text) => Stack.ChildrenOfType<OsuSpriteText>().Any(t => t.IsPresent && t.Text.ToString() == TsgText.Of(text).ToString());
+
+        [Test]
+        public void TestLobbyLeadsToTable()
+        {
+            TiltScreen lobby = null!;
+            AddStep("open", () => LoadScreen(lobby = new TiltScreen()));
+            AddUntilStep("free", () => lobby.ChildrenOfType<RoundedButton>().Count(b => b.Enabled.Value), () => Is.EqualTo(2));
+            AddAssert("known ghost only", () => lobby.ChildrenOfType<TiltGhost>().Count(), () => Is.EqualTo(TiltInfo.GHOSTS.Length + 1));
+            AddStep("play with tsgsama", () => lobby.ChildrenOfType<RoundedButton>().ElementAt(1).TriggerClick());
+            AddUntilStep("table opened", () => joined && Stack.CurrentScreen is TiltDuelScreen);
+        }
+
+        [Test]
+        public void TestChoosing()
+        {
+            sit();
+            AddStep("take the maps", () => screen.ChildrenOfType<RoundedButton>().First().TriggerClick());
+            AddAssert("sent", () => moves.Single().Action, () => Is.EqualTo(@"lock_in"));
+
+            change(d =>
+            {
+                d.Phase = @"pick";
+                d.OnTable = new List<int> { 1, 2, 3 };
+                d.Table = Enumerable.Range(1, 3).Select(_ => new APIDuel.Slot { State = @"covered" }).ToList();
+                d.Players[0].Cards = new List<APIDuel.Card>
+                {
+                    new APIDuel.Card { Name = @"breathe", Level = 1, Playable = false },
+                    new APIDuel.Card { Name = @"peek", Level = 1, Playable = true, NeedsMap = true },
+                };
+            });
+            AddUntilStep("maps can be chosen", () => screen.ChildrenOfType<TiltMapCard>().Count(m => m.Selectable), () => Is.EqualTo(3));
+            AddStep("card which does not work", () => screen.ChildrenOfType<TiltHandCard>().First().TriggerClick());
+            AddAssert("nothing sent", () => moves.Count, () => Is.EqualTo(1));
+            AddStep("point a card at a map", () =>
+            {
+                screen.ChildrenOfType<TiltHandCard>().Last().TriggerClick();
+                screen.ChildrenOfType<TiltMapCard>().ElementAt(2).TriggerClick();
+            });
+            AddAssert("card sent", () => (moves.Last().Action, moves.Last().Index, moves.Last().MapIndex), () => Is.EqualTo((@"card", 1, (int?)2)));
+        }
+
+        [Test]
+        public void TestPlaying()
+        {
+            BeatmapInfo map = null!;
+
+            AddStep("import a map", () => map = beatmaps.Import(new ImportTask(TestResources.GetTestBeatmapForImport())).GetResultSafely()!.Value.Beatmaps.First(b => b.Ruleset.OnlineID == 0).Detach());
+            sit();
+            change(d =>
+            {
+                d.Phase = @"play";
+                d.Table[0].State = @"revealed";
+                d.NowPlaying = new APIDuel.Playing
+                {
+                    Power = 1,
+                    Added = 1,
+                    Mods = new List<string> { @"HD" },
+                    Beatmap = new APITrainingPlan.Map { ID = map.OnlineID, SetID = map.BeatmapSet!.OnlineID, Artist = @"a", Title = @"t" },
+                };
+            });
+            AddUntilStep("play started", () => Stack.CurrentScreen is TiltPlayer { IsLoaded: true });
+            AddAssert("with Hidden", () => ((TiltPlayer)Stack.CurrentScreen).Mods.Value.Single() is OsuModHidden);
+            AddStep("run out of health", () => ((TiltPlayer)Stack.CurrentScreen).ChildrenOfType<HealthProcessor>().Single().Health.Value = 0);
+            AddWaitStep("wait", 5);
+            AddAssert("still playing", () => Stack.CurrentScreen is TiltPlayer player && !player.GameplayState.HasFailed);
+            AddStep("leave without a hit", () => Stack.CurrentScreen.Exit());
+            AddUntilStep("back at the table", () => screen.IsCurrentScreen());
+            AddUntilStep("asked what now", () => shown(@"Give this map up"));
+            AddStep("give up", () => screen.ChildrenOfType<RoundedButton>().Last().TriggerClick());
+            AddAssert("sent", () => moves.Last().Action, () => Is.EqualTo(@"give_up"));
+        }
+
+        [Test]
+        public void TestLeavingAsksFirst()
+        {
+            sit();
+            AddStep("exit", () => screen.Exit());
+            AddUntilStep("asked", () => dialogs.CurrentDialog != null);
+            AddAssert("still there", () => screen.IsCurrentScreen());
+            AddStep("confirm", () => dialogs.CurrentDialog!.PerformOkAction());
+            AddUntilStep("left", () => !screen.IsCurrentScreen());
+            AddAssert("sent", () => moves.Last().Action, () => Is.EqualTo(@"leave"));
+        }
+
+        [Test]
+        public void TestTheEnd()
+        {
+            sit();
+            change(d =>
+            {
+                d.Log = new List<APIDuel.Event>
+                {
+                    new APIDuel.Event { Name = @"rule", Seat = 1, Rule = @"three" },
+                    new APIDuel.Event { Name = @"card", Seat = 1, Card = @"smash", Slot = 1, Level = 1 },
+                    new APIDuel.Event { Name = @"something from a newer server" },
+                    new APIDuel.Event { Name = @"played", Seat = 1, Power = 7, Gained = 17, Hit = 1, Misses = 40, Missed = 0.4 },
+                    new APIDuel.Event { Name = @"over", Seat = 0 },
+                };
+                d.LogCount = 5;
+                d.Phase = @"over";
+                d.Winner = 0;
+                d.Reason = @"tilt";
+                d.Players[1].Tilt = 35;
+                d.Progress = new APIDuel.Story { Offered = new List<string> { @"farm", @"sleep" } };
+            });
+            AddUntilStep("won", () => shown(@"You won!"));
+            AddAssert("two ghosts to take", () => screen.ChildrenOfType<TiltEnding>().Single().ChildrenOfType<TiltGhost>().Count(), () => Is.EqualTo(2));
+            AddStep("exit", () => screen.Exit());
+            AddUntilStep("left without a question", () => !screen.IsCurrentScreen());
+        }
+    }
+}
