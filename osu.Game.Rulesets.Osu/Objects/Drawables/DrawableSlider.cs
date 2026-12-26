@@ -67,7 +67,7 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
 
         private Container<DrawableSliderHead> headContainer;
         private Container<DrawableSliderTail> tailContainer;
-        private Container<DrawableSliderTick> tickContainer;
+        private SliderTickContainer tickContainer;
         private Container<DrawableSliderRepeat> repeatContainer;
         private PausableSkinnableSound slidingSample;
 
@@ -109,7 +109,7 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
                         Body = new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.SliderBody), _ => new DefaultSliderBody(), confineMode: ConfineMode.NoScaling),
                         // proxied here so that the tail is drawn under repeats/ticks - legacy skins rely on this
                         tailContainer.CreateProxy(),
-                        tickContainer = new Container<DrawableSliderTick> { RelativeSizeAxes = Axes.Both },
+                        tickContainer = new SliderTickContainer(this),
                         repeatContainer = new Container<DrawableSliderRepeat> { RelativeSizeAxes = Axes.Both },
                         // actual tail container is placed here to ensure that tail hitobjects are processed after ticks/repeats.
                         // this is required for the correct operation of Score V2.
@@ -160,11 +160,12 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             slidingSample?.ClearSamples();
         }
 
+        public override IEnumerable<HitSampleInfo> GetSamples() => HitObject.TailSamples;
+
         protected override void LoadSamples()
         {
-            // Note: base.LoadSamples() isn't called since the slider plays the tail's hitsounds for the time being.
+            // Note: base.LoadSamples() isn't called since the slider plays the tail's hitsounds via GetSamples().
 
-            Samples.Samples = HitObject.TailSamples.Cast<ISampleInfo>().ToArray();
             slidingSample.Samples = HitObject.CreateSlidingSamples().Cast<ISampleInfo>().ToArray();
         }
 

@@ -20,9 +20,36 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
 
         public const float DEFAULT_TICK_SIZE = 16;
 
+        public override bool HandlePositionalInput => false;
+        public override bool PropagatePositionalInputSubTree => false;
+        public override bool PropagateNonPositionalInputSubTree => false;
+
         protected DrawableSlider DrawableSlider => (DrawableSlider)ParentHitObject;
 
+        protected override float SamplePlaybackPosition
+        {
+            get
+            {
+                if (DrawableSlider == null)
+                    return base.SamplePlaybackPosition;
+
+                var playfieldRect = DrawableSlider.Parent?.ScreenSpaceDrawQuad.AABBFloat ?? default;
+                if (playfieldRect.Width <= 0)
+                    return base.SamplePlaybackPosition;
+
+                return (GetScreenSpacePosition().X - playfieldRect.X) / playfieldRect.Width;
+            }
+        }
+
+        internal Vector2 BasePosition { get; private set; }
+
+        internal SliderTickContainer TickContainer { get; set; }
+
         private SkinnableDrawable scaleContainer;
+        private bool visualsSuspended;
+        private bool visualTransformsDirty;
+
+        protected override bool DeferStateTransforms => visualsSuspended;
 
         public DrawableSliderTick()
             : base(null)
@@ -39,6 +66,66 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
         {
             Size = OsuHitObject.OBJECT_DIMENSIONS;
             Origin = Anchor.Centre;
+
+            // Pooled ticks defer visual construction and transforms until SliderTickContainer sees them near the viewport.
+            if (IsInPool)
+                visualsSuspended = true;
+            else
+                ensureVisualLoaded();
+
+            ScaleBindable.BindValueChanged(scale =>
+            {
+                if (scaleContainer != null)
+                    scaleContainer.Scale = new Vector2(scale.NewValue);
+            });
+
+            PositionBindable.BindValueChanged(_ => updateBasePosition());
+        }
+
+        private void updateBasePosition()
+        {
+            if (HitObject == null)
+                return;
+
+            Vector2 newBase = DrawableSlider != null
+                ? HitObject.Position - DrawableSlider.HitObject.Position
+                : HitObject.Position;
+
+            if (BasePosition == newBase && Position == newBase)
+                return;
+
+            BasePosition = newBase;
+            Position = newBase;
+            TickContainer?.InvalidateVisibilityCache();
+        }
+
+        internal Vector2 GetScreenSpacePosition() => DrawableSlider != null
+            ? DrawableSlider.ToScreenSpace(DrawableSlider.OriginPosition + BasePosition)
+            : ToScreenSpace(OriginPosition);
+
+        internal void ActivateVisual()
+        {
+            if (!visualsSuspended && scaleContainer != null)
+                return;
+
+            visualsSuspended = false;
+            ensureVisualLoaded();
+
+            if (IsLoaded && visualTransformsDirty)
+            {
+                visualTransformsDirty = false;
+                RefreshStateTransforms();
+            }
+        }
+
+        internal void DeactivateVisual() => visualsSuspended = true;
+
+        internal void UpdateManagedResult() => UpdateResult(false);
+
+        private void ensureVisualLoaded()
+        {
+            if (scaleContainer != null)
+                return;
 
             AddInternal(scaleContainer = new SkinnableDrawable(new OsuSkinComponentLookup(OsuSkinComponents.SliderScorePoint), _ => new CircularContainer
             {
@@ -57,22 +144,53 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
             {
                 Anchor = Anchor.Centre,
                 Origin = Anchor.Centre,
+                Scale = new Vector2(ScaleBindable.Value),
             });
-
-            ScaleBindable.BindValueChanged(scale => scaleContainer.Scale = new Vector2(scale.NewValue));
         }
 
         protected override void OnApply()
         {
             base.OnApply();
 
-            Position = HitObject.Position - DrawableSlider.HitObject.Position;
+            updateBasePosition();
+            visualTransformsDirty = false;
+            visualsSuspended = IsInPool;
+        }
+
+        protected override void OnFree()
+        {
+            base.OnFree();
+
+            TickContainer = null;
+            visualTransformsDirty = false;
+            visualsSuspended = IsInPool;
+        }
+
+        protected override void UpdateAfterChildren()
+        {
+            if (TickContainer == null)
+                base.UpdateAfterChildren();
         }
 
         protected override void CheckForResult(bool userTriggered, double timeOffset) => DrawableSlider.SliderInputManager.TryJudgeNestedObject(this, timeOffset);
 
+        protected override void UpdateDeferredState(ArmedState state)
+        {
+            visualTransformsDirty = true;
+
+            switch (state)
+            {
+                case ArmedState.Hit:
+                case ArmedState.Miss:
+                    LifetimeEnd = HitStateUpdateTime + ANIM_DURATION;
+                    break;
+            }
+        }
+
         protected override void UpdateInitialTransforms()
         {
+            visualTransformsDirty = false;
+
             this.FadeOut().FadeIn(ANIM_DURATION);
             this.ScaleTo(0.5f).ScaleTo(1f, ANIM_DURATION * 4, Easing.OutElasticHalf);
         }

@@ -51,6 +51,10 @@ namespace osu.Game.Rulesets.Osu.Objects.Drawables
                     screenSpacePosition = slider.TailCircle.ToScreenSpace(slider.TailCircle.OriginPosition);
                     break;
 
+                case DrawableSliderTick tick:
+                    screenSpacePosition = tick.GetScreenSpacePosition();
+                    break;
+
                 default:
                     screenSpacePosition = osuObject.ToScreenSpace(osuObject.OriginPosition);
                     break;

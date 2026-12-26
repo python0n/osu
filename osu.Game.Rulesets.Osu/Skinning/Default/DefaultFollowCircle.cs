@@ -67,6 +67,8 @@ namespace osu.Game.Rulesets.Osu.Skinning.Default
             }
         }
 
+        protected override bool HasSliderBreakAnimation => false;
+
         protected override void OnSliderBreak()
         {
         }

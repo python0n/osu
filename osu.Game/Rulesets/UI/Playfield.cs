@@ -109,6 +109,9 @@ namespace osu.Game.Rulesets.UI
         [CanBeNull]
         protected IReadOnlyList<Mod> Mods { get; private set; }
 
+        [Cached]
+        internal PlayfieldHitSamplePlayer HitSamplePlayer { get; }
+
         private readonly HitObjectEntryManager entryManager = new HitObjectEntryManager();
 
         private readonly Stack<HitObjectLifetimeEntry> judgedEntries;
@@ -131,11 +134,15 @@ namespace osu.Game.Rulesets.UI
             entryManager.OnEntryRemoved += onEntryRemoved;
 
             judgedEntries = new Stack<HitObjectLifetimeEntry>();
+
+            HitSamplePlayer = new PlayfieldHitSamplePlayer();
         }
 
         [BackgroundDependencyLoader]
         private void load()
         {
+            AddInternal(HitSamplePlayer);
+
             Cursor = CreateCursor();
 
             if (Cursor != null)
@@ -309,10 +316,13 @@ namespace osu.Game.Rulesets.UI
         {
             // prepare sample pools ahead of time so we're not initialising at runtime.
             foreach (var sample in hitObject.Samples)
-                prepareSamplePool(sample);
+                HitSamplePlayer.Preload(sample);
 
             foreach (var sample in hitObject.AuxiliarySamples)
+            {
+                HitSamplePlayer.Preload(sample);
                 prepareSamplePool(sample);
+            }
 
             foreach (var nestedObject in hitObject.NestedHitObjects)
                 preloadSamples(nestedObject);

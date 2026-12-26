@@ -29,6 +29,9 @@ namespace osu.Game.Rulesets.Judgements
 
         public override bool RemoveCompletedTransforms => false;
 
+        public override bool PropagatePositionalInputSubTree => false;
+        public override bool PropagateNonPositionalInputSubTree => false;
+
         protected SkinnableDrawable? JudgementBody { get; private set; }
 
         private readonly Container aboveHitObjectsContent;
@@ -192,5 +195,13 @@ namespace osu.Game.Rulesets.Judgements
         }
 
         protected virtual Drawable CreateDefaultJudgement(HitResult result) => new DefaultJudgementPiece(result);
+
+        protected override void Dispose(bool isDisposing)
+        {
+            base.Dispose(isDisposing);
+
+            if (proxiedAboveHitObjectsContent.IsValueCreated && proxiedAboveHitObjectsContent.Value.Parent == null)
+                proxiedAboveHitObjectsContent.Value.Dispose();
+        }
     }
 }

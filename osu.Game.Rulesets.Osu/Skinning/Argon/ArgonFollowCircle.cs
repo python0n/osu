@@ -96,6 +96,8 @@ namespace osu.Game.Rulesets.Osu.Skinning.Argon
             }
         }
 
+        protected override bool HasSliderBreakAnimation => false;
+
         protected override void OnSliderBreak()
         {
         }

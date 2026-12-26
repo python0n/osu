@@ -59,11 +59,14 @@ namespace osu.Game.Rulesets.Objects.Drawables
         /// </summary>
         public readonly Bindable<Color4> AccentColour = new Bindable<Color4>(Color4.Gray);
 
-        protected PausableSkinnableSound Samples { get; private set; }
-
         private bool samplesLoaded;
 
         public virtual IEnumerable<HitSampleInfo> GetSamples() => HitObject.Samples;
+
+        /// <summary>
+        /// The playback frequency multiplier applied to one-shot samples played by this <see cref="DrawableHitObject"/>.
+        /// </summary>
+        protected virtual double SamplePlaybackFrequency => 1;
 
         private readonly List<DrawableHitObject> nestedHitObjects = new List<DrawableHitObject>();
         public SlimReadOnlyListWrapper<DrawableHitObject> NestedHitObjects => nestedHitObjects.AsSlimReadOnly();
@@ -160,6 +163,10 @@ namespace osu.Game.Rulesets.Objects.Drawables
         [CanBeNull]
         private GameplayState gameplayState { get; set; }
 
+        [Resolved(CanBeNull = true)]
+        [CanBeNull]
+        private PlayfieldHitSamplePlayer hitSamplePlayer { get; set; }
+
         /// <summary>
         /// Whether the initialization logic in <see cref="Playfield" /> has applied.
         /// </summary>
@@ -167,7 +174,7 @@ namespace osu.Game.Rulesets.Objects.Drawables
 
         /// <summary>
         /// The minimum allowable volume for sample playback.
-        /// <see cref="Samples"/> quieter than that will be forcibly played at this volume instead.
+        /// Samples returned by <see cref="GetSamples"/> that are quieter than this will be forcibly played at this volume instead.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -205,12 +212,6 @@ namespace osu.Game.Rulesets.Objects.Drawables
         {
             positionalHitsoundsLevel.BindTo(gameplaySettings.PositionalHitsoundsLevel);
             comboColourBrightness.BindTo(gameplaySettings.ComboColourNormalisationAmount);
-
-            // Explicit non-virtual function call in case a DrawableHitObject overrides AddInternal.
-            base.AddInternal(Samples = new PausableSkinnableSound
-            {
-                MinimumSampleVolume = MINIMUM_SAMPLE_VOLUME
-            });
 
             CurrentSkin = skinSource;
             CurrentSkin.SourceChanged += skinSourceChanged;
@@ -345,7 +346,6 @@ namespace osu.Game.Rulesets.Objects.Drawables
 
             // Release the samples for other hitobjects to use.
             samplesLoaded = false;
-            Samples?.ClearSamples();
 
             foreach (var obj in nestedHitObjects)
             {
@@ -389,16 +389,11 @@ namespace osu.Game.Rulesets.Objects.Drawables
         }
 
         /// <summary>
-        /// Invoked by the base <see cref="DrawableHitObject"/> to populate samples, once on initial load and potentially again on any change to the samples collection.
+        /// Invoked by the base <see cref="DrawableHitObject"/> to populate custom samples (such as looping samples),
+        /// once on initial load and potentially again on any change to the samples collection.
         /// </summary>
         protected virtual void LoadSamples()
         {
-            var samples = GetSamples().ToArray();
-
-            if (samples.Length <= 0)
-                return;
-
-            Samples.Samples = samples.Cast<ISampleInfo>().ToArray();
         }
 
         private void onNewResult(DrawableHitObject drawableHitObject, JudgementResult result) => OnNewResult?.Invoke(drawableHitObject, result);
@@ -464,6 +459,18 @@ namespace osu.Game.Rulesets.Objects.Drawables
             throw new InvalidOperationException(
                 $"Should never clear a {nameof(DrawableHitObject)} as the base implementation adds components. If attempting to use {nameof(InternalChild)} or {nameof(InternalChildren)}, using {nameof(AddInternal)} or {nameof(AddRangeInternal)} instead.");
 
+        /// <summary>
+        /// Whether visual state transforms should be deferred (for example when a nested hit object is culled off-screen).
+        /// </summary>
+        protected virtual bool DeferStateTransforms => false;
+
+        /// <summary>
+        /// Sets <see cref="Drawable.LifetimeEnd"/> when <see cref="DeferStateTransforms"/> is true and state transforms are skipped.
+        /// </summary>
+        protected virtual void UpdateDeferredState(ArmedState state)
+        {
+        }
+
         protected void UpdateState(ArmedState newState, bool force = false)
         {
             if (State.Value == newState && !force)
@@ -472,6 +479,25 @@ namespace osu.Game.Rulesets.Objects.Drawables
             LifetimeEnd = double.MaxValue;
 
             clearExistingStateTransforms();
+
+            if (DeferStateTransforms)
+            {
+                state.Value = newState;
+
+                UpdateDeferredState(newState);
+
+                if (LifetimeEnd == double.MaxValue && (state.Value != ArmedState.Idle || HitObject.HitWindows == null))
+                    LifetimeEnd = HitStateUpdateTime;
+
+                // Notify custom state listeners on hit/miss transitions even while visuals are deferred (e.g. FollowCircle animations).
+                if (newState != ArmedState.Idle)
+                    ApplyCustomUpdateState?.Invoke(this, newState);
+
+                if (!force && newState == ArmedState.Hit)
+                    PlaySamples();
+
+                return;
+            }
 
             double initialTransformsTime = HitObject.StartTime - InitialLifetimeOffset;
 
@@ -489,7 +515,7 @@ namespace osu.Game.Rulesets.Objects.Drawables
             state.Value = newState;
 
             if (LifetimeEnd == double.MaxValue && (state.Value != ArmedState.Idle || HitObject.HitWindows == null))
-                LifetimeEnd = Math.Max(LatestTransformEndTime, HitStateUpdateTime + (Samples?.Length ?? 0));
+                LifetimeEnd = Math.Max(LatestTransformEndTime, HitStateUpdateTime);
 
             // apply any custom state overrides
             ApplyCustomUpdateState?.Invoke(this, newState);
@@ -615,12 +641,10 @@ namespace osu.Game.Rulesets.Objects.Drawables
         /// </summary>
         public virtual void PlaySamples()
         {
-            if (Samples != null)
-            {
-                Samples.Balance.Value = CalculateSamplePlaybackBalance(SamplePlaybackPosition);
-                Samples.Play();
-                gameplayState?.ApplySamples(Samples.Samples);
-            }
+            if (hitSamplePlayer != null)
+                hitSamplePlayer.Play(GetSamples(), CalculateSamplePlaybackBalance(SamplePlaybackPosition), SamplePlaybackFrequency, MINIMUM_SAMPLE_VOLUME);
+            else if (gameplayState != null)
+                gameplayState.ApplySamples(GetSamples().Cast<ISampleInfo>().ToArray());
         }
 
         /// <summary>
@@ -629,8 +653,6 @@ namespace osu.Game.Rulesets.Objects.Drawables
         /// </summary>
         public virtual void StopAllSamples()
         {
-            if (Samples?.Looping == true)
-                Samples.Stop();
         }
 
         #endregion

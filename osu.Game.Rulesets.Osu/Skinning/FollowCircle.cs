@@ -98,6 +98,9 @@ namespace osu.Game.Rulesets.Osu.Skinning
                     break;
 
                 case ArmedState.Miss:
+                    if (!HasSliderBreakAnimation)
+                        break;
+
                     switch (d)
                     {
                         case DrawableSliderTail:
@@ -133,6 +136,8 @@ namespace osu.Game.Rulesets.Osu.Skinning
         protected abstract void OnSliderEnd();
 
         protected abstract void OnSliderTick();
+
+        protected virtual bool HasSliderBreakAnimation => true;
 
         protected abstract void OnSliderBreak();
     }

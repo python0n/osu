@@ -2,6 +2,7 @@
 // See the LICENCE file in the repository root for full licence text.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
@@ -69,9 +70,11 @@ namespace osu.Game.Rulesets.Osu.UI
                 FollowPoints = new FollowPointRenderer { RelativeSizeAxes = Axes.Both },
                 judgementLayer = new JudgementContainer<DrawableOsuJudgement> { RelativeSizeAxes = Axes.Both },
                 HitObjectContainer,
-                judgementAboveHitObjectLayer = new Container { RelativeSizeAxes = Axes.Both },
+                judgementAboveHitObjectLayer = new NonInteractiveContainer { RelativeSizeAxes = Axes.Both },
                 approachCircles = new ProxyContainer { RelativeSizeAxes = Axes.Both },
             };
+
+            judgementLayer.JudgementRemoved += onJudgementRemoved;
 
             HitPolicy = new StartTimeOrderedHitPolicy();
 
@@ -85,7 +88,7 @@ namespace osu.Game.Rulesets.Osu.UI
                 HitResult.SliderTailHit,
                 HitResult.LargeTickMiss,
                 HitResult.IgnoreMiss,
-            }, onJudgementLoaded));
+            }));
 
             NewResult += onNewResult;
         }
@@ -126,9 +129,12 @@ namespace osu.Game.Rulesets.Osu.UI
             }
         }
 
-        private void onJudgementLoaded(DrawableOsuJudgement judgement)
+        private void onJudgementRemoved(DrawableOsuJudgement judgement)
         {
-            judgementAboveHitObjectLayer.Add(judgement.ProxiedAboveHitObjectsContent);
+            var proxy = judgement.ProxiedAboveHitObjectsContent;
+
+            if (proxy.Parent == judgementAboveHitObjectLayer)
+                judgementAboveHitObjectLayer.Remove(proxy, false);
         }
 
         [BackgroundDependencyLoader]
@@ -140,24 +146,19 @@ namespace osu.Game.Rulesets.Osu.UI
 
             RegisterPool<HitCircle, DrawableHitCircle>(20, 100);
 
-            // handle edge cases where a beatmap has a slider with many repeats.
-            int maxRepeatsOnOneSlider = 0;
-            int maxTicksOnOneSlider = 0;
+            // Size slider and nested object pools from peak concurrent slider demand to avoid mid-map construction bursts.
+            int peakConcurrentSliders = 0;
+            int peakConcurrentTicks = 0;
+            int peakConcurrentRepeats = 0;
 
             if (osuBeatmap != null)
-            {
-                foreach (var slider in osuBeatmap.HitObjects.OfType<Slider>())
-                {
-                    maxRepeatsOnOneSlider = Math.Max(maxRepeatsOnOneSlider, slider.RepeatCount);
-                    maxTicksOnOneSlider = Math.Max(maxTicksOnOneSlider, slider.NestedHitObjects.OfType<SliderTick>().Count());
-                }
-            }
+                calculatePeakSliderPoolDemand(osuBeatmap, out peakConcurrentSliders, out peakConcurrentTicks, out peakConcurrentRepeats);
 
-            RegisterPool<Slider, DrawableSlider>(20, 100);
-            RegisterPool<SliderHeadCircle, DrawableSliderHead>(20, 100);
-            RegisterPool<SliderTailCircle, DrawableSliderTail>(20, 100);
-            RegisterPool<SliderTick, DrawableSliderTick>(Math.Max(maxTicksOnOneSlider, 20), Math.Max(maxTicksOnOneSlider, 200));
-            RegisterPool<SliderRepeat, DrawableSliderRepeat>(Math.Max(maxRepeatsOnOneSlider, 20), Math.Max(maxRepeatsOnOneSlider, 200));
+            RegisterPool<Slider, DrawableSlider>(Math.Clamp(peakConcurrentSliders, 20, 128), Math.Max(peakConcurrentSliders, 100));
+            RegisterPool<SliderHeadCircle, DrawableSliderHead>(Math.Clamp(peakConcurrentSliders, 20, 128), Math.Max(peakConcurrentSliders, 100));
+            RegisterPool<SliderTailCircle, DrawableSliderTail>(Math.Clamp(peakConcurrentSliders, 20, 128), Math.Max(peakConcurrentSliders, 100));
+            RegisterPool<SliderTick, DrawableSliderTick>(Math.Clamp(peakConcurrentTicks, 20, 4096), Math.Max(peakConcurrentTicks, 200));
+            RegisterPool<SliderRepeat, DrawableSliderRepeat>(Math.Clamp(peakConcurrentRepeats, 20, 1024), Math.Max(peakConcurrentRepeats, 200));
 
             RegisterPool<Spinner, DrawableSpinner>(2, 20);
             RegisterPool<SpinnerTick, DrawableSpinnerTick>(10, 200);
@@ -194,6 +195,9 @@ namespace osu.Game.Rulesets.Osu.UI
             if (!judgedObject.DisplayResult || !DisplayJudgements.Value)
                 return;
 
+            if (judgedObject is DrawableOsuHitObject osuObject && !isJudgementPotentiallyVisible(osuObject))
+                return;
+
             var explosion = judgementPooler.Get(result.Type, doj => doj.Apply(result, judgedObject));
 
             if (explosion == null)
@@ -201,9 +205,84 @@ namespace osu.Game.Rulesets.Osu.UI
 
             judgementLayer.Add(explosion);
 
-            // the proxied content is added to judgementAboveHitObjectLayer once, on first load, and never removed from it.
-            // ensure that ordering is consistent with expectations (latest judgement should be front-most).
-            judgementAboveHitObjectLayer.ChangeChildDepth(explosion.ProxiedAboveHitObjectsContent, (float)-result.TimeAbsolute);
+            var proxy = explosion.ProxiedAboveHitObjectsContent;
+            float depth = (float)-result.TimeAbsolute;
+
+            if (proxy.Parent == null)
+            {
+                proxy.Depth = depth;
+                judgementAboveHitObjectLayer.Add(proxy);
+            }
+            else
+            {
+                judgementAboveHitObjectLayer.ChangeChildDepth(proxy, depth);
+            }
+        }
+
+        private static void calculatePeakSliderPoolDemand(OsuBeatmap beatmap, out int peakSliders, out int peakTicks, out int peakRepeats)
+        {
+            var events = new List<(double time, int sliderDelta, int tickDelta, int repeatDelta)>();
+
+            foreach (var slider in beatmap.HitObjects.OfType<Slider>())
+            {
+                int tickCount = 0;
+
+                for (int i = 0; i < slider.NestedHitObjects.Count; i++)
+                {
+                    if (slider.NestedHitObjects[i] is SliderTick)
+                        tickCount++;
+                }
+
+                int repeatCount = slider.RepeatCount;
+                events.Add((slider.StartTime - slider.TimePreempt, 1, tickCount, repeatCount));
+                events.Add((slider.EndTime + 240, -1, -tickCount, -repeatCount));
+            }
+
+            // Process additions before removals at equal timestamps for a conservative peak estimate.
+            events.Sort(static (a, b) =>
+            {
+                int cmp = a.time.CompareTo(b.time);
+                return cmp != 0 ? cmp : b.sliderDelta.CompareTo(a.sliderDelta);
+            });
+
+            peakSliders = peakTicks = peakRepeats = 0;
+            int currentSliders = 0;
+            int currentTicks = 0;
+            int currentRepeats = 0;
+
+            for (int i = 0; i < events.Count; i++)
+            {
+                var e = events[i];
+                currentSliders += e.sliderDelta;
+                currentTicks += e.tickDelta;
+                currentRepeats += e.repeatDelta;
+
+                if (currentSliders > peakSliders) peakSliders = currentSliders;
+                if (currentTicks > peakTicks) peakTicks = currentTicks;
+                if (currentRepeats > peakRepeats) peakRepeats = currentRepeats;
+            }
+        }
+
+        private bool isJudgementPotentiallyVisible(DrawableOsuHitObject osuObject)
+        {
+            RectangleF screenBounds = ChildMaskingBounds;
+            if (screenBounds.Width <= 0 || screenBounds.Height <= 0)
+                return true;
+
+            Vector2 screenPos = osuObject switch
+            {
+                DrawableSlider slider => slider.TailCircle.ToScreenSpace(slider.TailCircle.OriginPosition),
+                DrawableSliderTick tick => tick.GetScreenSpacePosition(),
+                _ => osuObject.ToScreenSpace(osuObject.OriginPosition),
+            };
+
+            if (!float.IsFinite(screenPos.X) || !float.IsFinite(screenPos.Y))
+                return true;
+
+            float playfieldScale = MathF.Max(1f, ScreenSpaceDrawQuad.AABBFloat.Width / BASE_SIZE.X);
+            float margin = MathF.Max(512f * playfieldScale, MathF.Max(screenBounds.Width, screenBounds.Height) * 0.5f);
+
+            return screenBounds.Inflate(margin).Contains(screenPos);
         }
 
         public override bool ReceivePositionalInputAt(Vector2 screenSpacePos) => HitObjectContainer.ReceivePositionalInputAt(screenSpacePos);
@@ -220,6 +299,12 @@ namespace osu.Game.Rulesets.Osu.UI
         private partial class ProxyContainer : LifetimeManagementContainer
         {
             public void Add(Drawable proxy) => AddInternal(proxy);
+        }
+
+        private partial class NonInteractiveContainer : Container
+        {
+            public override bool PropagatePositionalInputSubTree => false;
+            public override bool PropagateNonPositionalInputSubTree => false;
         }
 
         private class OsuHitObjectLifetimeEntry : HitObjectLifetimeEntry

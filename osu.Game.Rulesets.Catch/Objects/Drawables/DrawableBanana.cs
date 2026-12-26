@@ -75,10 +75,6 @@ namespace osu.Game.Rulesets.Catch.Objects.Drawables
             ScalingContainer.Rotation = (float)Interpolation.Lerp(startAngle, endAngle, preemptProgress);
         }
 
-        public override void PlaySamples()
-        {
-            base.PlaySamples();
-            Samples?.Frequency.Value = 0.77f + ((Banana)HitObject).BananaIndex * 0.006f;
-        }
+        protected override double SamplePlaybackFrequency => 0.77f + ((Banana)HitObject).BananaIndex * 0.006f;
     }
 }

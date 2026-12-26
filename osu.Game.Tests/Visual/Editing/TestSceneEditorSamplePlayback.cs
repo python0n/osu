@@ -9,6 +9,7 @@ using osu.Framework.Testing;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Osu;
 using osu.Game.Rulesets.Osu.Objects.Drawables;
+using osu.Game.Rulesets.UI;
 using osu.Game.Skinning;
 
 namespace osu.Game.Tests.Visual.Editing
@@ -22,9 +23,13 @@ namespace osu.Game.Tests.Visual.Editing
         {
             DrawableSlider slider = null;
             PoolableSkinnableSample[] loopingSamples = null;
-            PoolableSkinnableSample[] onceOffSamples = null;
+            PlayfieldHitSamplePlayer samplePlayer = null;
 
-            AddStep("get first slider", () => slider = Editor.ChildrenOfType<DrawableSlider>().OrderBy(s => s.HitObject.StartTime).First());
+            AddStep("get first slider", () =>
+            {
+                slider = Editor.ChildrenOfType<DrawableSlider>().OrderBy(s => s.HitObject.StartTime).First();
+                samplePlayer = Editor.ChildrenOfType<PlayfieldHitSamplePlayer>().First();
+            });
 
             AddStep("start playback", () => EditorClock.Start());
 
@@ -33,7 +38,6 @@ namespace osu.Game.Tests.Visual.Editing
                 if (!slider.Tracking.Value)
                     return false;
 
-                onceOffSamples = slider.ChildrenOfType<PoolableSkinnableSample>().Where(s => !s.Looping).ToArray();
                 loopingSamples = slider.ChildrenOfType<PoolableSkinnableSample>().Where(s => s.Looping).ToArray();
 
                 if (!loopingSamples.Any(s => s.Playing))
@@ -43,7 +47,7 @@ namespace osu.Game.Tests.Visual.Editing
                 return true;
             });
 
-            AddAssert("non-looping samples are playing", () => onceOffSamples.Length == 4 && loopingSamples.All(s => s.Played || s.Playing));
+            AddAssert("non-looping samples were played", () => samplePlayer.PlayedCount > 0);
             AddAssert("looping samples are not playing", () => loopingSamples.Length == 1 && loopingSamples.All(s => s.Played && !s.Playing));
         }
     }
