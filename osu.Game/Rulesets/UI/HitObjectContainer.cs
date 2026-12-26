@@ -23,6 +23,77 @@ namespace osu.Game.Rulesets.UI
 
         public IEnumerable<DrawableHitObject> AliveObjects => AliveEntries.Values.OrderBy(h => h.HitObject.StartTime);
 
+        private readonly List<(DrawableHitObject Object, int Order)> aliveObjectsBuffer = new List<(DrawableHitObject, int)>();
+
+        /// <summary>
+        /// Finds the next alive <see cref="DrawableHitObject"/> after <paramref name="hitObject"/> in ascending start-time order
+        /// without allocating or sorting.
+        /// </summary>
+        public DrawableHitObject GetNextAliveObject(DrawableHitObject hitObject)
+        {
+            double targetStartTime = hitObject.HitObject.StartTime;
+            bool seenTarget = false;
+            DrawableHitObject bestLater = null;
+            double bestLaterStartTime = double.PositiveInfinity;
+
+            foreach (var kvp in AliveEntries)
+            {
+                var obj = kvp.Value;
+
+                if (ReferenceEquals(obj, hitObject))
+                {
+                    seenTarget = true;
+                    continue;
+                }
+
+                double startTime = obj.HitObject.StartTime;
+
+                if (startTime == targetStartTime)
+                {
+                    if (seenTarget)
+                        return obj;
+                }
+                else if (startTime > targetStartTime && startTime < bestLaterStartTime)
+                {
+                    bestLater = obj;
+                    bestLaterStartTime = startTime;
+                }
+            }
+
+            return seenTarget ? bestLater : null;
+        }
+
+        /// <summary>
+        /// Populates <paramref name="results"/> with all alive <see cref="DrawableHitObject"/>s preceding the first alive object
+        /// whose end time is at or after <paramref name="targetTime"/>, in ascending start-time order, without LINQ allocations.
+        /// </summary>
+        public void CollectAliveObjectsEndingBefore(double targetTime, List<DrawableHitObject> results)
+        {
+            results.Clear();
+
+            int order = 0;
+
+            foreach (var kvp in AliveEntries)
+                aliveObjectsBuffer.Add((kvp.Value, order++));
+
+            // Break start time ties by enumeration order to match the stable sort of AliveObjects.
+            aliveObjectsBuffer.Sort(static (a, b) =>
+            {
+                int comparison = a.Object.HitObject.StartTime.CompareTo(b.Object.HitObject.StartTime);
+                return comparison != 0 ? comparison : a.Order.CompareTo(b.Order);
+            });
+
+            foreach (var (obj, _) in aliveObjectsBuffer)
+            {
+                if (obj.HitObject.GetEndTime() >= targetTime)
+                    break;
+
+                results.Add(obj);
+            }
+
+            aliveObjectsBuffer.Clear();
+        }
+
         /// <summary>
         /// Invoked when a <see cref="DrawableHitObject"/> is judged.
         /// </summary>
