@@ -21,8 +21,9 @@ All changes are on the branch `tsg`; `master` is only a copy of the original.
   server ([`tsg-pp`](tsg-pp)), so the counter shows what the ranking will.
 - Every mod is saved. Daycore and any speed of DT, NC, HT and DC are ranked.
 - Relax and Autopilot have their own rankings and profiles. Relax can't be failed, like in stable, unless it is allowed in the mod.
-- Chat shared with stable and the website, spectating between both clients, uploading maps from the editor to our
-  server, and multiplayer rooms for players of this client.
+- Chat shared with stable and the website, spectating between both clients and uploading maps from the editor to our
+  server.
+- Multiplayer rooms shared with stable, or only for this client when a room uses something stable does not have.
 - Maps uploaded to our server, medals, badges, clans, comments and the changelog from our website.
 
 ### TSG!cheat
@@ -33,6 +34,20 @@ modes. Every mode has its own set:
   **Hidden Remover** and **Flashlight Remover** in osu!.
 - osu!taiko has Relax Cheat and **Scroll Speed Changer**, osu!catch **Auto Dash**, **Catch Assist** and AR Changer,
   osu!mania Relax Cheat. Timewarp and both removers are in all of them.
+
+The cheats help, they don't play. Aim Assist adds only what is missing to hit a circle or to stay on a slider, and Catch
+Assist knows the best place to stand in the whole map, but the player has to go there.
+
+### Training center
+- Counts how you hit jumps and streams from your replays, also those of osu! stable on your computer. Only the numbers
+  are sent, the replays stay on the disk.
+- A plan for today with exercises and maps of your level, and practice of a chosen skill, with mods.
+
+### TSG!tilt
+- A duel over three covered maps with cards, silly rules and a limit of nerves
+  ([how it is played](https://osu.taksiegra.ovh/docs/tilt?lang=en)). Everybody gets maps of their own level.
+- The opponent can be another player or **tsgsama**, a program which learns osu! on our server like a player. She is only
+  available there, and for now there are no plans to put her on GitHub.
 
 ### Separate from the official client
 - Its own data folder, settings, name, icon, updates and Discord status. It can be installed next to osu! stable and
