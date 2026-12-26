@@ -141,8 +141,11 @@ namespace osu.Game.Rulesets.Catch.Tests.Mods
             Assert.That(stands[1].From(500) == 0 && !stands[1].ForMany);
 
             // nothing on the way to the right until the last one, and it is far.
-            Assert.That(route.GetNeededSpeed(240, 1, start - 100, 2000, 45, 1), Is.EqualTo((500 - 240 - 45) / 700.0).Within(0.001));
-            Assert.That(route.GetNeededSpeed(240, -1, start - 100, 2000, 45, 1), Is.Zero);
+            Assert.That(route.GetNeededSpeed(240, 1, start + 30, 2000, 45, 45, 1), Is.EqualTo((500 - 240 - 45) / 570.0).Within(0.001));
+            Assert.That(route.GetNeededSpeed(240, -1, start + 30, 2000, 45, 45, 1), Is.Zero);
+
+            // the fruit on both sides come first.
+            Assert.That(route.GetNeededSpeed(240, 1, start - 100, 2000, 45, 45, 1), Is.Zero);
         }
 
         [Test]

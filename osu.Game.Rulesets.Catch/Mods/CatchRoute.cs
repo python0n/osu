@@ -106,9 +106,11 @@ namespace osu.Game.Rulesets.Catch.Mods
         }
 
         /// <summary>
-        /// How fast the catcher has to move in a direction to be in time for everything in the next place which is there, 0 when nothing is.
+        /// How fast the catcher has to move in a direction to be in time for everything in the next place which is there, 0 when nothing is
+        /// or when something else has to be caught first and going there would leave it behind.
         /// </summary>
-        public double GetNeededSpeed(float x, int direction, double time, double ahead, float reach, double speed)
+        /// <remarks>The reach is for the place where the catcher goes, half of the whole plate for the fruit which comes first.</remarks>
+        public double GetNeededSpeed(float x, int direction, double time, double ahead, float reach, float plate, double speed)
         {
             var objects = getWaiting(time, ahead);
 
@@ -116,6 +118,19 @@ namespace osu.Game.Rulesets.Catch.Mods
             {
                 if (stand.From(x) * direction <= 0)
                     continue;
+
+                for (int i = after(objects, time); i < stand.First; i++)
+                {
+                    double left = objects[i].StartTime - time;
+                    double distance = (objects[i].EffectiveX - x) * direction;
+
+                    // too far away to matter.
+                    if (Math.Abs(distance) - plate > speed * left)
+                        continue;
+
+                    if (distance + plate < speed * left)
+                        return 0;
+                }
 
                 double needed = 0;
 

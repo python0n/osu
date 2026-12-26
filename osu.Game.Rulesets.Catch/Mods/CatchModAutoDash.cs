@@ -106,7 +106,7 @@ namespace osu.Game.Rulesets.Catch.Mods
 
             // twice as fast with a dash, and a hyperdash multiplies both.
             double walkingSpeed = catcher.Speed * (catcher.Dashing ? Catcher.BASE_WALK_SPEED / Catcher.BASE_DASH_SPEED : 1);
-            double needed = route.GetNeededSpeed(catcher.X, direction, playfield.Time.Current, longest_ahead * playfield.Clock.Rate, catcher.CatchWidth / 2 * safe_plate, walkingSpeed * 2);
+            double needed = route.GetNeededSpeed(catcher.X, direction, playfield.Time.Current, longest_ahead * playfield.Clock.Rate, catcher.CatchWidth / 2 * safe_plate, catcher.CatchWidth / 2, walkingSpeed * 2);
 
             // once dashing, until there is enough time again. Otherwise the key would be pressed and released all the time.
             return needed > walkingSpeed * (dashing ? 0.6 : 0.95);
