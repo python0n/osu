@@ -80,6 +80,7 @@ namespace osu.Game.Screens.Tilt
         private TiltMapCard[] maps = null!;
         private Container stage = null!;
         private FillFlowContainer hand = null!;
+        private bool handAside;
         private FillFlowContainer buttons = null!;
         private FillFlowContainer rules = null!;
         private OsuTextFlowContainer status = null!;
@@ -290,6 +291,15 @@ namespace osu.Game.Screens.Tilt
             double left = Math.Max(0, deadline - Time.Current) / 1000;
             clock.Text = shown.Phase == @"over" ? string.Empty : $@"{Math.Ceiling(left):0}";
             clock.Colour = left < 8 && shown.MyTurn ? Color4Extensions.FromHex(@"ff5964") : Color4.White;
+
+            // the buttons need a bit of the place the cards take
+            bool aside = buttons.Children.OfType<RoundedButton>().Any();
+
+            if (aside != handAside)
+            {
+                handAside = aside;
+                hand.MoveToY(aside ? 52 : 0, 250, Easing.OutQuint);
+            }
 
             // the room moves a little too
             float fill = shown.Me.Fill;

@@ -61,13 +61,13 @@ namespace osu.Game.Screens.Tilt
                         new Container
                         {
                             RelativeSizeAxes = Axes.Both,
-                            Size = new Vector2(0.8f, 0.5f),
+                            Size = new Vector2(0.8f, 0.6f),
                             Anchor = Anchor.BottomCentre,
                             Origin = Anchor.BottomCentre,
                             Colour = colour,
                             Children = new Drawable[]
                             {
-                                new Box { RelativeSizeAxes = Axes.Both, Height = 0.7f },
+                                new Box { RelativeSizeAxes = Axes.Both, Height = 0.75f, Width = 0.97f, Anchor = Anchor.TopCentre, Origin = Anchor.TopCentre, EdgeSmoothness = new Vector2(1, 0) },
                                 tail(0), tail(1), tail(2),
                             }
                         },
@@ -124,7 +124,7 @@ namespace osu.Game.Screens.Tilt
             Drawable tail(int number) => new CircularContainer
             {
                 RelativeSizeAxes = Axes.Both,
-                Size = new Vector2(1 / 3f, 0.6f),
+                Size = new Vector2(1 / 3f, 0.5f),
                 RelativePositionAxes = Axes.X,
                 X = number / 3f,
                 Anchor = Anchor.BottomLeft,

@@ -63,7 +63,7 @@ namespace osu.Game.Screens.Tilt
 
             Children = new Drawable[]
             {
-                new Box { RelativeSizeAxes = Axes.Both, Colour = Color4.Black.Opacity(0.72f) },
+                new Box { RelativeSizeAxes = Axes.Both, Colour = Color4.Black.Opacity(0.9f) },
                 flow = new FillFlowContainer
                 {
                     Anchor = Anchor.Centre,
