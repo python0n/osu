@@ -134,6 +134,16 @@ namespace osu.Game.Screens.Tilt
                                         ghostGrid(),
                                     }
                                 },
+                                new TrainingSection(TsgText.Of(@"Nerves and titles"))
+                                {
+                                    Children = new Drawable[]
+                                    {
+                                        TrainingSection.CreateText(TsgText.Of(
+                                            @"Nerves are the points of this mode. A win against a player gives 30, against tsgsama 10, 20, 30 or 40, depending on her level, and a total tilt adds 10 more. A loss takes 10 and leaving the table 20, but you never fall below zero. With the same player 3 duels count in 24 hours.")),
+                                        TrainingSection.CreateText(TsgText.Of(
+                                            @"They decide your place and your title: Rage quit, Nervous from 50, Calm from 150, Cold blood from 300, Nerves of steel from 500 and Boss of the table from 800. You will find all of it on your profile on the website, under the TSG!tilt switch.")),
+                                    }
+                                },
                             }
                         }
                     },
@@ -276,6 +286,8 @@ namespace osu.Game.Screens.Tilt
                 bool last = level == player.Limits.Count - 1;
 
                 progressText.Text = TsgText.Of(@"Your level: maps around {0:0.0} stars, from your clean passes. With tsgsama: {1} wins, {2} losses.", player.Level, story.Wins, story.Losses);
+                progressText.AddText(@" ");
+                progressText.AddText(TsgText.Of(@"Nerves: {0}, title: {1}.", player.Nerves, TiltInfo.NervesTitle(player.Nerves)));
                 progressText.AddText(@" ");
                 progressText.AddText(last
                     ? TsgText.Of(@"You are on the last level, her limit is {0}.", player.Limits.LastOrDefault())

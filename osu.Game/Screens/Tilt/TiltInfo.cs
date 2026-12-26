@@ -170,6 +170,19 @@ namespace osu.Game.Screens.Tilt
             _ => Color4Extensions.FromHex(@"c04dff"),
         };
 
+        /// <summary>
+        /// The title for that many nerves, the same as on a profile on the website.
+        /// </summary>
+        public static LocalisableString NervesTitle(int nerves) => nerves switch
+        {
+            >= 800 => TsgText.Of(@"Boss of the table"),
+            >= 500 => TsgText.Of(@"Nerves of steel"),
+            >= 300 => TsgText.Of(@"Cold blood"),
+            >= 150 => TsgText.Of(@"Calm"),
+            >= 50 => TsgText.Of(@"Nervous"),
+            _ => TsgText.Of(@"Rage quit"),
+        };
+
         public static readonly string[] GHOSTS = { @"fullcombo", @"retry", @"afk", @"farm", @"energy", @"sniper", @"choke", @"teacher", @"sleep" };
 
         public static (LocalisableString Title, LocalisableString Description, Color4 Colour, IconUsage Icon) Ghost(string ghost)

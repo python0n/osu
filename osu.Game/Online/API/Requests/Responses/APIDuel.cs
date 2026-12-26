@@ -320,6 +320,12 @@ namespace osu.Game.Online.API.Requests.Responses
         [JsonProperty(@"story")]
         public APIDuel.Story Story = new APIDuel.Story();
 
+        /// <summary>
+        /// The points of this mode, which also decide the title.
+        /// </summary>
+        [JsonProperty(@"nerves")]
+        public int Nerves;
+
         [JsonProperty(@"wins_for_level")]
         public int WinsForLevel = 3;
 
