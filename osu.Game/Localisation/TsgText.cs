@@ -220,7 +220,7 @@ namespace osu.Game.Localisation
             [@"Warm hands"] = @"Ciepłe ręce",
             [@"Every map gives you {0} less tilt until the end of the duel."] = @"Każda mapa daje Ci o {0} mniej tiltu do końca pojedynku.",
             [@"Coin toss"] = @"Rzut monetą",
-            [@"Turns one map into a breather or into a wall. Nobody knows which."] = @"Zmienia jedną mapę w oddech albo w ścianę. Nikt nie wie w co.",
+            [@"Turns one map into a breather or into a wall. Only you see which."] = @"Zmienia jedną mapę w oddech albo w ścianę. Tylko Ty widzisz w co.",
             [@"Your problem"] = @"Twój problem",
             [@"The tilt of your next map goes to the opponent. Works only when you are at most {0} away from your limit."] = @"Tilt z Twojej następnej mapy idzie do przeciwnika. Działa, gdy do limitu brakuje Ci najwyżej {0}.",
             [@"New hand"] = @"Nowe rozdanie",
@@ -251,7 +251,7 @@ namespace osu.Game.Localisation
             [@"Brain lag"] = @"Lag mózgu",
             [@"The challenger needs 10 more tilt for every card."] = @"Wyzywający potrzebuje do każdej karty o 10 tiltu więcej.",
             [@"Shaky hands"] = @"Trzęsące się ręce",
-            [@"One card of the challenger is gone, and for three rounds each map gives them 2 more tilt."] = @"Jedna karta wyzywającego przepada, a przez trzy rundy każda mapa daje mu o 2 tiltu więcej.",
+            [@"One card of the challenger is gone, and in this round each map gives them 2 more tilt."] = @"Jedna karta wyzywającego przepada, a w tej rundzie każda mapa daje mu o 2 tiltu więcej.",
             [@"I like it hard"] = @"Lubię trudne",
             [@"The power of a map calms the boss down instead. Only misses hurt."] = @"Moc mapy uspokaja bossa, zamiast go tiltować. Bolą tylko missy.",
             [@"Coward tax"] = @"Podatek od tchórzy",
@@ -350,7 +350,11 @@ namespace osu.Game.Localisation
             [@"Other ones (tokens: {0})"] = @"Inne (żetony: {0})",
             [@"{0} is looking at the maps..."] = @"{0} ogląda mapy...",
             [@"{0} is choosing..."] = @"{0} wybiera...",
-            [@"{0} is getting ready. You will watch it live."] = @"{0} się szykuje. Obejrzysz to na żywo.",
+            [@"You have the map. Waiting until {0} has theirs..."] = @"Masz już mapę. Czekam, aż {0} też będzie mieć swoją...",
+            [@"You are done. {0} is still playing: {1}"] = @"Masz to za sobą. {0} jeszcze gra: {1}",
+            [@"Watch"] = @"Oglądaj",
+            [@"In a moment you will watch {0}."] = @"Za chwilę zobaczysz, jak gra {0}.",
+            [@"round {0}, maps {1}"] = @"runda {0}, mapy {1}",
             [@"You play in {0}..."] = @"Grasz za {0}...",
             [@"This map could not be downloaded in the version the duel is played on."] = @"Nie udało się pobrać tej mapy w wersji, na której toczy się pojedynek.",
             [@"You have edited this map, so the game leaves your version alone."] = @"Masz tę mapę zmienioną w edytorze, więc gra nie rusza Twojej wersji.",
@@ -379,30 +383,30 @@ namespace osu.Game.Localisation
             [@"These flew out of her. You can keep one:"] = @"Te duszki z niej wyleciały. Jednego możesz zatrzymać:",
             [@"Back"] = @"Wróć",
             [@"It is yours now."] = @"Już jest Twój.",
-            [@"A duel of nerves. Three maps lie face down on the table and you know only how strong they are together. You take one and play it while the opponent watches live, then they take one of the rest. Hard maps and misses tilt you, and whoever reaches their limit first loses. Everybody gets maps of their own level, so a weaker player has a chance too."]
-                = @"Pojedynek na nerwy. Na stole leżą trzy zakryte mapy i wiesz tylko, jakie mają moce, ale nie która jest która. Bierzesz jedną i grasz, a przeciwnik ogląda na żywo, potem on bierze jedną z pozostałych. Trudne mapy i missy podbijają tilt, a kto pierwszy dobije do limitu, przegrywa. Każdy dostaje mapy na swoim poziomie, więc słabszy gracz też ma szansę.",
+            [@"A duel of nerves. Three maps lie face down on the table and you know only how strong they are together. You take one, the opponent takes one of the rest, and you play at the same time. Hard maps and misses tilt you, and whoever reaches their limit first loses. Everybody gets maps of their own level, so a weaker player has a chance too."]
+                = @"Pojedynek na nerwy. Na stole leżą trzy zakryte mapy i wiesz tylko, jakie mają moce, ale nie która jest która. Bierzesz jedną, przeciwnik jedną z pozostałych i gracie w tym samym czasie. Trudne mapy i missy podbijają tilt, a kto pierwszy dobije do limitu, przegrywa. Każdy dostaje mapy na swoim poziomie, więc słabszy gracz też ma szansę.",
             [@"Your duels"] = @"Twoje pojedynki",
             [@"A round, step by step"] = @"Runda krok po kroku",
             [@"Look at the maps"] = @"Obejrzyj mapy",
-            [@"You see the powers of three maps, from 1 (a stroll) to 9 (a wall). Take them or ask for other ones: the first change is free, the next ones cost tokens."]
-                = @"Widzisz moce trzech map, od 1 (spacerek) do 9 (ściana). Weź je albo poproś o inne: pierwsza zmiana jest darmowa, następne kosztują żetony.",
+            [@"You see the powers of three maps, from 1 (a stroll) to 9 (a wall). Take them or ask for other ones: the first change is free, the next ones cost tokens. All maps of a round have a similar length, from half a minute to five minutes."]
+                = @"Widzisz moce trzech map, od 1 (spacerek) do 9 (ściana). Weź je albo poproś o inne: pierwsza zmiana jest darmowa, następne kosztują żetony. Mapy w jednej rundzie mają podobną długość, od pół minuty do pięciu minut.",
             [@"They go face down"] = @"Mapy idą na stół zakryte",
             [@"The maps are shuffled, so nobody knows which one is which."] = @"Są tasowane, więc nikt nie wie, która jest która.",
             [@"Play your cards"] = @"Zagraj karty",
             [@"As many as you like, before you take a map. The more tilted you are, the stronger they get, so being close to the limit is not all bad."]
                 = @"Ile chcesz, zanim weźmiesz mapę. Im większy masz tilt, tym są mocniejsze, więc bycie blisko limitu ma też plusy.",
-            [@"Take a map and play it"] = @"Weź mapę i zagraj",
+            [@"Take a map"] = @"Weź mapę",
             [@"It gives you its power in tilt and 1 more for each percent of missed notes, at most 10. A full combo halves the power. It is an ordinary play, so the score counts everywhere. Running out of health does not end it, and it can't be paused."]
                 = @"Dostajesz tyle tiltu, ile wynosi moc, i jeszcze 1 za każdy procent missów, najwyżej 10. Granie bez missa obcina moc o połowę. To zwykła gra, więc wynik liczy się wszędzie. Utrata życia jej nie kończy, a pauzy nie ma.",
-            [@"Now the opponent"] = @"Teraz przeciwnik",
-            [@"The boss of the table takes one of the two maps you left. When both of you go over the limit in the same round, it is a draw and you play on."]
-                = @"Boss stołu bierze jedną z dwóch map, które zostały. Gdy w tej samej rundzie oboje przebijecie limit, jest remis i gracie dalej.",
+            [@"Both play at the same time"] = @"Gracie w tym samym czasie",
+            [@"The boss of the table takes one of the two maps you left, and you start together. Both results are shown when you are both done. When both of you go over the limit in the same round, it is a draw and you play on."]
+                = @"Boss stołu bierze jedną z dwóch map, które zostały, i zaczynacie razem. Oba wyniki widać dopiero, gdy oboje skończycie. Gdy w tej samej rundzie oboje przebijecie limit, jest remis i gracie dalej.",
             [@"Every second round there is a new rule"] = @"Co drugą rundę nowa zasada",
-            [@"The boss makes it up. You can agree or have it swapped for tokens. Later two of them work at the same time. You get a token for each map, one more for a strong one and one more for a full combo."]
-                = @"Wymyśla ją boss. Możesz się zgodzić albo wymienić ją za żetony. Później działają dwie naraz. Żeton dostajesz za każdą mapę, drugi za mocną i jeszcze jeden za granie bez missa.",
+            [@"The boss makes it up. You can agree or have it swapped for tokens. It lasts for one round. You get a token for each map, one more for a strong one and one more for a full combo."]
+                = @"Wymyśla ją boss. Możesz się zgodzić albo wymienić ją za żetony. Działa przez jedną rundę. Żeton dostajesz za każdą mapę, drugi za mocną i jeszcze jeden za granie bez missa.",
             [@"Cards"] = @"Karty",
-            [@"You get one after each map, better ones after strong maps. You can hold four. Against tsgsama you start with the first five, the others are taught by ghosts. Against players you both have all of them."]
-                = @"Dostajesz jedną po każdej mapie, a po mocnych mapach lepsze. Na ręce mieszczą się cztery. Z tsgsamą zaczynasz z pierwszymi pięcioma, resztę dają duszki. Z graczami oboje macie wszystkie.",
+            [@"You get one after each map, better ones after strong maps. You can hold four. Against tsgsama you start with the first five, the others are taught by ghosts, and she plays without cards. Against players you both have all of them."]
+                = @"Dostajesz jedną po każdej mapie, a po mocnych mapach lepsze. Na ręce mieszczą się cztery. Z tsgsamą zaczynasz z pierwszymi pięcioma, resztę dają duszki, a ona gra bez kart. Z graczami oboje macie wszystkie.",
             [@"Silly rules"] = @"Głupie zasady",
             [@"tsgsama and the ghosts"] = @"tsgsama i duszki",
             [@"Duels with tsgsama have four levels. Three wins take you to the next one, where she can stand more. After each win ghosts of wasted notes fly out of her and you can keep one. A ghost teaches you a card, and the same one taken again makes it stronger."]

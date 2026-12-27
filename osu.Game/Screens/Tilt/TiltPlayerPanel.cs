@@ -166,8 +166,9 @@ namespace osu.Game.Screens.Tilt
             fill.ResizeWidthTo(player.Fill, 900, Easing.OutQuint);
 
             marks.Clear();
-            marks.Add(new Mark(FontAwesome.Solid.TicketAlt, player.Tokens.ToString(), Color4Extensions.FromHex(@"ffd966"), TsgText.Of(@"Tokens: for other maps and for getting rid of a rule")));
-            if (showCards) marks.Add(new Mark(FontAwesome.Solid.LayerGroup, player.CardsCount.ToString(), Color4Extensions.FromHex(@"c9a2ff"), TsgText.Of(@"Cards in hand")));
+            // tsgsama plays without cards, and has nothing to spend tokens on
+            if (!player.IsProgram) marks.Add(new Mark(FontAwesome.Solid.TicketAlt, player.Tokens.ToString(), Color4Extensions.FromHex(@"ffd966"), TsgText.Of(@"Tokens: for other maps and for getting rid of a rule")));
+            if (showCards && !player.IsProgram) marks.Add(new Mark(FontAwesome.Solid.LayerGroup, player.CardsCount.ToString(), Color4Extensions.FromHex(@"c9a2ff"), TsgText.Of(@"Cards in hand")));
             if (player.Calm > 0) marks.Add(new Mark(FontAwesome.Solid.MugHot, $@"-{player.Calm}", Color4Extensions.FromHex(@"7af0e4"), TsgText.Of(@"Warm hands: less tilt from each map")));
             if (player.Shaky > 0) marks.Add(new Mark(FontAwesome.Solid.HandPaper, @"+2", Color4Extensions.FromHex(@"ff7b7b"), TsgText.Of(@"Shaky hands: more tilt from each map, rounds left: {0}", player.Shaky)));
             if (player.Mods.Any()) marks.Add(new Mark(FontAwesome.Solid.Gift, string.Join(@" ", player.Mods), Color4Extensions.FromHex(@"ff9ccf"), TsgText.Of(@"The next map is with these mods")));

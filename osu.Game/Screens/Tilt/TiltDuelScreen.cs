@@ -39,7 +39,7 @@ using osuTK.Graphics;
 namespace osu.Game.Screens.Tilt
 {
     /// <summary>
-    /// The table of a duel. While the opponent plays, their play is watched live.
+    /// The table of a duel. Both play at the same time, and whoever is done first can watch the other one.
     /// </summary>
     public partial class TiltDuelScreen : SpectatorScreen
     {
@@ -316,7 +316,7 @@ namespace osu.Game.Screens.Tilt
             // a map being watched is behind by a moment, so its end can still be seen
             if (!this.IsCurrentScreen())
             {
-                if (watching && (newer.Duel.Phase != @"play" || newer.Duel.MyTurn))
+                if (watching && (newer.Duel.Phase != @"play" || newer.Duel.MyTurn || key(newer.Duel) != watched))
                     client.RunLater(stopWatching, 3500);
                 return;
             }
@@ -433,10 +433,9 @@ namespace osu.Game.Screens.Tilt
 
             announce(e.Passed ? FontAwesome.Solid.Check : FontAwesome.Solid.Times, newest.Players[seat].Name, text, TiltInfo.PowerColour(e.Gained), player);
 
-            // the numbers now, the rest of the table later
-            opponent.Show(newest.Opponent, true);
-            me.Show(newest.Me, false);
-            edges.Fill = newest.Me.Fill;
+            // the numbers of this one now, the rest of the table later
+            hit.Show(newest.Players[e.Hit], hit == opponent);
+            if (hit == me) edges.Fill = newest.Me.Fill;
 
             if (e.Hit != seat)
                 hit.Avatar.Hurt(e.Gained);
@@ -533,7 +532,9 @@ namespace osu.Game.Screens.Tilt
             me.Show(duel.Me, false);
             edges.Fill = duel.Me.Fill;
 
-            round.Text = TsgText.Of(@"round {0}", duel.Round);
+            round.Text = duel.Length.Count == 2
+                ? TsgText.Of(@"round {0}, maps {1}", duel.Round, $@"{time(duel.Length[0])} - {time(duel.Length[1])}")
+                : TsgText.Of(@"round {0}", duel.Round);
 
             bool playing = duel.Phase == @"play" && duel.NowPlaying != null;
 
@@ -648,6 +649,8 @@ namespace osu.Game.Screens.Tilt
                 : TsgText.Of(@"Play cards if you want, then take one of the rest. On the table there were: {0}", on);
         }
 
+        private static string time(int seconds) => $@"{seconds / 60}:{seconds % 60:00}";
+
         private void showChoices(APIDuel duel)
         {
             buttons.Clear();
@@ -752,96 +755,158 @@ namespace osu.Game.Screens.Tilt
         #region Playing
 
         private ScheduledDelegate? starting;
-        private int startedAt = -1;
+
+        // the map which was started last, and the one the opponent is watched on
+        private string started = string.Empty;
+        private string watched = string.Empty;
+
+        // the map is here, and it is being counted down
+        private bool ready;
+        private bool counting;
 
         // why the map can't be played, stays on the screen until the player decides
         private LocalisableString? problem;
+
+        private static string key(APIDuel duel) => $@"{duel.Round}/{duel.NowPlaying?.Seat}/{duel.NowPlaying?.Slot}";
+
+        private void clearMap()
+        {
+            starting?.Cancel();
+            mapInfo = null;
+            problem = null;
+            ready = counting = false;
+            stage.Clear();
+        }
 
         private void showMap(APIDuel duel)
         {
             if (duel.Phase != @"play" || duel.NowPlaying == null)
             {
-                starting?.Cancel();
-                mapInfo = null;
-                problem = null;
-                stage.Clear();
+                clearMap();
                 return;
             }
 
-            // the same map again: only the table was refreshed, and with it the buttons
-            if (mapInfo != null && mapInfo.Playing.Beatmap.ID == duel.NowPlaying.Beatmap.ID && startedAt != duel.LogCount)
+            if (!duel.MyTurn)
             {
-                if (problem is LocalisableString same) offerToGiveUp(same);
+                showWaiting(duel);
                 return;
             }
 
-            if (startedAt == duel.LogCount && duel.MyTurn)
+            if (problem is LocalisableString same)
             {
-                if (problem is LocalisableString same) offerToGiveUp(same);
-                else waitForScore();
+                offerToGiveUp(same);
                 return;
             }
 
-            starting?.Cancel();
-            problem = null;
+            if (started == key(duel))
+            {
+                waitForScore();
+                return;
+            }
+
+            // the same map again: only the table was refreshed, or the opponent has the map now
+            if (mapInfo?.Playing.Slot == duel.NowPlaying.Slot && mapInfo.Playing.Beatmap.ID == duel.NowPlaying.Beatmap.ID)
+            {
+                if (ready) countDown();
+                return;
+            }
+
+            clearMap();
             stage.Child = mapInfo = new TiltMapInfo(duel.NowPlaying)
             {
-                Ready = () => mapReady(duel),
-                Missing = why =>
-                {
-                    if (duel.MyTurn) offerToGiveUp(why);
-                    else if (mapInfo != null) mapInfo.Status = why;
-                },
+                Ready = mapReady,
+                Missing = offerToGiveUp,
             };
             mapInfo.ScaleTo(0.7f).FadeInFromZero(200).ScaleTo(1, 450, Easing.OutBack);
         }
 
-        private void mapReady(APIDuel duel)
+        private void mapReady()
         {
-            if (mapInfo == null) return;
+            ready = true;
 
-            if (!duel.MyTurn)
+            if (shown.NowPlaying?.Go == true)
             {
-                mapInfo.Status = TsgText.Of(@"{0} is getting ready. You will watch it live.", duel.Opponent.Name);
+                countDown();
                 return;
             }
 
+            mapInfo!.Status = TsgText.Of(@"You have the map. Waiting until {0} has theirs...", shown.Opponent.Name);
+            client.Move(@"ready");
+        }
+
+        private void countDown()
+        {
+            if (counting || shown.NowPlaying?.Go != true) return;
+
+            counting = true;
             count(4);
 
             void count(int left)
             {
                 if (left == 0)
                 {
-                    start(duel);
+                    start();
                     return;
                 }
 
-                mapInfo.Status = TsgText.Of(@"You play in {0}...", left);
+                mapInfo!.Status = TsgText.Of(@"You play in {0}...", left);
                 starting = Scheduler.AddDelayed(() => count(left - 1), 1000);
             }
         }
 
-        private void start(APIDuel duel)
+        private void start()
         {
-            if (!this.IsCurrentScreen() || duel.NowPlaying == null) return;
+            if (!this.IsCurrentScreen() || shown.NowPlaying == null || !shown.MyTurn) return;
 
             if (mapInfo?.Local is not BeatmapInfo info) return;
 
-            startedAt = duel.LogCount;
+            started = key(shown);
 
             Ruleset.Value = info.Ruleset;
             Beatmap.Value = beatmaps.GetWorkingBeatmap(info);
-            Mods.Value = duel.NowPlaying.Mods.Select(m => info.Ruleset.CreateInstance().CreateModFromAcronym(m)).OfType<Mod>().ToArray();
+            Mods.Value = shown.NowPlaying.Mods.Select(m => info.Ruleset.CreateInstance().CreateModFromAcronym(m)).OfType<Mod>().ToArray();
             this.Push(new PlayerLoader(() => new TiltPlayer()));
+        }
+
+        /// <summary>
+        /// The player is done and the opponent is not.
+        /// </summary>
+        private void showWaiting(APIDuel duel)
+        {
+            var map = duel.NowPlaying!.Beatmap;
+
+            if (watched == key(duel))
+            {
+                // the map is being downloaded, or the first moments of the play are on their way
+                if (mapInfo == null) stage.Child = mapInfo = new TiltMapInfo(duel.NowPlaying) { Ready = tryToWatch, Missing = why => mapInfo!.Status = why };
+                return;
+            }
+
+            clearMap();
+            status.Text = TsgText.Of(@"You are done. {0} is still playing: {1}", duel.Opponent.Name, $@"{map.Artist} - {map.Title} ({time(map.Length)})");
+
+            // how tsgsama did is known as soon as the player is done
+            if (duel.Opponent.IsProgram) return;
+
+            buttons.Child = new RoundedButton
+            {
+                Text = TsgText.Of(@"Watch"),
+                Width = 230,
+                Height = 42,
+                Action = () =>
+                {
+                    watched = key(duel);
+                    buttons.Clear();
+                    status.Text = string.Empty;
+                    showWaiting(duel);
+                },
+            };
         }
 
         private void waitForScore()
         {
-            stage.Clear();
-            mapInfo = null;
+            clearMap();
             status.Text = TsgText.Of(@"Waiting for your score...");
-
-            starting?.Cancel();
             starting = Scheduler.AddDelayed(() => offerToGiveUp(TsgText.Of(@"Your score did not arrive. When you did not hit a single note, there is none.")), 9000);
         }
 
@@ -858,9 +923,8 @@ namespace osu.Game.Screens.Tilt
                 Height = 42,
                 Action = () =>
                 {
-                    startedAt = -1;
-                    problem = null;
-                    mapInfo = null;
+                    started = string.Empty;
+                    clearMap();
                     buttons.Clear();
                     status.Text = string.Empty;
                     showMap(shown);
@@ -889,22 +953,27 @@ namespace osu.Game.Screens.Tilt
         {
         }
 
-        protected override void StartGameplay(int userId, SpectatorGameplayState gameplay) => Schedule(() => watch(gameplay));
+        private SpectatorGameplayState? theirs;
 
-        private void watch(SpectatorGameplayState gameplay)
+        protected override void StartGameplay(int userId, SpectatorGameplayState gameplay) => Schedule(() =>
+        {
+            theirs = gameplay;
+            tryToWatch();
+        });
+
+        private void tryToWatch()
         {
             var duel = client.Duel;
 
-            if (duel?.NowPlaying == null || duel.MyTurn || duel.NowPlaying.Beatmap.ID != gameplay.Score.ScoreInfo.BeatmapInfo!.OnlineID) return;
+            if (duel?.NowPlaying == null || duel.MyTurn || key(duel) != watched || !this.IsCurrentScreen()) return;
 
-            if (!this.IsCurrentScreen()) return;
-
-            if (showing)
+            if (theirs == null || theirs.Score.ScoreInfo.BeatmapInfo!.OnlineID != duel.NowPlaying.Beatmap.ID)
             {
-                Scheduler.AddDelayed(() => watch(gameplay), 300);
+                if (mapInfo != null) mapInfo.Status = TsgText.Of(@"In a moment you will watch {0}.", duel.Opponent.Name);
                 return;
             }
 
+            var gameplay = theirs;
             watching = true;
             Beatmap.Value = gameplay.Beatmap;
             Ruleset.Value = gameplay.Ruleset.RulesetInfo;
@@ -922,7 +991,11 @@ namespace osu.Game.Screens.Tilt
                 player.AllowFail();
         }
 
-        protected override void QuitGameplay(int userId) => stopWatching();
+        protected override void QuitGameplay(int userId)
+        {
+            theirs = null;
+            stopWatching();
+        }
 
         #endregion
 
@@ -973,12 +1046,11 @@ namespace osu.Game.Screens.Tilt
             Mods.Value = Array.Empty<Mod>();
             music.EnsurePlayingSomething();
 
-            if (startedAt == shown.LogCount && shown.Phase == @"play") waitForScore();
-            else
-            {
-                mapInfo = null;
-                stage.Clear();
-            }
+            // whoever has seen enough goes back to waiting
+            watched = string.Empty;
+            clearMap();
+            showChoices(shown);
+            showMap(shown);
 
             client.Refresh();
             catchUp();

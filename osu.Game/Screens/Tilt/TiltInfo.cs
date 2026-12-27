@@ -54,7 +54,7 @@ namespace osu.Game.Screens.Tilt
                     return new Entry(FontAwesome.Solid.MugHot, TsgText.Of(@"Warm hands"), TsgText.Of(@"Every map gives you {0} less tilt until the end of the duel.", level));
 
                 case @"coin":
-                    return new Entry(FontAwesome.Solid.Coins, TsgText.Of(@"Coin toss"), TsgText.Of(@"Turns one map into a breather or into a wall. Nobody knows which."));
+                    return new Entry(FontAwesome.Solid.Coins, TsgText.Of(@"Coin toss"), TsgText.Of(@"Turns one map into a breather or into a wall. Only you see which."));
 
                 case @"passon":
                     return new Entry(FontAwesome.Solid.HandPointRight, TsgText.Of(@"Your problem"),
@@ -127,7 +127,7 @@ namespace osu.Game.Screens.Tilt
                     return new Entry(FontAwesome.Solid.Cloud, TsgText.Of(@"Brain lag"), TsgText.Of(@"The challenger needs 10 more tilt for every card."));
 
                 case @"shakes":
-                    return new Entry(FontAwesome.Solid.HandPaper, TsgText.Of(@"Shaky hands"), TsgText.Of(@"One card of the challenger is gone, and for three rounds each map gives them 2 more tilt."));
+                    return new Entry(FontAwesome.Solid.HandPaper, TsgText.Of(@"Shaky hands"), TsgText.Of(@"One card of the challenger is gone, and in this round each map gives them 2 more tilt."));
 
                 case @"decree":
                     return new Entry(FontAwesome.Solid.Crown, TsgText.Of(@"I like it hard"), TsgText.Of(@"The power of a map calms the boss down instead. Only misses hurt."));

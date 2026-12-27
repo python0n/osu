@@ -45,7 +45,7 @@ namespace osu.Game.Online.API.Requests
             WithProgram = withProgram;
         }
 
-        protected override WebRequest CreateWebRequest() => DuelMoveRequest.WithContent(base.CreateWebRequest(), new { program = WithProgram });
+        protected override WebRequest CreateWebRequest() => DuelMoveRequest.WithContent(base.CreateWebRequest(), new { program = WithProgram, together = true });
 
         protected override string Target => @"tsg/duel";
     }
