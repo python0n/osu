@@ -1,8 +1,10 @@
 ﻿// Copyright (c) ppy Pty Ltd <contact@ppy.sh>. Licensed under the MIT Licence.
 // See the LICENCE file in the repository root for full licence text.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using osu.Framework;
 using osu.Framework.Allocation;
 using osu.Framework.Configuration;
 using osu.Framework.Extensions;
@@ -46,6 +48,7 @@ namespace osu.Game.Overlays.Settings.Sections.Graphics
                     Items = availableRenderers,
                 })
                 {
+                    Note = { Value = RuntimeInfo.OS == RuntimeInfo.Platform.Linux ? windowSystemNote(SDL.SDL3.SDL_GetCurrentVideoDriver()) : null },
                     Keywords = new[] { @"compatibility", @"directx" },
                 },
                 // TODO: this needs to be a custom dropdown at some point
@@ -93,6 +96,20 @@ namespace osu.Game.Overlays.Settings.Sections.Graphics
                     }));
                 }
             });
+        }
+
+        /// <summary>
+        /// TSG: which window system the game runs on, because XWayland in between adds latency and nothing else shows it.
+        /// </summary>
+        private static SettingsNote.Data windowSystemNote(string? driver)
+        {
+            if (driver == @"wayland")
+                return new SettingsNote.Data(TsgText.Of(@"The game runs directly on Wayland."), SettingsNote.Type.Informational);
+
+            if (driver != @"x11" || string.IsNullOrEmpty(Environment.GetEnvironmentVariable(@"WAYLAND_DISPLAY")))
+                return new SettingsNote.Data(TsgText.Of(@"The game runs on {0}.", driver == @"x11" ? @"X11" : driver ?? @"?"), SettingsNote.Type.Informational);
+
+            return new SettingsNote.Data(TsgText.Of(@"The game runs through XWayland, which can add latency. To run it directly on Wayland, start it with SDL_VIDEO_DRIVER=wayland."), SettingsNote.Type.Warning);
         }
 
         private partial class RendererDropdown : FormEnumDropdown<RendererType>

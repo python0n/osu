@@ -355,6 +355,12 @@ namespace osu.Game.Localisation
             [@"Watch"] = @"Oglądaj",
             [@"In a moment you will watch {0}."] = @"Za chwilę zobaczysz, jak gra {0}.",
             [@"round {0}, maps {1}"] = @"runda {0}, mapy {1}",
+
+            // graphics settings on Linux
+            [@"The game runs directly on Wayland."] = @"Gra działa bezpośrednio na Waylandzie.",
+            [@"The game runs on {0}."] = @"Gra działa na {0}.",
+            [@"The game runs through XWayland, which can add latency. To run it directly on Wayland, start it with SDL_VIDEO_DRIVER=wayland."]
+                = @"Gra działa przez XWayland, co może dodawać opóźnienie. Żeby działała bezpośrednio na Waylandzie, uruchom ją z SDL_VIDEO_DRIVER=wayland.",
             [@"You play in {0}..."] = @"Grasz za {0}...",
             [@"This map could not be downloaded in the version the duel is played on."] = @"Nie udało się pobrać tej mapy w wersji, na której toczy się pojedynek.",
             [@"You have edited this map, so the game leaves your version alone."] = @"Masz tę mapę zmienioną w edytorze, więc gra nie rusza Twojej wersji.",
@@ -388,8 +394,8 @@ namespace osu.Game.Localisation
             [@"Your duels"] = @"Twoje pojedynki",
             [@"A round, step by step"] = @"Runda krok po kroku",
             [@"Look at the maps"] = @"Obejrzyj mapy",
-            [@"You see the powers of three maps, from 1 (a stroll) to 9 (a wall). Take them or ask for other ones: the first change is free, the next ones cost tokens. All maps of a round have a similar length, from half a minute to five minutes."]
-                = @"Widzisz moce trzech map, od 1 (spacerek) do 9 (ściana). Weź je albo poproś o inne: pierwsza zmiana jest darmowa, następne kosztują żetony. Mapy w jednej rundzie mają podobną długość, od pół minuty do pięciu minut.",
+            [@"You see the powers of three maps, from 1 (a stroll) to 9 (a wall), and their CS, AR and OD. Take them or ask for other ones: the first change is free, the next ones cost tokens. All maps of a round have a similar length, from half a minute to five minutes."]
+                = @"Widzisz moce trzech map, od 1 (spacerek) do 9 (ściana), i ich CS, AR i OD. Weź je albo poproś o inne: pierwsza zmiana jest darmowa, następne kosztują żetony. Mapy w jednej rundzie mają podobną długość, od pół minuty do pięciu minut.",
             [@"They go face down"] = @"Mapy idą na stół zakryte",
             [@"The maps are shuffled, so nobody knows which one is which."] = @"Są tasowane, więc nikt nie wie, która jest która.",
             [@"Play your cards"] = @"Zagraj karty",

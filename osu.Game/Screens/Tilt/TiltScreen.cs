@@ -103,7 +103,7 @@ namespace osu.Game.Screens.Tilt
                                     Children = new Drawable[]
                                     {
                                         new TrainingStep(1, TsgText.Of(@"Look at the maps"), TsgText.Of(
-                                            @"You see the powers of three maps, from 1 (a stroll) to 9 (a wall). Take them or ask for other ones: the first change is free, the next ones cost tokens. All maps of a round have a similar length, from half a minute to five minutes.")),
+                                            @"You see the powers of three maps, from 1 (a stroll) to 9 (a wall), and their CS, AR and OD. Take them or ask for other ones: the first change is free, the next ones cost tokens. All maps of a round have a similar length, from half a minute to five minutes.")),
                                         new TrainingStep(2, TsgText.Of(@"They go face down"), TsgText.Of(@"The maps are shuffled, so nobody knows which one is which.")),
                                         new TrainingStep(3, TsgText.Of(@"Play your cards"), TsgText.Of(@"As many as you like, before you take a map. The more tilted you are, the stronger they get, so being close to the limit is not all bad.")),
                                         new TrainingStep(4, TsgText.Of(@"Take a map"), TsgText.Of(

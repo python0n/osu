@@ -39,6 +39,7 @@ namespace osu.Game.Screens.Tilt
         private OsuSpriteText power = null!;
         private OsuSpriteText powerName = null!;
         private OsuSpriteText peekedPower = null!;
+        private OsuSpriteText difficulty = null!;
         private SpriteIcon hyped = null!;
 
         private bool faceUp = true;
@@ -97,8 +98,8 @@ namespace osu.Game.Screens.Tilt
                             powerColour = new Box { RelativeSizeAxes = Axes.Both },
                             cover = new Container { RelativeSizeAxes = Axes.Both },
                             new Box { RelativeSizeAxes = Axes.Both, Colour = ColourInfo.GradientVertical(Color4.Black.Opacity(0.05f), Color4.Black.Opacity(0.6f)) },
-                            power = new OsuSpriteText { Font = OsuFont.TorusAlternate.With(size: 68, weight: FontWeight.Bold), Anchor = Anchor.Centre, Origin = Anchor.Centre, Y = -10, Shadow = true },
-                            powerName = new OsuSpriteText { Font = OsuFont.Default.With(size: 17, weight: FontWeight.Bold), Anchor = Anchor.BottomCentre, Origin = Anchor.BottomCentre, Y = -9, Shadow = true },
+                            power = new OsuSpriteText { Font = OsuFont.TorusAlternate.With(size: 68, weight: FontWeight.Bold), Anchor = Anchor.Centre, Origin = Anchor.Centre, Y = -16, Shadow = true },
+                            powerName = new OsuSpriteText { Font = OsuFont.Default.With(size: 17, weight: FontWeight.Bold), Anchor = Anchor.BottomCentre, Origin = Anchor.BottomCentre, Y = -25, Shadow = true },
                         }
                     },
                     back = new Container
@@ -137,6 +138,7 @@ namespace osu.Game.Screens.Tilt
                             },
                         }
                     },
+                    difficulty = new OsuSpriteText { Font = OsuFont.Default.With(size: 14.5f, weight: FontWeight.Bold), Anchor = Anchor.BottomCentre, Origin = Anchor.BottomCentre, Y = -8, Shadow = true },
                     hyped = new SpriteIcon { Icon = FontAwesome.Solid.Fire, Size = new Vector2(24), Margin = new MarginPadding(9), Colour = Color4Extensions.FromHex(@"ffb347"), Alpha = 0 },
                     glow = new Box { RelativeSizeAxes = Axes.Both, Colour = Color4.White, Alpha = 0, Blending = BlendingParameters.Additive },
                 }
@@ -168,6 +170,7 @@ namespace osu.Game.Screens.Tilt
                 powerName.Text = TiltInfo.Power(known);
             }
 
+            difficulty.Text = slot.Map?.ToString() ?? string.Empty;
             peekedPower.Text = slot.Power?.ToString() ?? string.Empty;
             peeked.FadeTo(slot.Peeked && slot.Power != null ? 1 : 0, 200);
             hyped.FadeTo(slot.Hyped > 1 ? 1 : 0, 200);

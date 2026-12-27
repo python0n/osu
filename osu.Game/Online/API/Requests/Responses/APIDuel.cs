@@ -222,6 +222,26 @@ namespace osu.Game.Online.API.Requests.Responses
 
             [JsonProperty(@"peeked")]
             public bool Peeked;
+
+            /// <summary>
+            /// What the map of the player on this place is like, null when they should not know it.
+            /// </summary>
+            [JsonProperty(@"map")]
+            public Difficulty? Map;
+        }
+
+        public class Difficulty
+        {
+            [JsonProperty(@"cs")]
+            public float CS;
+
+            [JsonProperty(@"ar")]
+            public float AR;
+
+            [JsonProperty(@"od")]
+            public float OD;
+
+            public override string ToString() => $@"CS {CS:0.#}  AR {AR:0.#}  OD {OD:0.#}";
         }
 
         public class Playing
