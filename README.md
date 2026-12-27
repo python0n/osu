@@ -23,7 +23,7 @@ All changes are on the branch `tsg`; `master` is only a copy of the original.
 - Relax and Autopilot have their own rankings and profiles. Relax can't be failed, like in stable, unless it is allowed in the mod.
 - Chat shared with stable and the website, spectating between both clients and uploading maps from the editor to our
   server.
-- Multiplayer rooms shared with stable, or only for this client when a room uses something stable does not have.
+- Multiplayer rooms shared with stable, or only for this client: when you want it or when a room uses something stable does not have.
 - Maps uploaded to our server, medals, badges, clans, comments and the changelog from our website.
 
 ### TSG!cheat
@@ -34,6 +34,9 @@ modes. Every mode has its own set:
   **Hidden Remover** and **Flashlight Remover** in osu!.
 - osu!taiko has Relax Cheat and **Scroll Speed Changer**, osu!catch **Auto Dash**, **Catch Assist**, **Catch Guide** (arrows) and AR Changer,
   osu!mania Relax Cheat. Timewarp and both removers are in all of them.
+
+The rankings start from zero every quarter. The past seasons stay in the game and on the website, and every play says which
+season it is from.
 
 The cheats help, they don't play. Aim Assist adds only what is missing to hit a circle or to stay on a slider, and Catch
 Assist knows the best place to stand in the whole map, but the player has to go there.
@@ -46,6 +49,7 @@ Assist knows the best place to stand in the whole map, but the player has to go 
 ### TSG!tilt
 - A duel over three covered maps with cards, silly rules and a limit of nerves
   ([how it is played](https://osu.taksiegra.ovh/docs/tilt?lang=en)). Everybody gets maps of their own level.
+- It has seasons like TSG!cheat, with a ranking for each of them.
 - The opponent can be another player or **tsgsama**, a program which learns osu! on our server like a player. She is only
   available there, and for now there are no plans to put her on GitHub.
 
