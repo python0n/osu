@@ -36,6 +36,19 @@ namespace osu.Game.Online.API.Requests
         protected override string Target => @"tsg/duel/me";
     }
 
+    public class GetTiltRankingRequest : APIRequest<APITiltRanking>
+    {
+        private readonly int? season;
+
+        /// <param name="season">The one which is on now when it is left out.</param>
+        public GetTiltRankingRequest(int? season = null)
+        {
+            this.season = season;
+        }
+
+        protected override string Target => season == null ? @"tsg/duel/ranking" : $@"tsg/duel/ranking?season={season}";
+    }
+
     public class JoinDuelRequest : APIRequest<APIDuelState>
     {
         public readonly bool WithProgram;

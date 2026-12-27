@@ -14,6 +14,7 @@ using osu.Game.Beatmaps;
 using osu.Game.Database;
 using osu.Game.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Graphics.UserInterface;
 using osu.Game.Graphics.UserInterfaceV2;
 using osu.Game.Localisation;
 using osu.Game.Online.API;
@@ -332,6 +333,79 @@ namespace osu.Game.Tests.Visual.Tilt
                 Beatmap = new APITrainingPlan.Map { ID = map().OnlineID, SetID = map().BeatmapSet!.OnlineID, Checksum = checksum(), Artist = @"a", Title = @"t" },
             };
         });
+
+        [Test]
+        public void TestWhatEverybodyTook()
+        {
+            sit();
+            AddStep("cover", () =>
+            {
+                duel!.Phase = @"pick";
+                duel.Table = Enumerable.Range(1, 3).Select(_ => new APIDuel.Slot { State = @"covered" }).ToList();
+            });
+            change(d => d.Turn = 1);
+            AddWaitStep("wait", 5);
+            change(d =>
+            {
+                d.Phase = @"play";
+                d.Turn = 0;
+                d.Table[0] = new APIDuel.Slot { State = @"revealed", Power = 2 };
+                d.Table[2] = new APIDuel.Slot { State = @"revealed", Power = 7 };
+                d.NowPlaying = new APIDuel.Playing { Power = 2, Added = 2, Beatmap = new APITrainingPlan.Map { ID = 75, SetID = 1, Artist = @"a", Title = @"t" } };
+                d.Log = new List<APIDuel.Event>
+                {
+                    new APIDuel.Event { Name = @"took", Seat = 0, Slot = 0 },
+                    new APIDuel.Event { Name = @"took", Seat = 1, Slot = 2 },
+                    new APIDuel.Event
+                    {
+                        Name = @"reveal",
+                        Plays = new List<APIDuel.Taken>
+                        {
+                            new APIDuel.Taken { Seat = 0, Slot = 0, Power = 2, Beatmap = new APITrainingPlan.Map { ID = 75, SetID = 1, Title = @"DISCO PRINCE", DifficultyName = @"Normal", Stars = 2.41, Length = 142 } },
+                            new APIDuel.Taken { Seat = 1, Slot = 2, Power = 7, Beatmap = new APITrainingPlan.Map { ID = 76, SetID = 2, Title = @"A much longer title than any other one here", DifficultyName = @"Extra", Stars = 6.4, Length = 95 } },
+                        }
+                    },
+                };
+                d.LogCount = 3;
+            });
+            AddUntilStep("she takes hers", () => told(@"tsgsama takes this one"));
+            AddUntilStep("both are shown", () => screen.ChildrenOfType<TiltReveal>().Any());
+            AddAssert("not playing yet", () => !screen.ChildrenOfType<TiltMapInfo>().Any());
+            AddUntilStep("what she took", () => shown(@"DISCO PRINCE") && shown(TsgText.Of(@"{0} took", @"tsgsama").ToString()) && screen.ChildrenOfType<TiltReveal>().Single().ChildrenOfType<OsuSpriteText>().Any(t => t.Text.ToString() == @"7"));
+            AddUntilStep("then the map", () => screen.ChildrenOfType<TiltMapInfo>().Any() && !screen.ChildrenOfType<TiltReveal>().Any());
+        }
+
+        [Test]
+        public void TestResultsOfBoth()
+        {
+            sit();
+            change(d =>
+            {
+                d.Round = 2;
+                d.Log = new List<APIDuel.Event>
+                {
+                    new APIDuel.Event
+                    {
+                        Name = @"results",
+                        Plays = new List<APIDuel.Taken>
+                        {
+                            new APIDuel.Taken { Seat = 0, Power = 2, Gained = 1, Accuracy = 0.9912, MaxCombo = 314, Beatmap = new APITrainingPlan.Map { Title = @"DISCO PRINCE", DifficultyName = @"Normal", Stars = 2.41 } },
+                            new APIDuel.Taken { Seat = 1, Power = 7, Gained = 12, Misses = 23, Accuracy = 0.874, MaxCombo = 120, Mods = new List<string> { @"HD" }, Beatmap = new APITrainingPlan.Map { Title = @"Another one", DifficultyName = @"Extra", Stars = 6.4 } },
+                        }
+                    },
+                    new APIDuel.Event { Name = @"played", Seat = 0, Power = 2, Gained = 1, Passed = true },
+                };
+                d.LogCount = 2;
+            });
+            AddUntilStep("both results", () => shown(@"99.12%") && shown(@"87.40%"));
+            AddUntilStep("closed", () => !screen.ChildrenOfType<TiltResults>().Any() && screen.ChildrenOfType<RoundedButton>().Any());
+            AddUntilStep("next round", () => shown(@"round 2"));
+            AddWaitStep("wait", 2);
+            AddStep("again", () => screen.ChildrenOfType<IconButton>().First().TriggerClick());
+            AddUntilStep("both results", () => shown(@"87.40%"));
+            AddStep("enough", () => screen.ChildrenOfType<IconButton>().First().TriggerClick());
+            AddUntilStep("closed", () => !screen.ChildrenOfType<TiltResults>().Any());
+        }
 
         [Test]
         public void TestLeavingAsksFirst()

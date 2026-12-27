@@ -63,6 +63,12 @@ namespace osu.Game.Online.API.Requests.Responses
         [JsonProperty("pinned")]
         public bool Pinned { get; set; }
 
+        /// <summary>
+        /// TSG: the season a play with cheats belongs to.
+        /// </summary>
+        [JsonProperty("tsg_season")]
+        public int? Season { get; set; }
+
         [JsonProperty("mods")]
         public APIMod[] Mods { get; set; } = Array.Empty<APIMod>();
 
@@ -145,6 +151,7 @@ namespace osu.Game.Online.API.Requests.Responses
         public bool ShouldSerializeOnlineID() => false;
         public bool ShouldSerializeHasReplay() => false;
         public bool ShouldSerializePinned() => false;
+        public bool ShouldSerializeSeason() => false;
         public bool ShouldSerializePreserve() => false;
         public bool ShouldSerializeProcessed() => false;
 

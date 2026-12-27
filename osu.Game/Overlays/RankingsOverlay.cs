@@ -6,7 +6,9 @@
 using osu.Framework.Allocation;
 using osu.Framework.Bindables;
 using osu.Framework.Graphics;
+using osu.Framework.Graphics.Containers;
 using osu.Game.Graphics.Sprites;
+using osu.Game.Graphics.UserInterface;
 using osu.Game.Overlays.Rankings;
 using osu.Game.Users;
 using osu.Game.Rulesets;
@@ -30,6 +32,9 @@ namespace osu.Game.Overlays
 
         [Cached]
         private readonly Bindable<RulesetInfo> ruleset = new Bindable<RulesetInfo>();
+
+        // of the rankings with cheats, null for the one which is on now
+        private int? season;
 
         public RankingsOverlay()
             : base(OverlayColourScheme.Green)
@@ -164,10 +169,10 @@ namespace osu.Game.Overlays
                     return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.Autopilot);
 
                 case RankingsScope.Cheat:
-                    return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.Cheat);
+                    return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.Cheat) { Season = season };
 
                 case RankingsScope.CheatRelax:
-                    return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.CheatRelax);
+                    return new GetUserRankingsRequest(ruleset.Value, UserRankingsType.CheatRelax) { Season = season };
 
                 case RankingsScope.Kudosu:
                     return new GetKudosuRankingsRequest();
@@ -189,9 +194,11 @@ namespace osu.Game.Overlays
                         case UserRankingsType.Performance:
                         case UserRankingsType.Relax:
                         case UserRankingsType.Autopilot:
+                            return new PerformanceTable(1, userRequest.Response.Users);
+
                         case UserRankingsType.Cheat:
                         case UserRankingsType.CheatRelax:
-                            return new PerformanceTable(1, userRequest.Response.Users);
+                            return createSeason(userRequest.Response);
 
                         case UserRankingsType.Score:
                             return new ScoresTable(1, userRequest.Response.Users);
@@ -215,6 +222,33 @@ namespace osu.Game.Overlays
             }
 
             return null;
+        }
+
+        private Drawable createSeason(GetTopUsersResponse response)
+        {
+            var table = new PerformanceTable(1, response.Users);
+
+            if (response.Seasons == null || response.Seasons.Count == 0)
+                return table;
+
+            return new FillFlowContainer
+            {
+                RelativeSizeAxes = Axes.X,
+                AutoSizeAxes = Axes.Y,
+                Direction = FillDirection.Vertical,
+                Children = new Drawable[]
+                {
+                    new SeasonDropdown(response.Seasons, response.Season, number =>
+                    {
+                        season = number;
+                        Scheduler.AddOnce(triggerTabChanged);
+                    })
+                    {
+                        Margin = new MarginPadding { Horizontal = WaveOverlayContainer.HORIZONTAL_PADDING, Vertical = 15 },
+                    },
+                    table,
+                }
+            };
         }
 
         protected override void Dispose(bool isDisposing)

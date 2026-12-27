@@ -60,6 +60,7 @@ namespace osu.Game.Screens.Tilt
         private OsuTextFlowContainer searching = null!;
         private OsuTextFlowContainer progressText = null!;
         private FillFlowContainer ghosts = null!;
+        private TiltRanking ranking = null!;
 
         [BackgroundDependencyLoader]
         private void load()
@@ -98,6 +99,7 @@ namespace osu.Game.Screens.Tilt
                                         ghosts = new FillFlowContainer { RelativeSizeAxes = Axes.X, AutoSizeAxes = Axes.Y, Direction = FillDirection.Full, Spacing = new Vector2(24), Padding = new MarginPadding { Left = 14, Top = 8 } },
                                     }
                                 },
+                                new TrainingSection(TsgText.Of(@"Ranking")) { Child = ranking = new TiltRanking() },
                                 new TrainingSection(TsgText.Of(@"A round, step by step"))
                                 {
                                     Children = new Drawable[]
@@ -280,6 +282,8 @@ namespace osu.Game.Screens.Tilt
 
         private void askAboutPlayer()
         {
+            ranking.ShowSeason();
+
             var request = new GetDuelPlayerRequest();
 
             request.Success += player =>

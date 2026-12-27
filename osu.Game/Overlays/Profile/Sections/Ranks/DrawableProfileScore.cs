@@ -17,6 +17,7 @@ using osu.Game.Beatmaps;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
+using osu.Game.Localisation;
 using osu.Game.Online.API;
 using osu.Game.Online.API.Requests;
 using osu.Game.Online.API.Requests.Responses;
@@ -158,6 +159,12 @@ namespace osu.Game.Overlays.Profile.Sections.Ranks
                                                     new DrawableDate(Score.EndedAt, 12)
                                                     {
                                                         Colour = colourProvider.Foreground1
+                                                    },
+                                                    new OsuSpriteText
+                                                    {
+                                                        Text = Score.Season is int season ? TsgText.Of(@"season {0}", season) : string.Empty,
+                                                        Font = OsuFont.GetFont(size: 12, weight: FontWeight.SemiBold),
+                                                        Colour = colours.Pink1
                                                     }
                                                 }
                                             }

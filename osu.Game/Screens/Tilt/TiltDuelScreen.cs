@@ -240,6 +240,14 @@ namespace osu.Game.Screens.Tilt
 
         private IEnumerable<Drawable> emotes()
         {
+            yield return new osu.Game.Graphics.UserInterface.IconButton
+            {
+                Icon = FontAwesome.Solid.ListAlt,
+                IconColour = colours.Content2,
+                TooltipText = TsgText.Of(@"Results of the last round"),
+                Action = toggleResults,
+            };
+
             foreach ((string name, IconUsage icon) in new[]
                      {
                          (@"laugh", FontAwesome.Solid.LaughSquint), (@"cry", FontAwesome.Solid.SadTear), (@"rage", FontAwesome.Solid.Angry), (@"clap", FontAwesome.Solid.SignLanguage),
@@ -353,8 +361,12 @@ namespace osu.Game.Screens.Tilt
             }, delay);
         }
 
-        private static double duration(APIDuel.Event e) => e.Name switch
+        private double duration(APIDuel.Event e) => e.Name switch
         {
+            // what this player takes is not a surprise
+            @"took" => e.Seat == shown.Seat ? 350 : 1000,
+            @"reveal" => TiltReveal.DURATION,
+            @"results" => TiltResults.DURATION,
             @"played" => 2300,
             @"card" => 1500,
             @"rule" or @"rule_changed" => 2300,
@@ -392,6 +404,26 @@ namespace osu.Game.Screens.Tilt
 
                     break;
 
+                case @"took":
+                    if (e.Slot is int took && took < maps.Length) take(took, seat, newest.Players[seat].Name);
+                    break;
+
+                case @"reveal":
+                    status.Text = string.Empty;
+                    table.FadeTo(0.12f, 250);
+                    announcements.Child = new TiltReveal(newest, e) { Y = 40 };
+                    break;
+
+                case @"results":
+                    status.Text = string.Empty;
+                    lastResults = e;
+                    showResults(newest, TiltResults.DURATION);
+                    break;
+
+                case @"again":
+                    announce(FontAwesome.Solid.Redo, TsgText.Of(@"New maps"), TsgText.Of(@"There was no map like this to play. Nobody gets any tilt for it."), colours.Highlight1);
+                    break;
+
                 case @"sulk":
                     announce(FontAwesome.Solid.Angry, TiltInfo.Rule(@"sulk").Title, TsgText.Of(@"The map with power {0} is gone.", e.Power), Color4Extensions.FromHex(@"c04dff"));
                     panel(APIDuel.BOSS).Avatar.Poke();
@@ -414,6 +446,54 @@ namespace osu.Game.Screens.Tilt
                     announce(FontAwesome.Solid.Dumbbell, TiltInfo.Rule(@"stronger").Title, TsgText.Of(@"The map was not stronger. The limit of {0} falls by 4.", panel(APIDuel.BOSS) == me ? newest.Opponent.Name : newest.Me.Name), Color4Extensions.FromHex(@"c04dff"));
                     break;
             }
+        }
+
+        private APIDuel.Event? lastResults;
+        private TiltResults? results;
+
+        private void showResults(APIDuel duel, double? duration = null)
+        {
+            if (lastResults == null) return;
+
+            announcements.Child = results = new TiltResults(duel, lastResults) { Y = 40 };
+            if (duration == null) return;
+
+            var shownNow = results;
+            Scheduler.AddDelayed(() => shownNow.Close(), duration.Value - 200);
+        }
+
+        /// <summary>
+        /// The results of the last round once more, for as long as the player wants.
+        /// </summary>
+        private void toggleResults()
+        {
+            if (showing) return;
+
+            if (results?.IsAlive == true && results.Parent != null)
+            {
+                results.Close();
+                results = null;
+            }
+            else
+                showResults(shown);
+        }
+
+        /// <summary>
+        /// A covered map goes from the table to the one who takes it.
+        /// </summary>
+        private void take(int map, int seat, string name)
+        {
+            bool mine = panel(seat) == me;
+
+            maps[map].TakeAway(false);
+            panel(seat).Avatar.Poke();
+            status.Text = mine ? string.Empty : TsgText.Of(@"{0} takes this one", name);
+
+            var flying = new TiltMapCard(true) { Anchor = Anchor.Centre, Origin = Anchor.Centre, Position = new Vector2(place(map), 57) };
+            announcements.Child = flying;
+            flying.ScaleTo(1.12f, 180, Easing.OutQuint).Delay(mine ? 0 : 300).Then()
+                  .MoveTo(mine ? new Vector2(-420, 260) : new Vector2(0, -260), 420, Easing.InCubic).ScaleTo(0.35f, 420, Easing.InCubic).RotateTo(mine ? -20 : 14, 420)
+                  .Then().FadeOut(80).Expire();
         }
 
         private void showPlayed(APIDuel.Event e, APIDuel newest)

@@ -42,7 +42,7 @@ namespace osu.Game.Screens.Tilt
         private OsuSpriteText difficulty = null!;
         private SpriteIcon hyped = null!;
 
-        private bool faceUp = true;
+        private bool faceUp;
         private bool gone;
         private int coverOf;
 
@@ -64,9 +64,11 @@ namespace osu.Game.Screens.Tilt
             }
         }
 
-        public TiltMapCard()
+        /// <param name="covered">Whether it lies face down from the beginning.</param>
+        public TiltMapCard(bool covered = false)
         {
             Size = SIZE;
+            faceUp = !covered;
         }
 
         [BackgroundDependencyLoader]
@@ -93,6 +95,7 @@ namespace osu.Game.Screens.Tilt
                     front = new Container
                     {
                         RelativeSizeAxes = Axes.Both,
+                        Alpha = faceUp ? 1 : 0,
                         Children = new Drawable[]
                         {
                             powerColour = new Box { RelativeSizeAxes = Axes.Both },
@@ -105,7 +108,7 @@ namespace osu.Game.Screens.Tilt
                     back = new Container
                     {
                         RelativeSizeAxes = Axes.Both,
-                        Alpha = 0,
+                        Alpha = faceUp ? 0 : 1,
                         Children = new Drawable[]
                         {
                             new Box { RelativeSizeAxes = Axes.Both, Colour = ColourInfo.GradientVertical(Color4Extensions.FromHex(@"8a3b7a"), Color4Extensions.FromHex(@"4d2450")) },

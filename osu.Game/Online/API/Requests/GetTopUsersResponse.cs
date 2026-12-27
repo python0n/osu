@@ -5,6 +5,7 @@
 
 using System.Collections.Generic;
 using Newtonsoft.Json;
+using osu.Game.Online.API.Requests.Responses;
 using osu.Game.Users;
 
 namespace osu.Game.Online.API.Requests
@@ -13,5 +14,14 @@ namespace osu.Game.Online.API.Requests
     {
         [JsonProperty("ranking")]
         public List<UserStatistics> Users;
+
+        /// <summary>
+        /// TSG: seasons of rankings with cheats, null for the other rankings.
+        /// </summary>
+        [JsonProperty("tsg_seasons")]
+        public List<APISeason> Seasons;
+
+        [JsonProperty("tsg_season")]
+        public int? Season;
     }
 }

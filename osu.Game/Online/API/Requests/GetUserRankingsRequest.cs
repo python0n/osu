@@ -11,6 +11,11 @@ namespace osu.Game.Online.API.Requests
     {
         public readonly UserRankingsType Type;
 
+        /// <summary>
+        /// TSG: the season of a ranking with cheats, the one which is on now when it is null.
+        /// </summary>
+        public int? Season { get; init; }
+
         private readonly CountryCode countryCode;
 
         public GetUserRankingsRequest(RulesetInfo ruleset, UserRankingsType type = UserRankingsType.Performance, int page = 1, CountryCode countryCode = CountryCode.Unknown)
@@ -26,6 +31,9 @@ namespace osu.Game.Online.API.Requests
 
             if (countryCode != CountryCode.Unknown)
                 req.AddParameter("country", countryCode.ToString());
+
+            if (Season != null)
+                req.AddParameter("season", Season.Value.ToString());
 
             return req;
         }

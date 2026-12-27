@@ -326,6 +326,47 @@ namespace osu.Game.Online.API.Requests.Responses
 
             [JsonProperty(@"worked")]
             public bool? Worked;
+
+            /// <summary>
+            /// What everybody took, once it is turned over.
+            /// </summary>
+            [JsonProperty(@"plays")]
+            public List<Taken> Plays = new List<Taken>();
+        }
+
+        public class Taken
+        {
+            [JsonProperty(@"seat")]
+            public int Seat;
+
+            [JsonProperty(@"map")]
+            public int Slot;
+
+            [JsonProperty(@"power")]
+            public int Power;
+
+            [JsonProperty(@"beatmap")]
+            public APITrainingPlan.Map Beatmap = new APITrainingPlan.Map();
+
+            // the rest is known only after the map
+
+            [JsonProperty(@"gained")]
+            public int Gained;
+
+            [JsonProperty(@"misses")]
+            public int Misses;
+
+            /// <summary>
+            /// Null when the map was given up.
+            /// </summary>
+            [JsonProperty(@"accuracy")]
+            public double? Accuracy;
+
+            [JsonProperty(@"max_combo")]
+            public int? MaxCombo;
+
+            [JsonProperty(@"mods")]
+            public List<string> Mods = new List<string>();
         }
 
         public class Story
