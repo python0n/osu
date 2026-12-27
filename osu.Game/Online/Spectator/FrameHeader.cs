@@ -97,6 +97,18 @@ namespace osu.Game.Online.Spectator
         public long? StableScore { get; set; }
 
         /// <summary>
+        /// TSG: health from 0 to 1, shown to players of stable. Null when it is not known.
+        /// </summary>
+        [Key(11)]
+        public double? Health { get; set; }
+
+        /// <summary>
+        /// TSG: whether the player has already failed. In multiplayer the play goes on after that.
+        /// </summary>
+        [Key(12)]
+        public bool? Failed { get; set; }
+
+        /// <summary>
         /// TSG: whether the play is from stable. Such a header has no parts of sliders in <see cref="Statistics"/> and nothing for the score processor.
         /// </summary>
         [IgnoreMember]
@@ -109,7 +121,8 @@ namespace osu.Game.Online.Spectator
         /// <param name="score">The score for reference.</param>
         /// <param name="statistics">The score processor statistics for the current point in time.</param>
         /// <param name="stableScore">The total score as it is counted in stable.</param>
-        public FrameHeader(ScoreInfo score, ScoreProcessorStatistics statistics, long? stableScore = null)
+        /// <param name="health">The health of the player.</param>
+        public FrameHeader(ScoreInfo score, ScoreProcessorStatistics statistics, long? stableScore = null, HealthProcessor? health = null)
         {
             TotalScore = score.TotalScore;
             Accuracy = score.Accuracy;
@@ -121,6 +134,8 @@ namespace osu.Game.Online.Spectator
             TotalScoreWithoutMods = score.TotalScoreWithoutMods;
             Pauses = score.Pauses.ToArray();
             StableScore = stableScore;
+            Health = health?.Health.Value;
+            Failed = health?.HasFailed;
 
             ScoreProcessorStatistics = statistics;
         }
@@ -138,7 +153,9 @@ namespace osu.Game.Online.Spectator
             APIMod[] mods,
             long? totalScoreWithoutMods,
             int[]? pauses,
-            long? stableScore = null)
+            long? stableScore = null,
+            double? health = null,
+            bool? failed = null)
         {
             TotalScore = totalScore;
             Accuracy = accuracy;
@@ -151,6 +168,8 @@ namespace osu.Game.Online.Spectator
             TotalScoreWithoutMods = totalScoreWithoutMods;
             Pauses = pauses;
             StableScore = stableScore;
+            Health = health;
+            Failed = failed;
         }
     }
 }

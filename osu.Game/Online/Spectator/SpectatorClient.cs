@@ -90,6 +90,7 @@ namespace osu.Game.Online.Spectator
         private Score? currentScore;
         private long? currentScoreToken;
         private ScoreProcessor? currentScoreProcessor;
+        private HealthProcessor? currentHealthProcessor;
 
         private readonly Queue<FrameDataBundle> pendingFrameBundles = new Queue<FrameDataBundle>();
 
@@ -306,6 +307,7 @@ namespace osu.Game.Online.Spectator
             currentScore = score;
             currentScoreToken = scoreToken;
             currentScoreProcessor = state.ScoreProcessor;
+            currentHealthProcessor = state.HealthProcessor;
         }
 
         private void clearScoreState()
@@ -315,6 +317,7 @@ namespace osu.Game.Online.Spectator
             currentBeatmap = null;
             currentScore = null;
             currentScoreProcessor = null;
+            currentHealthProcessor = null;
             currentScoreToken = null;
         }
 
@@ -390,7 +393,7 @@ namespace osu.Game.Online.Spectator
             Debug.Assert(currentScoreProcessor != null);
 
             var frames = pendingFrames.ToArray();
-            var bundle = new FrameDataBundle(currentScore.ScoreInfo, currentScoreProcessor, frames);
+            var bundle = new FrameDataBundle(currentScore.ScoreInfo, currentScoreProcessor, frames, currentHealthProcessor);
 
             pendingFrames.Clear();
             lastPurgeTime = Time.Current;
