@@ -84,6 +84,9 @@ To use the client with another server, change the addresses in `osu.Game/Online/
 The code is under the [MIT licence](LICENCE), like the original. osu! is made by
 [ppy and contributors](https://github.com/ppy/osu/graphs/contributors); the names "osu!" and "ppy" belong to
 ppy Pty Ltd. Game resources come from [osu-resources](https://github.com/ppy/osu-resources) and have a licence of their
-own. pp is counted by [akatsuki-pp](https://github.com/osuAkatsuki/akatsuki-pp-rs) (MIT).
+own. The fonts are our own ones, TSG Sans and TSG Numeric, made from
+[Quicksand](https://github.com/andrew-paglinawan/QuicksandFamily) and
+[Michroma](https://github.com/googlefonts/Michroma-font) (SIL OFL 1.1), because Torus and Venera can't be given away for free.
+pp is counted by [akatsuki-pp](https://github.com/osuAkatsuki/akatsuki-pp-rs) (MIT).
 
 Fork maintained by [python0n](https://github.com/python0n).
