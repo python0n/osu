@@ -110,13 +110,13 @@ namespace osu.Game.Graphics
             switch (typeface)
             {
                 case Typeface.Venera:
-                    return @"Venera";
+                    return @"TsgNumeric";
 
+                // Torus and Venera may only be distributed with a commercial licence, so these are our own atlases made from free fonts.
+                // Names of the typefaces stay, because layouts of skins refer to them.
                 case Typeface.Torus:
-                    return @"Torus";
-
                 case Typeface.TorusAlternate:
-                    return @"Torus-Alternate";
+                    return @"TsgSans";
 
                 case Typeface.Inter:
                     return @"Inter";
@@ -133,8 +133,8 @@ namespace osu.Game.Graphics
         /// <returns>The string representation of <paramref name="weight"/> in the specified <paramref name="family"/>.</returns>
         public static string GetWeightString(string family, FontWeight weight)
         {
-            if ((family == GetFamilyString(Typeface.Torus) || family == GetFamilyString(Typeface.TorusAlternate)) && weight == FontWeight.Medium)
-                // torus doesn't have a medium; fallback to regular.
+            if (family == GetFamilyString(Typeface.Torus) && weight == FontWeight.Medium)
+                // it doesn't have a medium; fallback to regular.
                 weight = FontWeight.Regular;
 
             return weight.ToString();
@@ -164,10 +164,13 @@ namespace osu.Game.Graphics
 
     public enum Typeface
     {
+        [Description("TSG Numeric")]
         Venera,
+
+        [Description("TSG Sans")]
         Torus,
 
-        [Description("Torus (alternate)")]
+        [Description("TSG Sans (alternate)")]
         TorusAlternate,
         Inter,
     }

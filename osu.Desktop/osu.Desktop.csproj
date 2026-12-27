@@ -47,6 +47,8 @@
   <ItemGroup Label="Licence">
     <Content Include="..\LICENCE" Link="LICENCE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
     <Content Include="..\tsg-pp\LICENCE-akatsuki-pp" Link="LICENCE-akatsuki-pp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+    <Content Include="..\osu.Game\Resources\Fonts\TsgSans\OFL.txt" Link="LICENCE-font-TsgSans.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+    <Content Include="..\osu.Game\Resources\Fonts\TsgNumeric\OFL.txt" Link="LICENCE-font-TsgNumeric.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
   </ItemGroup>
   <ItemGroup Label="Windows Icons">
     <Content Include="*.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
