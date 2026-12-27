@@ -3,6 +3,7 @@
 
 #nullable disable
 
+using System;
 using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Sprites;
@@ -15,6 +16,11 @@ namespace osu.Game.Users.Drawables
     [LongRunningLoad]
     public partial class DrawableAvatar : Sprite
     {
+        /// <summary>
+        /// The recorder of videos works without internet and brings the avatar with it.
+        /// </summary>
+        public static Func<IUser, Texture> ForRecording;
+
         private readonly IUser user;
 
         /// <summary>
@@ -34,7 +40,9 @@ namespace osu.Game.Users.Drawables
         [BackgroundDependencyLoader]
         private void load(LargeTextureStore textures, OnlineAssetCachingStore onlineTextures)
         {
-            if (user != null && user.OnlineID > 1)
+            Texture = user == null ? null : ForRecording?.Invoke(user);
+
+            if (Texture == null && user != null && user.OnlineID > 1)
                 // TODO: The fallback here should not need to exist. Users should be looked up and populated via UserLookupCache or otherwise
                 // in remaining cases where this is required (chat tabs, local leaderboard), at which point this should be removed.
                 Texture = onlineTextures.Get((user as APIUser)?.AvatarUrl ?? $@"https://a.taksiegra.ovh/{user.OnlineID}");
