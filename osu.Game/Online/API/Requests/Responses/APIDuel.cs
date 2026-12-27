@@ -75,12 +75,21 @@ namespace osu.Game.Online.API.Requests.Responses
         [JsonProperty(@"offered")]
         public List<string> Offered = new List<string>();
 
+        /// <summary>
+        /// Seconds which maps of this round have, from and to.
+        /// </summary>
+        [JsonProperty(@"length")]
+        public List<int> Length = new List<int>();
+
         [JsonProperty(@"change_maps_cost")]
         public int ChangeMapsCost;
 
         [JsonProperty(@"change_rule_cost")]
         public int ChangeRuleCost;
 
+        /// <summary>
+        /// The map to play, or what the opponent still plays when the player is done.
+        /// </summary>
         [JsonProperty(@"playing")]
         public Playing? NowPlaying;
 
@@ -237,6 +246,12 @@ namespace osu.Game.Online.API.Requests.Responses
 
             [JsonProperty(@"beatmap")]
             public APITrainingPlan.Map Beatmap = new APITrainingPlan.Map();
+
+            /// <summary>
+            /// Both have their maps, so it starts.
+            /// </summary>
+            [JsonProperty(@"go")]
+            public bool Go;
         }
 
         public class Event

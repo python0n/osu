@@ -88,7 +88,7 @@ namespace osu.Game.Screens.Tilt
                                 new TrainingSection(TsgText.Of(@"What is this?"))
                                 {
                                     Child = TrainingSection.CreateText(TsgText.Of(
-                                        @"A duel of nerves. Three maps lie face down on the table and you know only how strong they are together. You take one and play it while the opponent watches live, then they take one of the rest. Hard maps and misses tilt you, and whoever reaches their limit first loses. Everybody gets maps of their own level, so a weaker player has a chance too.")),
+                                        @"A duel of nerves. Three maps lie face down on the table and you know only how strong they are together. You take one, the opponent takes one of the rest, and you play at the same time. Hard maps and misses tilt you, and whoever reaches their limit first loses. Everybody gets maps of their own level, so a weaker player has a chance too.")),
                                 },
                                 new TrainingSection(TsgText.Of(@"Your duels"))
                                 {
@@ -103,21 +103,21 @@ namespace osu.Game.Screens.Tilt
                                     Children = new Drawable[]
                                     {
                                         new TrainingStep(1, TsgText.Of(@"Look at the maps"), TsgText.Of(
-                                            @"You see the powers of three maps, from 1 (a stroll) to 9 (a wall). Take them or ask for other ones: the first change is free, the next ones cost tokens.")),
+                                            @"You see the powers of three maps, from 1 (a stroll) to 9 (a wall). Take them or ask for other ones: the first change is free, the next ones cost tokens. All maps of a round have a similar length, from half a minute to five minutes.")),
                                         new TrainingStep(2, TsgText.Of(@"They go face down"), TsgText.Of(@"The maps are shuffled, so nobody knows which one is which.")),
                                         new TrainingStep(3, TsgText.Of(@"Play your cards"), TsgText.Of(@"As many as you like, before you take a map. The more tilted you are, the stronger they get, so being close to the limit is not all bad.")),
-                                        new TrainingStep(4, TsgText.Of(@"Take a map and play it"), TsgText.Of(
+                                        new TrainingStep(4, TsgText.Of(@"Take a map"), TsgText.Of(
                                             @"It gives you its power in tilt and 1 more for each percent of missed notes, at most 10. A full combo halves the power. It is an ordinary play, so the score counts everywhere. Running out of health does not end it, and it can't be paused.")),
-                                        new TrainingStep(5, TsgText.Of(@"Now the opponent"), TsgText.Of(@"The boss of the table takes one of the two maps you left. When both of you go over the limit in the same round, it is a draw and you play on.")),
+                                        new TrainingStep(5, TsgText.Of(@"Both play at the same time"), TsgText.Of(@"The boss of the table takes one of the two maps you left, and you start together. Both results are shown when you are both done. When both of you go over the limit in the same round, it is a draw and you play on.")),
                                         new TrainingStep(6, TsgText.Of(@"Every second round there is a new rule"), TsgText.Of(
-                                            @"The boss makes it up. You can agree or have it swapped for tokens. Later two of them work at the same time. You get a token for each map, one more for a strong one and one more for a full combo.")),
+                                            @"The boss makes it up. You can agree or have it swapped for tokens. It lasts for one round. You get a token for each map, one more for a strong one and one more for a full combo.")),
                                     }
                                 },
                                 new TrainingSection(TsgText.Of(@"Cards"))
                                 {
                                     Children = new Drawable[]
                                     {
-                                        TrainingSection.CreateText(TsgText.Of(@"You get one after each map, better ones after strong maps. You can hold four. Against tsgsama you start with the first five, the others are taught by ghosts. Against players you both have all of them.")),
+                                        TrainingSection.CreateText(TsgText.Of(@"You get one after each map, better ones after strong maps. You can hold four. Against tsgsama you start with the first five, the others are taught by ghosts, and she plays without cards. Against players you both have all of them.")),
                                         grid(TiltInfo.BASIC_CARDS.Concat(TiltInfo.GHOST_CARDS).Select(c => new TiltHandCard(TiltInfo.Card(c, 1), 0, false, Color4Extensions.FromHex(@"b0408a"), false))),
                                     }
                                 },

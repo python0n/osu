@@ -241,6 +241,10 @@ namespace osu.Game.Tests.Visual.Tilt
                     Beatmap = new APITrainingPlan.Map { ID = map.OnlineID, SetID = map.BeatmapSet!.OnlineID, Artist = @"a", Title = @"t" },
                 };
             });
+            AddUntilStep("said that the map is here", () => moves.LastOrDefault()?.Action, () => Is.EqualTo(@"ready"));
+            AddWaitStep("wait", 5);
+            AddAssert("not without the opponent", () => screen.IsCurrentScreen());
+            change(d => d.NowPlaying!.Go = true);
             AddUntilStep("play started", () => Stack.CurrentScreen is TiltPlayer { IsLoaded: true });
             AddAssert("with Hidden", () => ((TiltPlayer)Stack.CurrentScreen).Mods.Value.Single() is OsuModHidden);
             AddStep("run out of health", () => ((TiltPlayer)Stack.CurrentScreen).ChildrenOfType<HealthProcessor>().Single().Health.Value = 0);
@@ -251,6 +255,32 @@ namespace osu.Game.Tests.Visual.Tilt
             AddUntilStep("asked what now", () => shown(@"Give this map up"));
             AddStep("give up", () => screen.ChildrenOfType<RoundedButton>().Last().TriggerClick());
             AddAssert("sent", () => moves.Last().Action, () => Is.EqualTo(@"give_up"));
+
+            // done before the opponent
+            change(d =>
+            {
+                d.Turn = 1;
+                d.Players[1].IsProgram = false;
+                d.NowPlaying = new APIDuel.Playing
+                {
+                    Slot = 1,
+                    Seat = 1,
+                    Go = true,
+                    Beatmap = new APITrainingPlan.Map { ID = map.OnlineID, SetID = map.BeatmapSet!.OnlineID, Artist = @"a", Title = @"t", Length = 95 },
+                };
+            });
+            AddUntilStep("can watch, but does not have to", () => screen.ChildrenOfType<RoundedButton>().Count(b => b.IsPresent), () => Is.EqualTo(1));
+            AddAssert("nothing on the stage", () => !screen.ChildrenOfType<TiltMapInfo>().Any());
+            AddStep("watch", () => screen.ChildrenOfType<RoundedButton>().Single().TriggerClick());
+            AddUntilStep("waits for the first moments", () => screen.ChildrenOfType<TiltMapInfo>().Count(), () => Is.EqualTo(1));
+            change(d =>
+            {
+                d.Phase = @"offer";
+                d.Round = 2;
+                d.Turn = 0;
+                d.NowPlaying = null;
+            });
+            AddUntilStep("next round", () => !screen.ChildrenOfType<TiltMapInfo>().Any() && screen.ChildrenOfType<RoundedButton>().Any());
         }
 
         [Test]
@@ -298,6 +328,7 @@ namespace osu.Game.Tests.Visual.Tilt
             {
                 Power = 1,
                 Added = 1,
+                Go = true,
                 Beatmap = new APITrainingPlan.Map { ID = map().OnlineID, SetID = map().BeatmapSet!.OnlineID, Checksum = checksum(), Artist = @"a", Title = @"t" },
             };
         });
