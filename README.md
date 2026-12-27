@@ -49,6 +49,10 @@ Assist knows the best place to stand in the whole map, but the player has to go 
 - The opponent can be another player or **tsgsama**, a program which learns osu! on our server like a player. She is only
   available there, and for now there are no plans to put her on GitHub.
 
+### Smoother
+- Fewer pauses and less work for every frame, in play, in song select and with storyboards. It is made mostly of patches by others,
+  see [below](#licence-and-credits). Hits, scores and replays stay exactly the same, every change was compared on replays.
+
 ### Separate from the official client
 - Its own data folder, settings, name, icon, updates and Discord status. It can be installed next to osu! stable and
   osu!lazer and touches neither of them.
@@ -88,5 +92,12 @@ own. The fonts are our own ones, TSG Sans and TSG Numeric, made from
 [Quicksand](https://github.com/andrew-paglinawan/QuicksandFamily) and
 [Michroma](https://github.com/googlefonts/Michroma-font) (SIL OFL 1.1), because Torus and Venera can't be given away for free.
 pp is counted by [akatsuki-pp](https://github.com/osuAkatsuki/akatsuki-pp-rs) (MIT).
+
+Performance work, both under the MIT licence:
+
+- [lazer-but-fast](https://github.com/shavitush/lazer-but-fast) by shavitush: most of the patches of the game and of
+  osu-framework which make it smoother ([licence](LICENCE-lazer-but-fast)).
+- [lazer-input-and-audio](https://github.com/xxrgo/lazer-input-and-audio) by xxrgo: less work for lookups of objects,
+  replays and counters during a play.
 
 Fork maintained by [python0n](https://github.com/python0n).
