@@ -7,6 +7,7 @@ using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics.Sprites;
 using osu.Framework.Localisation;
 using osu.Game.Localisation;
+using osu.Game.Online.API.Requests.Responses;
 using osuTK.Graphics;
 
 namespace osu.Game.Screens.Tilt
@@ -86,8 +87,46 @@ namespace osu.Game.Screens.Tilt
 
         public static readonly string[] RULES =
         {
-            @"double", @"dark", @"backwards", @"three", @"breather", @"merciless", @"tax", @"chaos", @"sulk", @"lastcall", @"fog", @"shakes", @"decree", @"stronger", @"armageddon",
+            @"double", @"fast", @"breather", @"merciless", @"tax", @"chaos", @"sulk", @"lastcall", @"fog", @"shakes", @"decree", @"stronger", @"armageddon",
         };
+
+        /// <summary>
+        /// A rule with the names of those it is about, since nobody remembers at the table who is the boss.
+        /// </summary>
+        public static Entry Rule(string rule, APIDuel duel)
+        {
+            var entry = Rule(rule);
+            string boss = nameOf(duel, APIDuel.BOSS), challenger = nameOf(duel, APIDuel.CHALLENGER);
+
+            switch (rule)
+            {
+                case @"chaos":
+                    return entry with { Description = TsgText.Of(@"{0} gets random cards in place of their own.", challenger) };
+
+                case @"sulk":
+                    return entry with { Description = TsgText.Of(@"{0} takes the easiest map off the table. No discussion.", boss) };
+
+                case @"lastcall":
+                    return entry with { Description = TsgText.Of(@"{0} loses only when 5 over the limit. Less than that and the tilt drops back below it.", boss) };
+
+                case @"fog":
+                    return entry with { Description = TsgText.Of(@"{0} needs 10 more tilt for every card.", challenger) };
+
+                case @"shakes":
+                    return entry with { Description = TsgText.Of(@"{0} loses one card, and in this round each map gives them 2 more tilt.", challenger) };
+
+                case @"decree":
+                    return entry with { Description = TsgText.Of(@"The power of the map takes tilt off {0} instead of adding it. Only their own misses add tilt.", boss) };
+
+                case @"stronger":
+                    return entry with { Description = TsgText.Of(@"{0} has to take a stronger map than {1}, or their limit falls by 4.", challenger, boss) };
+
+                default:
+                    return entry;
+            }
+        }
+
+        private static string nameOf(APIDuel duel, int seat) => seat == duel.Seat ? duel.Me.Name : duel.Opponent.Name;
 
         public static Entry Rule(string rule)
         {
@@ -96,14 +135,8 @@ namespace osu.Game.Screens.Tilt
                 case @"double":
                     return new Entry(FontAwesome.Solid.AngleDoubleUp, TsgText.Of(@"Double"), TsgText.Of(@"The power of every map counts twice, and so do tokens."));
 
-                case @"dark":
-                    return new Entry(FontAwesome.Solid.Moon, TsgText.Of(@"Lights out"), TsgText.Of(@"Everything is with Flashlight."));
-
-                case @"backwards":
-                    return new Entry(FontAwesome.Solid.UndoAlt, TsgText.Of(@"Backwards"), TsgText.Of(@"The more you miss, the less tilt. But you have to survive the map."));
-
-                case @"three":
-                    return new Entry(FontAwesome.Solid.DiceThree, TsgText.Of(@"Exactly 3 misses"), TsgText.Of(@"Three misses are perfect. Each one more or less is 2 tilt."));
+                case @"fast":
+                    return new Entry(FontAwesome.Solid.FastForward, TsgText.Of(@"Fast forward"), TsgText.Of(@"Every map is played at 1.2x speed."));
 
                 case @"breather":
                     return new Entry(FontAwesome.Solid.Leaf, TsgText.Of(@"Breather"), TsgText.Of(@"One of the maps is a stroll which takes tilt away. Find it."));
@@ -130,7 +163,7 @@ namespace osu.Game.Screens.Tilt
                     return new Entry(FontAwesome.Solid.HandPaper, TsgText.Of(@"Shaky hands"), TsgText.Of(@"One card of the challenger is gone, and in this round each map gives them 2 more tilt."));
 
                 case @"decree":
-                    return new Entry(FontAwesome.Solid.Crown, TsgText.Of(@"I like it hard"), TsgText.Of(@"The power of a map calms the boss down instead. Only misses hurt."));
+                    return new Entry(FontAwesome.Solid.Crown, TsgText.Of(@"I like it hard"), TsgText.Of(@"The power of a map takes tilt off the boss instead of adding it. Only the boss's own misses add tilt."));
 
                 case @"stronger":
                     return new Entry(FontAwesome.Solid.Dumbbell, TsgText.Of(@"Coward tax"), TsgText.Of(@"When the challenger doesn't take a stronger map than the boss, their limit falls by 4."));

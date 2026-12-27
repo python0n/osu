@@ -110,7 +110,7 @@ namespace osu.Game.Screens.Tilt
                                             @"It gives you its power in tilt and 1 more for each percent of missed notes, at most 10. A full combo halves the power. It is an ordinary play, so the score counts everywhere. Running out of health does not end it, and it can't be paused.")),
                                         new TrainingStep(5, TsgText.Of(@"Both play at the same time"), TsgText.Of(@"The boss of the table takes one of the two maps you left, and you start together. Both results are shown when you are both done. When both of you go over the limit in the same round, it is a draw and you play on.")),
                                         new TrainingStep(6, TsgText.Of(@"Every second round there is a new rule"), TsgText.Of(
-                                            @"The boss makes it up. You can agree or have it swapped for tokens. It lasts for one round. You get a token for each map, one more for a strong one and one more for a full combo.")),
+                                            @"The boss of the table makes it up: against tsgsama it is always her, otherwise one of you, drawn at the start. The challenger can agree or have it swapped for tokens. It lasts for one round. You get a token for each map, one more for a strong one and one more for a full combo.")),
                                     }
                                 },
                                 new TrainingSection(TsgText.Of(@"Cards"))

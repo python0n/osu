@@ -372,7 +372,7 @@ namespace osu.Game.Screens.Tilt
             {
                 case @"rule":
                 case @"rule_changed":
-                    var rule = TiltInfo.Rule(e.Rule ?? string.Empty);
+                    var rule = TiltInfo.Rule(e.Rule ?? string.Empty, newest);
                     announce(rule.Icon, rule.Title, rule.Description, Color4Extensions.FromHex(@"c04dff"));
                     panel(APIDuel.BOSS).Avatar.Laugh();
                     if (e.Name == @"rule") say(@"rule");
@@ -406,12 +406,12 @@ namespace osu.Game.Screens.Tilt
                     break;
 
                 case @"lastcall":
-                    announce(FontAwesome.Solid.GlassCheers, TiltInfo.Rule(@"lastcall").Title, TsgText.Of(@"Too little over the limit. The boss is back in the game."), Color4Extensions.FromHex(@"c04dff"));
+                    announce(FontAwesome.Solid.GlassCheers, TiltInfo.Rule(@"lastcall").Title, TsgText.Of(@"Too little over the limit. {0} is back in the game.", panel(APIDuel.BOSS) == me ? newest.Me.Name : newest.Opponent.Name), Color4Extensions.FromHex(@"c04dff"));
                     panel(APIDuel.BOSS).Avatar.Cheer();
                     break;
 
                 case @"weaker":
-                    announce(FontAwesome.Solid.Dumbbell, TiltInfo.Rule(@"stronger").Title, TsgText.Of(@"The boss took the stronger map. The limit of the challenger falls by 4."), Color4Extensions.FromHex(@"c04dff"));
+                    announce(FontAwesome.Solid.Dumbbell, TiltInfo.Rule(@"stronger").Title, TsgText.Of(@"The map was not stronger. The limit of {0} falls by 4.", panel(APIDuel.BOSS) == me ? newest.Opponent.Name : newest.Me.Name), Color4Extensions.FromHex(@"c04dff"));
                     break;
             }
         }
@@ -581,7 +581,7 @@ namespace osu.Game.Screens.Tilt
 
             foreach (string name in now)
             {
-                var rule = TiltInfo.Rule(name);
+                var rule = TiltInfo.Rule(name, duel);
                 rules.Add(new RulePanel(rule));
             }
         }
@@ -665,12 +665,12 @@ namespace osu.Game.Screens.Tilt
                     status.Text = duel.MyTurn ? TsgText.Of(@"Choose a new rule for the table") : TsgText.Of(@"{0} is making up a new rule...", who);
 
                     foreach (string name in duel.Offered)
-                        buttons.Add(new TiltHandCard(TiltInfo.Rule(name), 0, true, Color4Extensions.FromHex(@"7a35b8")) { Used = () => client.Move(@"announce", name: name) });
+                        buttons.Add(new TiltHandCard(TiltInfo.Rule(name, duel), 0, true, Color4Extensions.FromHex(@"7a35b8")) { Used = () => client.Move(@"announce", name: name) });
                     break;
 
                 case @"accept":
                     string newest = duel.Rules.LastOrDefault() ?? string.Empty;
-                    buttons.Add(new TiltHandCard(TiltInfo.Rule(newest), 0, false, Color4Extensions.FromHex(@"7a35b8"), false));
+                    buttons.Add(new TiltHandCard(TiltInfo.Rule(newest, duel), 0, false, Color4Extensions.FromHex(@"7a35b8"), false));
 
                     if (duel.MyTurn)
                     {
@@ -865,6 +865,10 @@ namespace osu.Game.Screens.Tilt
             Ruleset.Value = info.Ruleset;
             Beatmap.Value = beatmaps.GetWorkingBeatmap(info);
             Mods.Value = shown.NowPlaying.Mods.Select(m => info.Ruleset.CreateInstance().CreateModFromAcronym(m)).OfType<Mod>().ToArray();
+
+            foreach (var mod in Mods.Value.OfType<ModRateAdjust>())
+                mod.SpeedChange.Value = shown.NowPlaying.Rate;
+
             this.Push(new PlayerLoader(() => new TiltPlayer()));
         }
 

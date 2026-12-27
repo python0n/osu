@@ -131,7 +131,7 @@ namespace osu.Game.Screens.Tilt
                     Children = new Drawable[]
                     {
                         new Box { RelativeSizeAxes = Axes.Both, Colour = Color4Extensions.FromHex(@"ff5964") },
-                        new OsuSpriteText { Text = $@"+{mod}", Font = OsuFont.Default.With(size: 15, weight: FontWeight.Bold), Margin = new MarginPadding { Horizontal = 9, Vertical = 2 } },
+                        new OsuSpriteText { Text = mod == @"DT" ? FormattableString.Invariant($@"{Playing.Rate}x") : $@"+{mod}", Font = OsuFont.Default.With(size: 15, weight: FontWeight.Bold), Margin = new MarginPadding { Horizontal = 9, Vertical = 2 } },
                     }
                 });
             }

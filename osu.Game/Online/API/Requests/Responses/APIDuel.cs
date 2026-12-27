@@ -264,6 +264,12 @@ namespace osu.Game.Online.API.Requests.Responses
             [JsonProperty(@"mods")]
             public List<string> Mods = new List<string>();
 
+            /// <summary>
+            /// The speed of the mod which changes it.
+            /// </summary>
+            [JsonProperty(@"rate")]
+            public double Rate = 1;
+
             [JsonProperty(@"beatmap")]
             public APITrainingPlan.Map Beatmap = new APITrainingPlan.Map();
 

@@ -353,7 +353,7 @@ namespace osu.Game.Tests.Visual.Tilt
             {
                 d.Log = new List<APIDuel.Event>
                 {
-                    new APIDuel.Event { Name = @"rule", Seat = 1, Rule = @"three" },
+                    new APIDuel.Event { Name = @"rule", Seat = 1, Rule = @"decree" },
                     new APIDuel.Event { Name = @"card", Seat = 1, Card = @"smash", Slot = 1, Level = 1 },
                     new APIDuel.Event { Name = @"something from a newer server" },
                     new APIDuel.Event { Name = @"played", Seat = 1, Power = 7, Gained = 17, Hit = 1, Misses = 40, Missed = 0.4 },
