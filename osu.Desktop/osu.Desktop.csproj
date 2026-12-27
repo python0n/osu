@@ -17,7 +17,13 @@
   <!-- Required for deployment. -->
   <PropertyGroup Condition="'$(Configuration)'=='Release'">
     <StartupHookSupport>false</StartupHookSupport>
+    <!-- TSG: compiled before, not while playing. Without it the first notes and hits after a start of the game stutter. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- only resources, and fonts which can't be given away are taken out of it later. -->
+    <PublishReadyToRunExclude Include="osu.Game.Resources.dll"/>
+  </ItemGroup>
 
   <PropertyGroup>
     <StartupObject>osu.Desktop.Program</StartupObject>
