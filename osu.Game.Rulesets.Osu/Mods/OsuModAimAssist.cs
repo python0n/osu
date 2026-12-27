@@ -169,7 +169,7 @@ namespace osu.Game.Rulesets.Osu.Mods
             double previousEnd = double.NegativeInfinity;
             Vector2? previousPosition = null;
 
-            foreach (var drawable in playfield.HitObjectContainer.AliveObjects.OfType<DrawableOsuHitObject>().OrderBy(d => d.HitObject.StartTime))
+            foreach (var drawable in playfield.HitObjectContainer.AliveObjects.OfType<DrawableOsuHitObject>())
             {
                 switch (drawable)
                 {

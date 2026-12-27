@@ -25,6 +25,7 @@ namespace osu.Game.Screens.Play.HUD
         private double endTime;
 
         private int? previousSecond;
+        private int? previousStep;
 
         private double songLength => endTime - startTime;
 
@@ -148,7 +149,14 @@ namespace osu.Game.Screens.Play.HUD
             double currentPercent = songLength == 0 ? 0 : Math.Clamp(songCurrentTime / songLength, 0, 1);
             int currentSecond = (int)Math.Floor(songCurrentTime / 1000.0);
 
-            progress.Text = currentPercent.ToLocalisableString(@"P0");
+            // the text can change only here, it does not have to be made again every frame.
+            int currentStep = (int)(currentPercent * 1000);
+
+            if (currentStep != previousStep)
+            {
+                progress.Text = currentPercent.ToLocalisableString(@"P0");
+                previousStep = currentStep;
+            }
 
             if (currentSecond != previousSecond && songCurrentTime < songLength)
             {
