@@ -16,6 +16,7 @@ using osu.Framework.Input;
 using osu.Framework.Input.Bindings;
 using osu.Framework.Input.Events;
 using osu.Framework.Localisation;
+using osu.Framework.Platform;
 using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Containers;
@@ -71,6 +72,9 @@ namespace osu.Game.Overlays
 
         [Cached]
         private readonly Bindable<Channel?> currentChannel = new Bindable<Channel?>();
+
+        [Resolved]
+        private GameHost host { get; set; } = null!;
 
         private readonly IBindableList<Channel> availableChannels = new BindableList<Channel>();
         private readonly IBindableList<Channel> joinedChannels = new BindableList<Channel>();
@@ -286,6 +290,29 @@ namespace osu.Game.Overlays
         {
             isDraggingTopBar = false;
             base.OnDragEnd(e);
+        }
+
+        private (long channel, long? message) lastSeen;
+        private double lastSeenAt;
+
+        protected override void Update()
+        {
+            base.Update();
+
+            // TSG: messages which come while the channel is on the screen are read too, not only those from before switching to it.
+            // The website and stable count the unread ones from this.
+            if (State.Value != Visibility.Visible || !host.IsActive.Value || Time.Current - lastSeenAt < 1000)
+                return;
+
+            if (currentChannel.Value is not Channel channel || channel is ChannelListing.ChannelListingChannel || channel.LastMessageId == channel.LastReadId)
+                return;
+
+            if (lastSeen == (channel.Id, channel.LastMessageId))
+                return;
+
+            lastSeen = (channel.Id, channel.LastMessageId);
+            lastSeenAt = Time.Current;
+            channelManager.MarkChannelAsRead(channel);
         }
 
         protected override void PopIn()

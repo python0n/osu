@@ -288,7 +288,12 @@ namespace osu.Game.Screens.Tilt
                 int level = Math.Min(story.Wins / player.WinsForLevel, player.Limits.Count - 1);
                 bool last = level == player.Limits.Count - 1;
 
-                progressText.Text = TsgText.Of(@"Your level: maps around {0:0.0} stars, from your clean passes. With tsgsama: {1} wins, {2} losses.", player.Level, story.Wins, story.Losses);
+                progressText.Text = string.Empty;
+
+                if (player.CurrentSeason is APIDuelPlayer.Season season)
+                    progressText.AddText(TsgText.Of(@"Season {0}, until {1:d MMMM yyyy}. ", season.Number, season.EndsAt.ToLocalTime().AddMinutes(-1)));
+
+                progressText.AddText(TsgText.Of(@"Your level: maps around {0:0.0} stars, from your clean passes. With tsgsama: {1} wins, {2} losses.", player.Level, story.Wins, story.Losses));
                 progressText.AddText(@" ");
                 progressText.AddText(TsgText.Of(@"Nerves: {0}, title: {1}.", player.Nerves, TiltInfo.NervesTitle(player.Nerves)));
                 progressText.AddText(@" ");

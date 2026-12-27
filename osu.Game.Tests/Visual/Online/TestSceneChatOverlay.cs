@@ -85,6 +85,36 @@ namespace osu.Game.Tests.Visual.Online
             };
         });
 
+        private long? readUpTo;
+
+        [Test]
+        public void TestMessagesOnTheScreenAreRead()
+        {
+            Message message = null!;
+
+            AddStep("Show overlay", () => chatOverlay.Show());
+            joinTestChannel(0);
+            joinTestChannel(1);
+            AddStep("Select channel 1", () => clickDrawable(getChannelListItem(testChannel1)));
+            waitForChannel1Visible();
+
+            AddStep("New message there", () => testChannel1.AddNewMessages(message = new Message(TestResources.GetNextTestID()) { Content = "hey", Sender = testUser }));
+            AddUntilStep("It is read", () => readUpTo == message.Id && testChannel1.LastReadId == message.Id);
+
+            Message other = null!;
+            AddStep("New message in channel 2", () => testChannel2.AddNewMessages(other = new Message(TestResources.GetNextTestID()) { Content = "hey", Sender = testUser }));
+            AddWaitStep("wait", 10);
+            AddAssert("That one is not", () => testChannel2.LastReadId != other.Id);
+
+            AddStep("Hide overlay", () => chatOverlay.Hide());
+            AddUntilStep("Overlay hidden", () => chatOverlay.State.Value == Visibility.Hidden);
+            AddStep("New message", () => testChannel1.AddNewMessages(message = new Message(TestResources.GetNextTestID()) { Content = "hey", Sender = testUser }));
+            AddWaitStep("wait", 10);
+            AddAssert("Not read", () => testChannel1.LastReadId != message.Id);
+            AddStep("Show overlay", () => chatOverlay.Show());
+            AddUntilStep("Read now", () => testChannel1.LastReadId == message.Id);
+        }
+
         [SetUpSteps]
         public void SetUpSteps()
         {
@@ -100,6 +130,11 @@ namespace osu.Game.Tests.Visual.Online
                                 ChannelID = ((int)createRequest.Channel.Id),
                                 RecentMessages = new List<Message>()
                             });
+                            return true;
+
+                        case MarkChannelAsReadRequest markRead:
+                            readUpTo = markRead.Message.Id;
+                            markRead.TriggerSuccess();
                             return true;
 
                         case GetUpdatesRequest getUpdates:

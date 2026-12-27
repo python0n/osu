@@ -92,11 +92,17 @@ namespace osu.Game.Skinning
         [JsonProperty(@"hit_counter")]
         public bool? HitCounter;
 
+        [JsonProperty(@"scroll_speed")]
+        public double? ScrollSpeed;
+
+        [JsonProperty(@"scroll_up")]
+        public bool? ScrollUp;
+
         public static VideoLook Of(Skin skin, OsuConfigManager config, AudioManager audio, RealmAccess realm)
         {
-            // settings of osu! are not known here by their names, only by what is in the database
-            var osu = realm.Run(r => r.All<RealmRulesetSetting>().Where(s => s.RulesetName == @"osu").ToArray().Where(s => s.Variant == 0)
-                                    .GroupBy(s => s.Key).ToDictionary(s => s.Key, s => s.Last().Value));
+            // settings of rulesets are not known here by their names, only by what is in the database
+            var osu = settingsOf(@"osu");
+            var mania = settingsOf(@"mania");
 
             var look = new VideoLook
             {
@@ -118,10 +124,15 @@ namespace osu.Game.Skinning
                 SnakingOut = flag(@"SnakingOutSliders"),
                 CursorRipples = flag(@"ShowCursorRipples"),
                 Borders = osu.TryGetValue(@"PlayfieldBorderStyle", out string? border) ? border != @"None" && border != @"0" : null,
+                ScrollSpeed = mania.TryGetValue(@"ScrollSpeed", out string? speed) && double.TryParse(speed, NumberStyles.Float, CultureInfo.InvariantCulture, out double scroll) ? scroll : null,
+                ScrollUp = mania.TryGetValue(@"ScrollDirection", out string? direction) ? direction == @"Up" || direction == @"0" : null,
             };
 
             look.readLayout(skin);
             return look;
+
+            Dictionary<string, string> settingsOf(string ruleset) => realm.Run(r => r.All<RealmRulesetSetting>().Where(s => s.RulesetName == ruleset).ToArray().Where(s => s.Variant == 0)
+                                                                                    .GroupBy(s => s.Key).ToDictionary(s => s.Key, s => s.Last().Value));
 
             bool? flag(string key) => osu.TryGetValue(key, out string? value) && bool.TryParse(value, out bool on) ? on : null;
         }

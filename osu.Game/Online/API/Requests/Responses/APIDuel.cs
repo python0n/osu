@@ -367,10 +367,25 @@ namespace osu.Game.Online.API.Requests.Responses
         [JsonProperty(@"nerves")]
         public int Nerves;
 
+        [JsonProperty(@"season")]
+        public Season? CurrentSeason;
+
         [JsonProperty(@"wins_for_level")]
         public int WinsForLevel = 3;
 
         [JsonProperty(@"limits")]
         public List<int> Limits = new List<int>();
+
+        /// <summary>
+        /// Nerves, wins with tsgsama and ghosts start again in each of them.
+        /// </summary>
+        public class Season
+        {
+            [JsonProperty(@"number")]
+            public int Number;
+
+            [JsonProperty(@"ends_at")]
+            public DateTimeOffset EndsAt;
+        }
     }
 }
