@@ -37,6 +37,9 @@ namespace osu.Game.Skinning
         /// </summary>
         public static Action<PoolableSkinnableSample, ISample> OnPlayed;
 
+        /// <summary>TSG: the same for one-shot samples played by the playfield: info, sample, volume, balance, frequency.</summary>
+        public static Action<ISampleInfo, ISample, double, double, double> OnHitSample;
+
         public static Action<PoolableSkinnableSample> OnStopped;
 
         /// <summary>

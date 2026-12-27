@@ -138,6 +138,7 @@ namespace osu.Game.Rulesets.UI
                     channel.Frequency.Value = frequency;
 
                 channel.Play();
+                PoolableSkinnableSample.OnHitSample?.Invoke(sampleInfo, sample, aggregateVolume * volume, balance, frequency);
                 PlayedCount++;
             }
 
