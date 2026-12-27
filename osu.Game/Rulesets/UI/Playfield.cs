@@ -141,8 +141,6 @@ namespace osu.Game.Rulesets.UI
         [BackgroundDependencyLoader]
         private void load()
         {
-            AddInternal(HitSamplePlayer);
-
             Cursor = CreateCursor();
 
             if (Cursor != null)
@@ -152,6 +150,15 @@ namespace osu.Game.Rulesets.UI
 
                 AddInternal(Cursor);
             }
+        }
+
+        protected override void LoadAsyncComplete()
+        {
+            base.LoadAsyncComplete();
+
+            // Not in load(): playfields which set InternalChildren there (columns and stages of osu!mania) would throw it away,
+            // and the samples would play without the volume of hitsounds and outside of the gameplay mixer.
+            AddInternal(HitSamplePlayer);
         }
 
         private void onNewDrawableHitObject(DrawableHitObject d)
