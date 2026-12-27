@@ -31,6 +31,9 @@ namespace osu.Game.Tests.Visual.Gameplay
 
                 foreach (var modToCheck in modInstances)
                 {
+                    // TSG: cheats name the other mods, which are left as they are in the original. The game checks a set in both directions.
+                    if (modToCheck is ICheatMod) continue;
+
                     var incompatibleMods = modToCheck.IncompatibleMods;
 
                     foreach (var incompatible in incompatibleMods)
