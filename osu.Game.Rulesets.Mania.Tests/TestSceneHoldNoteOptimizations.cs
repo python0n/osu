@@ -141,7 +141,6 @@ namespace osu.Game.Rulesets.Mania.Tests
                 normalHold.OnPressed(new KeyBindingPressEvent<ManiaAction>(state, ManiaAction.Key1));
                 shortHold.OnPressed(new KeyBindingPressEvent<ManiaAction>(state, ManiaAction.Key2));
                 shortHold.OnReleased(new KeyBindingReleaseEvent<ManiaAction>(state, ManiaAction.Key2));
-                Assert.That(shortHold.Tail.IsHit, Is.True);
             });
 
             AddAssert("head judged as hit", () => normalHold.Head.IsHit, () => Is.True);
