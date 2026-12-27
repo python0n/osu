@@ -4,7 +4,6 @@
 using System;
 using System.Linq;
 using osu.Framework.Allocation;
-using osu.Framework.Bindables;
 using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
@@ -12,7 +11,6 @@ using osu.Framework.Graphics.Shapes;
 using osu.Framework.Localisation;
 using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.Drawables;
-using osu.Game.Configuration;
 using osu.Game.Database;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
@@ -52,8 +50,6 @@ namespace osu.Game.Screens.Tilt
         [Resolved]
         private RealmAccess realm { get; set; } = null!;
 
-        private readonly Bindable<bool> noVideo = new Bindable<bool>();
-
         public TiltMapInfo(APIDuel.Playing playing)
         {
             Playing = playing;
@@ -66,10 +62,8 @@ namespace osu.Game.Screens.Tilt
         }
 
         [BackgroundDependencyLoader]
-        private void load(OverlayColourProvider colours, OsuConfigManager config)
+        private void load(OverlayColourProvider colours)
         {
-            config.BindWith(OsuSetting.PreferNoVideo, noVideo);
-
             var map = Playing.Beatmap;
             FillFlowContainer mods;
 
@@ -205,11 +199,11 @@ namespace osu.Game.Screens.Tilt
             var older = realm.Run(r => r.All<BeatmapSetInfo>().FirstOrDefault(s => s.OnlineID == setId && !s.DeletePending)?.Detach());
 
             if (older == null)
-                downloader.Download(set, noVideo.Value);
+                downloader.Download(set);
             else if (older.Beatmaps.Any(b => b.Status == BeatmapOnlineStatus.LocallyModified))
                 giveUp(TsgText.Of(@"You have edited this map, so the game leaves your version alone."));
             else
-                downloader.DownloadAsUpdate(older, noVideo.Value);
+                downloader.DownloadAsUpdate(older);
         }
 
         private void giveUp(LocalisableString why)

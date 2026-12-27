@@ -3,7 +3,6 @@
 
 using System;
 using osu.Framework.Allocation;
-using osu.Framework.Bindables;
 using osu.Framework.Extensions.Color4Extensions;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
@@ -13,7 +12,6 @@ using osu.Framework.Input.Events;
 using osu.Framework.Localisation;
 using osu.Game.Beatmaps;
 using osu.Game.Beatmaps.Drawables;
-using osu.Game.Configuration;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Graphics.UserInterface;
@@ -42,8 +40,6 @@ namespace osu.Game.Screens.Training
         [Resolved]
         private BeatmapModelDownloader downloader { get; set; } = null!;
 
-        private readonly Bindable<bool> noVideo = new Bindable<bool>();
-
         [Resolved]
         private OsuColour osuColours { get; set; } = null!;
 
@@ -58,9 +54,8 @@ namespace osu.Game.Screens.Training
         }
 
         [BackgroundDependencyLoader]
-        private void load(OverlayColourProvider colours, OsuConfigManager config)
+        private void load(OverlayColourProvider colours)
         {
-            config.BindWith(OsuSetting.PreferNoVideo, noVideo);
             Content.CornerRadius = 6;
 
             AddRange(new Drawable[]
@@ -124,7 +119,7 @@ namespace osu.Game.Screens.Training
                 if (tracker.State.Value == DownloadState.LocallyAvailable)
                     play(map);
                 else if (tracker.State.Value == DownloadState.NotDownloaded)
-                    downloader.Download(set, noVideo.Value);
+                    downloader.Download(set);
             };
         }
 
