@@ -88,9 +88,9 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
             private Drawable playlistContainer = null!;
             private DrawableRoomPlaylist drawablePlaylist = null!;
             private RoundedButton selectBeatmapButton = null!;
-            private FormCheckBox sharedCheckbox = null!;
+            private FormEnumDropdown<RoomPlayers> playersDropdown = null!;
             private OsuTextFlowContainer sharedProblem = null!;
-            private bool wantsShared;
+            private RoomPlayers wantedPlayers;
             private Section sharedSection = null!;
             private Section queueModeSection = null!;
             private Section autoStartSection = null!;
@@ -227,14 +227,14 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                                                             Padding = new MarginPadding { Left = FIELD_PADDING / 2 },
                                                             Children = new[]
                                                             {
-                                                                sharedSection = new Section("Stable")
+                                                                sharedSection = new Section("Who can join")
                                                                 {
                                                                     Children = new Drawable[]
                                                                     {
-                                                                        sharedCheckbox = new FormCheckBox
+                                                                        playersDropdown = new FormEnumDropdown<RoomPlayers>
                                                                         {
-                                                                            Caption = "Shared with stable",
-                                                                            HintText = "Players of osu!(stable) see this room and can join it. Turns off by itself when you choose something that only lazer has.",
+                                                                            Caption = "Players",
+                                                                            HintText = "A room for everybody is on the list in osu!(stable) too. It turns into a room only for lazer by itself when you choose something that stable does not have.",
                                                                         },
                                                                         sharedProblem = new OsuTextFlowContainer(t => t.Font = OsuFont.GetFont(size: 14))
                                                                         {
@@ -399,7 +399,7 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                 updateRoomQueueMode();
                 updateRoomPassword();
                 updateRoomAutoSkip();
-                sharedCheckbox.Current.Value = room.Shared;
+                playersDropdown.Current.Value = room.Shared ? RoomPlayers.Everybody : RoomPlayers.OnlyLazer;
                 updateRoomMaxParticipants();
                 updateRoomAutoStartDuration();
                 updateRoomPlaylist();
@@ -498,7 +498,7 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                 queueModeSection.Alpha = autoStartSection.Alpha = otherSection.Alpha = room.RoomID != null && room.Shared ? 0 : 1;
             }
 
-            private bool isShared => room.RoomID == null ? sharedCheckbox.Current.Value : room.Shared;
+            private bool isShared => room.RoomID == null ? playersDropdown.Current.Value == RoomPlayers.Everybody : room.Shared;
 
             /// <summary>
             /// Something only lazer has turns sharing off, and taking it back returns to what the player wanted.
@@ -511,16 +511,16 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
                 string? problem = SharedRoomRules.FindProblem(room.Playlist, QueueModeDropdown.Current.Value,
                     TimeSpan.FromSeconds((int)startModeDropdown.Current.Value), AutoSkipCheckbox.Current.Value);
 
-                if (problem != null && !sharedCheckbox.Current.Disabled)
+                if (problem != null && !playersDropdown.Current.Disabled)
                 {
-                    wantsShared = sharedCheckbox.Current.Value;
-                    sharedCheckbox.Current.Value = false;
-                    sharedCheckbox.Current.Disabled = true;
+                    wantedPlayers = playersDropdown.Current.Value;
+                    playersDropdown.Current.Value = RoomPlayers.OnlyLazer;
+                    playersDropdown.Current.Disabled = true;
                 }
-                else if (problem == null && sharedCheckbox.Current.Disabled)
+                else if (problem == null && playersDropdown.Current.Disabled)
                 {
-                    sharedCheckbox.Current.Disabled = false;
-                    sharedCheckbox.Current.Value = wantsShared;
+                    playersDropdown.Current.Disabled = false;
+                    playersDropdown.Current.Value = wantedPlayers;
                 }
 
                 sharedProblem.Text = problem ?? string.Empty;
@@ -648,6 +648,15 @@ namespace osu.Game.Screens.OnlinePlay.Multiplayer.Match
 
                 Text = room.RoomID == null ? "Create" : "Update";
             }
+        }
+
+        public enum RoomPlayers
+        {
+            [Description("Stable and lazer")]
+            Everybody,
+
+            [Description("Only TSG Lazer")]
+            OnlyLazer,
         }
 
         private enum StartMode

@@ -10,7 +10,7 @@ using osu.Game.Online.Rooms;
 namespace osu.Game.Screens.OnlinePlay.Lounge.Components
 {
     /// <summary>
-    /// Marks rooms which have, or can have, players of osu!(stable) in them.
+    /// Says who can join the room: everybody, or only players of lazer.
     /// </summary>
     public partial class SharedRoomPill : OnlinePlayPill
     {
@@ -29,8 +29,6 @@ namespace osu.Game.Screens.OnlinePlay.Lounge.Components
             base.LoadComplete();
 
             Pill.Background.Alpha = 1;
-            Pill.Background.Colour = colours.Pink3.Darken(0.3f);
-            TextFlow.Text = "Stable + Lazer";
 
             room.PropertyChanged += onRoomPropertyChanged;
             updateShared();
@@ -42,7 +40,11 @@ namespace osu.Game.Screens.OnlinePlay.Lounge.Components
                 updateShared();
         }
 
-        private void updateShared() => Alpha = room.Shared ? 1 : 0;
+        private void updateShared()
+        {
+            Pill.Background.Colour = room.Shared ? colours.Pink3.Darken(0.3f) : colours.Gray5;
+            TextFlow.Text = room.Shared ? "Stable + Lazer" : "Only TSG Lazer";
+        }
 
         protected override void Dispose(bool isDisposing)
         {

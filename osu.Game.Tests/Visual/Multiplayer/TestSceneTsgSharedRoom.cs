@@ -26,7 +26,7 @@ namespace osu.Game.Tests.Visual.Multiplayer
     {
         private Room room = null!;
 
-        private Bindable<bool> shared => this.ChildrenOfType<FormCheckBox>().Single(c => c.Caption == "Shared with stable").Current;
+        private Bindable<MultiplayerMatchSettingsOverlay.RoomPlayers> players => this.ChildrenOfType<FormEnumDropdown<MultiplayerMatchSettingsOverlay.RoomPlayers>>().Single().Current;
         private Bindable<QueueMode> queueMode => this.ChildrenOfType<OsuEnumDropdown<QueueMode>>().Single().Current;
         private Bindable<bool> autoSkip => this.ChildrenOfType<MultiplayerMatchSettingsOverlay>().Single().ChildrenOfType<OsuCheckbox>().Single().Current;
 
@@ -87,12 +87,12 @@ namespace osu.Game.Tests.Visual.Multiplayer
         [Test]
         public void TestOwnChoiceIsKept()
         {
-            AddStep("turn off", () => shared.Value = false);
+            AddStep("turn off", () => players.Value = MultiplayerMatchSettingsOverlay.RoomPlayers.OnlyLazer);
             choose("WU", new ModWindUp());
             assertShared(false);
             choose("nothing");
-            AddAssert("can be turned on", () => !shared.Disabled);
-            AddAssert("still off", () => !shared.Value);
+            AddAssert("can be turned on", () => !players.Disabled);
+            AddAssert("still off", () => players.Value == MultiplayerMatchSettingsOverlay.RoomPlayers.OnlyLazer);
         }
 
         [Test]
@@ -117,8 +117,8 @@ namespace osu.Game.Tests.Visual.Multiplayer
 
         private void assertShared(bool expected)
         {
-            AddAssert($"shared: {expected}", () => shared.Value, () => Is.EqualTo(expected));
-            AddAssert($"greyed out: {!expected}", () => shared.Disabled, () => Is.EqualTo(!expected));
+            AddAssert($"shared: {expected}", () => players.Value == MultiplayerMatchSettingsOverlay.RoomPlayers.Everybody, () => Is.EqualTo(expected));
+            AddAssert($"greyed out: {!expected}", () => players.Disabled, () => Is.EqualTo(!expected));
         }
 
         private static PlaylistItem item(Mod[]? required = null, Mod[]? free = null) => new PlaylistItem(new TestBeatmap(new OsuRuleset().RulesetInfo).BeatmapInfo)
