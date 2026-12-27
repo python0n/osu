@@ -49,6 +49,10 @@ Assist knows the best place to stand in the whole map, but the player has to go 
 - The opponent can be another player or **tsgsama**, a program which learns osu! on our server like a player. She is only
   available there, and for now there are no plans to put her on GitHub.
 
+### Videos of replays
+- One button in the settings sends your skin and settings, so that videos of replays recorded by our website and Discord bot
+  look like your game. The videos of taiko, catch and mania are recorded by this client.
+
 ### Smoother
 - Fewer pauses and less work for every frame, in play, in song select and with storyboards. It is made mostly of patches by others,
   see [below](#licence-and-credits). Hits, scores and replays stay exactly the same, every change was compared on replays.
@@ -56,6 +60,8 @@ Assist knows the best place to stand in the whole map, but the player has to go 
 ### Separate from the official client
 - Its own data folder, settings, name, icon, updates and Discord status. It can be installed next to osu! stable and
   osu!lazer and touches neither of them.
+- Its own fonts, TSG Sans and TSG Numeric, because the ones of osu! may not be given away.
+- On Linux the graphics settings say whether the game runs on Wayland, X11 or XWayland.
 - **Gamma** of the game itself, in the graphics settings and in the visual settings of a map. The rest of the screen
   stays as it is, and it can be limited to gameplay.
 - Errors are sent to our server, not to ppy.
