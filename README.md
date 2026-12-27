@@ -67,9 +67,13 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```bash
 git clone -b tsg https://github.com/python0n/osu
+git clone -b tsg https://github.com/python0n/osu-framework
 cd osu
 dotnet run --project osu.Desktop -c Release
 ```
+
+The client needs [our version of osu-framework](https://github.com/python0n/osu-framework/tree/tsg) in the folder next to
+it, with the changes which make it smoother.
 
 The pp library is already built in `osu.Desktop/native`; [`tsg-pp`](tsg-pp) says how to build it again.
 

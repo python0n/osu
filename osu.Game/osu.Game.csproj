@@ -38,7 +38,9 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Realm" Version="20.1.0"/>
-    <PackageReference Include="ppy.osu.Framework" Version="$(TsgFramework)"/>
+    <!-- our version of the framework: a package when its version is given, otherwise the folder next to this repository -->
+    <PackageReference Condition="'$(TsgFramework)' != ''" Include="ppy.osu.Framework" Version="$(TsgFramework)"/>
+    <ProjectReference Condition="'$(TsgFramework)' == ''" Include="..\..\osu-framework\osu.Framework\osu.Framework.csproj"/>
     <PackageReference Include="ppy.osu.Game.Resources" Version="2026.1112.1"/>
     <PackageReference Include="Sentry" Version="6.11.0"/>
     <PackageReference Include="SharpCompress" Version="0.50.4"/>
